@@ -7,6 +7,25 @@ namespace WordGame.Infrastructure.Tests;
 
 public sealed class JsonCategoryProviderTests
 {
+    [Fact]
+    public async Task BundledCategoriesLoadWithUnambiguousAnswers()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "backend", "WordGame.Api", "Data", "Categories")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        var provider = new JsonCategoryProvider(Path.Combine(root.FullName, "backend", "WordGame.Api", "Data", "Categories"));
+        var categories = await provider.GetCategoriesAsync();
+        Assert.True(categories.Count >= 15);
+        foreach (var category in categories)
+        {
+            Assert.NotNull(await provider.GetByIdAsync(category.Id));
+        }
+    }
+
     private const string ValidJson = """
         {"id":"capitals","name":"Capitals","difficulty":"easy","answers":[{"value":"Copenhagen","aliases":["Köpenhamn"]}]}
         """;

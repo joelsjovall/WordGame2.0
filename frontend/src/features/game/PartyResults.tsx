@@ -6,6 +6,7 @@ import { useLobbyActions } from '../lobby/useLobbyActions.ts'
 import { MatchStandings } from './MatchStandings.tsx'
 import { ShareMatchResult } from './ShareMatchResult.tsx'
 import { BluffHighlight } from './BluffHighlight.tsx'
+import { MatchReplay } from './MatchReplay.tsx'
 import { Button, Card } from '../../components/ui.tsx'
 import './game.css'
 
@@ -45,6 +46,7 @@ export function PartyResults({
           </h2>
           <MatchStandings standings={lobby.lastResult.standings} />
           <BluffHighlight highlight={lobby.lastResult.bestBluffCall} />
+          <MatchReplay result={lobby.lastResult} />
           <ShareMatchResult
             standings={lobby.lastResult.standings}
             highlight={lobby.lastResult.bestBluffCall}

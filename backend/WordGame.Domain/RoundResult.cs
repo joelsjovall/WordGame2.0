@@ -23,6 +23,7 @@ public sealed class RoundResult
         WinnerId = Outcome == ChallengeOutcome.Succeeded ? BidderId : CallerId;
         Submissions = Array.AsReadOnly(challenge.Submissions.ToArray());
         Scores = Array.AsReadOnly(scores.ToArray());
+        Bids = Array.AsReadOnly(round.BidHistory.ToArray());
     }
 
     public Guid RoundId { get; }
@@ -38,4 +39,5 @@ public sealed class RoundResult
     public ChallengeOutcome Outcome { get; }
     public IReadOnlyList<SubmittedWord> Submissions { get; }
     public IReadOnlyList<RoundPlayerScore> Scores { get; }
+    public IReadOnlyList<Bid> Bids { get; }
 }

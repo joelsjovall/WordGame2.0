@@ -29,6 +29,7 @@ public sealed class MatchResult
             bestCall.RequiredWordCount,
             game.Players.Single(player => player.Id == bestCall.BidderId).DisplayName,
             game.Players.Single(player => player.Id == bestCall.CallerId).DisplayName);
+        RoundResults = Array.AsReadOnly(game.RoundResults.Values.OrderBy(round => round.RoundNumber).ToArray());
     }
 
     public Guid GameId { get; }
@@ -40,4 +41,5 @@ public sealed class MatchResult
     public MatchEndReason Reason { get; }
     public Guid? ForfeitedPlayerId { get; }
     public BluffHighlight? BestBluffCall { get; }
+    public IReadOnlyList<RoundResult> RoundResults { get; }
 }

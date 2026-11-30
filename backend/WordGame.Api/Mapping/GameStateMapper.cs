@@ -34,7 +34,8 @@ public static class GameStateMapper
         result.GameId, MapFormat(result.Format), result.CompletedRoundCount, result.IsTie, result.WinnerIds,
         result.Standings.Select(standing => new MatchStandingResponse(standing.PlayerId, standing.DisplayName, standing.Score, standing.Rank)).ToArray(),
         Enum.Parse<ApiMatchEndReason>(result.Reason.ToString()), result.ForfeitedPlayerId,
-        result.BestBluffCall is { } bluff ? new BluffHighlightResponse(bluff.CategoryName, bluff.WordCount, bluff.BidderName, bluff.CallerName) : null);
+        result.BestBluffCall is { } bluff ? new BluffHighlightResponse(bluff.CategoryName, bluff.WordCount, bluff.BidderName, bluff.CallerName) : null,
+        result.RoundResults.Select(MapResult).ToArray());
 
     internal static ApiSessionStatus MapStatus(SessionStatus status) => status switch
     {
@@ -51,7 +52,8 @@ public static class GameStateMapper
         result.BidderId, result.CallerId, result.WinnerId, result.RequiredWordCount, result.AcceptedWordCount,
         result.Outcome == Domain.ChallengeOutcome.Succeeded ? ApiChallengeOutcome.Succeeded : ApiChallengeOutcome.Failed,
         result.Submissions.Select(MapSubmission).ToArray(),
-        result.Scores.Select(score => new RoundPlayerScoreResponse(score.PlayerId, score.PointsAwarded, score.TotalPoints)).ToArray(), result.Risk);
+        result.Scores.Select(score => new RoundPlayerScoreResponse(score.PlayerId, score.PointsAwarded, score.TotalPoints)).ToArray(), result.Risk,
+        result.Bids.Select(bid => new BidResponse(bid.PlayerId, bid.WordCount, bid.Risk)).ToArray());
 
     private static GameRoundResponse MapRound(Domain.GameRound round, Domain.RoundResult? result, DateTimeOffset? selectionDeadline) => new(
         round.Id, round.Number, round.Status switch

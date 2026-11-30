@@ -740,6 +740,7 @@ export interface components {
       /** Format: uuid */
       forfeitedPlayerId?: null | string
       bestBluffCall?: null | components['schemas']['BluffHighlightResponse']
+      rounds?: null | components['schemas']['RoundResultResponse'][]
     }
     MatchSettingsResponse: {
       format: components['schemas']['ApiMatchFormat']
@@ -850,6 +851,7 @@ export interface components {
       scores: components['schemas']['RoundPlayerScoreResponse'][]
       /** @default false */
       risk: boolean
+      bids?: null | components['schemas']['BidResponse'][]
     }
     SetLobbyReadyRequest: {
       expectedVersion: string

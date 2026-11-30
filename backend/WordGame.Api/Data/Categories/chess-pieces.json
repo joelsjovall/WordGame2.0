@@ -1,0 +1,43 @@
+{
+    "id":  "chess-pieces",
+    "name":  "Chess Pieces",
+    "difficulty":  "easy",
+    "answers":  [
+                    {
+                        "value":  "King",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Queen",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Rook",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Bishop",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Knight",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Pawn",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

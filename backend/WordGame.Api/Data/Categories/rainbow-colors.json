@@ -1,0 +1,49 @@
+{
+    "id":  "rainbow-colors",
+    "name":  "Rainbow Colors",
+    "difficulty":  "easy",
+    "answers":  [
+                    {
+                        "value":  "Red",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Orange",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Yellow",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Green",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Blue",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Indigo",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Violet",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

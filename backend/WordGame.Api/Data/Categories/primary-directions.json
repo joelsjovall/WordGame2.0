@@ -1,0 +1,31 @@
+{
+    "id":  "primary-directions",
+    "name":  "Cardinal Directions",
+    "difficulty":  "easy",
+    "answers":  [
+                    {
+                        "value":  "North",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "East",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "South",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "West",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

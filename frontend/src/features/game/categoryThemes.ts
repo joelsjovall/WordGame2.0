@@ -14,4 +14,12 @@ export const categoryThemes: Record<string, Exclude<Theme, 'All'>> = {
   'greek-letters': 'Science & space',
   'si-base-units': 'Science & space',
   'solar-system-planets': 'Science & space',
+  'days-of-the-week': 'Everyday',
+  'rainbow-colors': 'Everyday',
+  'chess-pieces': 'Everyday',
+  'olympic-ring-colors': 'World & culture',
+  'primary-directions': 'World & culture',
+  'noble-gases': 'Science & space',
+  'roman-numeral-symbols': 'World & culture',
+  'metric-prefixes': 'Science & space',
 }

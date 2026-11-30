@@ -1,0 +1,37 @@
+{
+    "id":  "olympic-ring-colors",
+    "name":  "Olympic Ring Colors",
+    "difficulty":  "easy",
+    "answers":  [
+                    {
+                        "value":  "Blue",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Yellow",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Black",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Green",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Red",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

@@ -2,6 +2,7 @@ import type { GameState } from '../../services/api/games.ts'
 import { MatchStandings } from './MatchStandings.tsx'
 import { ShareMatchResult } from './ShareMatchResult.tsx'
 import { BluffHighlight } from './BluffHighlight.tsx'
+import { MatchReplay } from './MatchReplay.tsx'
 import { Badge, Card } from '../../components/ui.tsx'
 
 export function OnlineOutcome({
@@ -29,6 +30,7 @@ export function OnlineOutcome({
       {result.isTie && <Badge tone="warning">Tied top score</Badge>}
       <MatchStandings standings={result.standings} />
       <BluffHighlight highlight={result.bestBluffCall} />
+      <MatchReplay result={result} />
       <ShareMatchResult
         standings={result.standings}
         highlight={result.bestBluffCall}

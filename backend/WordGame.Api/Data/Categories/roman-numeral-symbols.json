@@ -1,0 +1,49 @@
+{
+    "id":  "roman-numeral-symbols",
+    "name":  "Roman Numeral Symbols",
+    "difficulty":  "medium",
+    "answers":  [
+                    {
+                        "value":  "I",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "V",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "X",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "L",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "C",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "D",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "M",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

@@ -4,6 +4,7 @@ public sealed class GameRound
 {
     private readonly HashSet<Guid> playerIds;
     private readonly Dictionary<Guid, Bid> sealedBids = [];
+    private readonly List<Bid> bidHistory = [];
 
     internal GameRound(Guid id, int number, IEnumerable<Guid> playerIds, Guid startingPlayerId, bool sealedOpening = false)
     {
@@ -28,6 +29,7 @@ public sealed class GameRound
     public bool SealedOpening { get; }
     public bool SealedOpeningPending => SealedOpening && Status == RoundStatus.Bidding && HighestBid is null;
     public IReadOnlyList<Guid> SealedBidSubmitterIds => Array.AsReadOnly(sealedBids.Keys.ToArray());
+    public IReadOnlyList<Bid> BidHistory => bidHistory.AsReadOnly();
 
     internal GameRound Copy()
     {
@@ -43,6 +45,7 @@ public sealed class GameRound
         {
             copy.sealedBids.Add(bid.Key, bid.Value);
         }
+        copy.bidHistory.AddRange(bidHistory);
         return copy;
     }
 
@@ -64,6 +67,7 @@ public sealed class GameRound
         DomainGuard.State(HighestBid is null || bid.WordCount > HighestBid.WordCount,
             "A bid must exceed the current highest bid.");
         HighestBid = bid;
+        bidHistory.Add(bid);
     }
 
     public void SubmitSealedBid(Bid bid)
@@ -84,6 +88,7 @@ public sealed class GameRound
         var start = Array.IndexOf(roster, StartingPlayerId);
         var ordered = roster.Skip(start).Concat(roster.Take(start)).ToArray();
         var winner = ordered.Select(id => sealedBids[id]).OrderByDescending(bid => bid.WordCount).First();
+        bidHistory.AddRange(ordered.Select(id => sealedBids[id]));
         HighestBid = winner;
         var next = roster[(Array.IndexOf(roster, winner.PlayerId) + 1) % roster.Length];
         Turn = new PlayerTurn(next, checked(Turn.Number + 1));

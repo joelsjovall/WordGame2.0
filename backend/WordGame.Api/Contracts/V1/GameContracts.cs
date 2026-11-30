@@ -19,7 +19,8 @@ public enum ApiMatchEndReason { Completed, Forfeit, ReconnectionExpired }
 public sealed record MatchResultResponse(Guid GameId, ApiMatchFormat Format, int CompletedRoundCount,
     bool IsTie, IReadOnlyList<Guid> WinnerIds, IReadOnlyList<MatchStandingResponse> Standings,
     ApiMatchEndReason Reason = ApiMatchEndReason.Completed, Guid? ForfeitedPlayerId = null,
-    BluffHighlightResponse? BestBluffCall = null);
+    BluffHighlightResponse? BestBluffCall = null,
+    IReadOnlyList<RoundResultResponse>? Rounds = null);
 public sealed record BluffHighlightResponse(string CategoryName, int WordCount, string BidderName, string CallerName);
 public sealed record MatchStandingResponse(Guid PlayerId, string DisplayName, int Score, int Rank);
 
@@ -34,7 +35,7 @@ public sealed record RoundResultResponse(
     Guid RoundId, int RoundNumber, CategoryResponse Category, Guid ChallengeId,
     Guid BidderId, Guid CallerId, Guid WinnerId, int RequiredWordCount, int AcceptedWordCount,
     ApiChallengeOutcome Outcome, IReadOnlyList<SubmittedWordResponse> Submissions, IReadOnlyList<RoundPlayerScoreResponse> Scores,
-    bool Risk = false);
+    bool Risk = false, IReadOnlyList<BidResponse>? Bids = null);
 public sealed record RoundPlayerScoreResponse(Guid PlayerId, int PointsAwarded, int TotalPoints);
 public sealed record BidResponse(Guid PlayerId, int WordCount, bool Risk = false);
 public sealed record ChallengeResponse(
