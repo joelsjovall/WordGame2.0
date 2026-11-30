@@ -35,7 +35,10 @@ internal static class DailyChallengeEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         if (string.IsNullOrWhiteSpace(request.Word) || request.Word.Length > 80)
+        {
             return ApiProblems.Result(context, 400, "Enter a word of at most 80 characters.");
+        }
+
         var result = await service.SubmitAsync(LobbyRequests.Actor(context), request.Word, cancellationToken);
         return result is null ? ApiProblems.Result(context, 409, "Start today's challenge before submitting words.")
             : TypedResults.Ok(Map(result));

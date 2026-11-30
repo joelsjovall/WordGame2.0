@@ -44,18 +44,31 @@ public sealed class DailyChallengeService(ICategoryProvider categories, IWordVal
     public async Task<DailyChallengeState?> SubmitAsync(Guid playerId, string? text, CancellationToken cancellationToken = default)
     {
         var (day, category) = await TodayAsync(cancellationToken);
-        if (!attempts.TryGetValue((day, playerId), out var attempt)) return null;
+        if (!attempts.TryGetValue((day, playerId), out var attempt))
+        {
+            return null;
+        }
+
         lock (attempt)
         {
             var now = clock.GetUtcNow();
             if (now >= attempt.Deadline || attempt.Finished)
+            {
                 return Snapshot(day, category, attempt, now);
+            }
+
             if (string.IsNullOrWhiteSpace(text) || text.Length > 80)
+            {
                 throw new ArgumentException("Enter a word of at most 80 characters.", nameof(text));
+            }
+
             var validation = words.Validate(category, text, attempt.Words);
             attempt.Words.Add(new SubmittedWord(playerId, text.Trim(), now, validation.Status, validation.CanonicalAnswerId));
             if (attempt.Words.Count(word => word.Status == WordSubmissionStatus.Accepted) >= Target)
+            {
                 attempt.Finished = true;
+            }
+
             return Snapshot(day, category, attempt, now);
         }
     }
@@ -64,15 +77,28 @@ public sealed class DailyChallengeService(ICategoryProvider categories, IWordVal
     {
         var day = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         foreach (var key in attempts.Keys)
-            if (key.Day < day) attempts.TryRemove(key, out _);
+        {
+            if (key.Day < day)
+            {
+                attempts.TryRemove(key, out _);
+            }
+        }
+
         var catalog = await categories.GetCategoriesAsync(cancellationToken: cancellationToken);
         var eligible = new List<CategoryDefinition>();
         foreach (var item in catalog)
         {
             var definition = await categories.GetByIdAsync(item.Id, cancellationToken);
-            if (definition is not null && definition.Answers.Count >= Target) eligible.Add(definition);
+            if (definition is not null && definition.Answers.Count >= Target)
+            {
+                eligible.Add(definition);
+            }
         }
-        if (eligible.Count == 0) throw new InvalidOperationException("The daily challenge needs a category with at least five answers.");
+        if (eligible.Count == 0)
+        {
+            throw new InvalidOperationException("The daily challenge needs a category with at least five answers.");
+        }
+
         eligible.Sort((left, right) => StringComparer.Ordinal.Compare(left.Category.Id, right.Category.Id));
         return (day, eligible[day.DayNumber % eligible.Count]);
     }

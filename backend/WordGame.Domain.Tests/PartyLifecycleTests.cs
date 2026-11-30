@@ -10,7 +10,10 @@ public sealed class PartyLifecycleTests
         for (var index = 0; index < 3; index++)
         {
             foreach (var player in lobby.Players)
+            {
                 lobby = lobby.SetReady(player.Id, true);
+            }
+
             var game = new Game(Guid.NewGuid(), lobby.Players, MatchSettings.Party(1));
             var round = DomainTestData.CompleteRound(game);
             game.RecordRoundScores(round.Id, [new PlayerScore(lobby.HostPlayerId, 10)]);
