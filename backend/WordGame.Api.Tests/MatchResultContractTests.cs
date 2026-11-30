@@ -51,6 +51,10 @@ public sealed class MatchResultContractTests
         var result = Assert.IsType<MatchResultResponse>(mapped.Result);
         Assert.Equal(id, result.GameId);
         Assert.Equal(settings.RoundCount, result.CompletedRoundCount);
+        Assert.Equal(settings.RoundCount, result.Rounds!.Count);
+        Assert.Equal(Enumerable.Range(1, settings.RoundCount), result.Rounds.Select(round => round.RoundNumber));
+        Assert.All(result.Rounds, round => Assert.Equal(1, round.RequiredWordCount));
+        Assert.All(result.Rounds, round => Assert.Equal(1, Assert.Single(round.Bids!).WordCount));
         Assert.Equal(count, result.Standings.Count);
         Assert.Equal(online, result.IsTie);
         Assert.Equal(online ? 2 : 1, result.WinnerIds.Count);

@@ -214,6 +214,9 @@
   .home-modes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .home-mode-daily {
+    grid-column: 1 / -1;
+  }
   .home-how ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { gameAudio } from '../services/gameAudio.ts'
+import { gameHaptics } from '../services/gameHaptics.ts'
 import { Button } from './ui.tsx'
 import './audio-settings.css'
 
@@ -9,6 +10,10 @@ export function AudioSettings() {
     gameAudio.getSnapshot,
   )
   const enabled = !settings.muted && settings.ready
+  const haptics = useSyncExternalStore(
+    gameHaptics.subscribe,
+    gameHaptics.getSnapshot,
+  )
   useEffect(() => {
     const hide = () => {
       if (document.visibilityState !== 'visible') gameAudio.stop()
@@ -47,6 +52,16 @@ export function AudioSettings() {
           ? 'Audio is unavailable or blocked. You can still play without sound.'
           : 'Sounds are optional. Enable them here to allow audio in this tab.'}
       </p>
+      {typeof navigator !== 'undefined' && 'vibrate' in navigator && (
+        <label>
+          <input
+            type="checkbox"
+            checked={haptics}
+            onChange={(event) => gameHaptics.setEnabled(event.target.checked)}
+          />
+          Vibrate on bids and bluffs
+        </label>
+      )}
     </aside>
   )
 }

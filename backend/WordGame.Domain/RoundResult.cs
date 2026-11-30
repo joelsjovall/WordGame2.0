@@ -17,11 +17,13 @@ public sealed class RoundResult
         BidderId = challenge.Bid.PlayerId;
         CallerId = challenge.ChallengerId;
         RequiredWordCount = challenge.Bid.WordCount;
+        Risk = challenge.Bid.Risk;
         AcceptedWordCount = challenge.AcceptedWordCount;
         Outcome = challenge.Outcome;
         WinnerId = Outcome == ChallengeOutcome.Succeeded ? BidderId : CallerId;
         Submissions = Array.AsReadOnly(challenge.Submissions.ToArray());
         Scores = Array.AsReadOnly(scores.ToArray());
+        Bids = Array.AsReadOnly(round.BidHistory.ToArray());
     }
 
     public Guid RoundId { get; }
@@ -32,8 +34,10 @@ public sealed class RoundResult
     public Guid CallerId { get; }
     public Guid WinnerId { get; }
     public int RequiredWordCount { get; }
+    public bool Risk { get; }
     public int AcceptedWordCount { get; }
     public ChallengeOutcome Outcome { get; }
     public IReadOnlyList<SubmittedWord> Submissions { get; }
     public IReadOnlyList<RoundPlayerScore> Scores { get; }
+    public IReadOnlyList<Bid> Bids { get; }
 }

@@ -1,0 +1,49 @@
+{
+    "id":  "noble-gases",
+    "name":  "Noble Gases",
+    "difficulty":  "medium",
+    "answers":  [
+                    {
+                        "value":  "Helium",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Neon",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Argon",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Krypton",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Xenon",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Radon",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Oganesson",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

@@ -35,6 +35,7 @@ public sealed class Lobby
     public Guid? GameId { get; private init; }
     public DateTimeOffset? StartsAt { get; private init; }
     public MatchResult? LastResult { get; private init; }
+    public IReadOnlyList<MatchResult> SeriesResults { get; private init; } = [];
     public IReadOnlyList<Player> Players => Roster.Players;
     public DateTimeOffset CreatedAt { get; }
     public DateTimeOffset ExpiresAt { get; private init; }
@@ -51,6 +52,7 @@ public sealed class Lobby
         GameId = original.GameId;
         StartsAt = original.StartsAt;
         LastResult = original.LastResult;
+        SeriesResults = original.SeriesResults;
         Version = checked(original.Version + 1);
     }
 
@@ -68,12 +70,17 @@ public sealed class Lobby
         RequireHost(actor);
         ArgumentNullException.ThrowIfNull(settings);
         RequireWaiting();
+        if (SeriesResults.Count > 0)
+        {
+            throw new LobbyActionException("Finish the tournament before changing settings.");
+        }
+
         if (settings.MaximumPlayers < Players.Count)
         {
             throw new LobbyActionException("The player limit cannot be smaller than the current roster.");
         }
 
-        return new Lobby(this) { Settings = settings, Roster = Roster.ResetReadiness() };
+        return new Lobby(this) { Settings = settings, Roster = Roster.ResetReadiness(), SeriesResults = [] };
     }
 
     public Lobby BeginStart(Guid actor, DateTimeOffset? startsAt = null)
@@ -131,6 +138,7 @@ public sealed class Lobby
         {
             Status = LobbyStatus.Completed,
             LastResult = result,
+            SeriesResults = result is null ? SeriesResults : Array.AsReadOnly(SeriesResults.Append(result).ToArray()),
             ExpiresAt = now.Add(lifetime),
             Roster = Roster.ResetReadiness()
         };
@@ -144,7 +152,14 @@ public sealed class Lobby
             throw new LobbyActionException("A rematch requires an ended match.");
         }
 
-        return new Lobby(this) { Status = LobbyStatus.Waiting, GameId = null, StartsAt = null, Roster = Roster.ResetReadiness() };
+        return new Lobby(this)
+        {
+            Status = LobbyStatus.Waiting,
+            GameId = null,
+            StartsAt = null,
+            Roster = Roster.ResetReadiness(),
+            SeriesResults = SeriesResults.Count >= Settings.SeriesLength ? [] : SeriesResults
+        };
     }
 
     public Lobby SetReady(Guid actor, bool ready)
@@ -202,7 +217,13 @@ public sealed class Lobby
     }
 
     private Lobby WithRoster(LobbyRoster roster) => ReferenceEquals(roster, Roster) ? this
-        : new Lobby(this) { Roster = roster, Status = roster.Players.Count == 0 ? LobbyStatus.Closed : Status };
+        : new Lobby(this)
+        {
+            Roster = roster,
+            Status = roster.Players.Count == 0 ? LobbyStatus.Closed : Status,
+            SeriesResults = roster.Players.Select(player => player.Id).ToHashSet().SetEquals(Players.Select(player => player.Id))
+                ? SeriesResults : []
+        };
 
     private void RequireWaiting()
     {

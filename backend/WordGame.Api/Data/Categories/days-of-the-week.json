@@ -1,0 +1,49 @@
+{
+    "id":  "days-of-the-week",
+    "name":  "Days of the Week",
+    "difficulty":  "easy",
+    "answers":  [
+                    {
+                        "value":  "Monday",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Tuesday",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Wednesday",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Thursday",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Friday",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Saturday",
+                        "aliases":  [
+
+                                    ]
+                    },
+                    {
+                        "value":  "Sunday",
+                        "aliases":  [
+
+                                    ]
+                    }
+                ]
+}

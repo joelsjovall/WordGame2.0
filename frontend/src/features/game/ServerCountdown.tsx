@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { gameAudio } from '../../services/gameAudio.ts'
+import { gameHaptics } from '../../services/gameHaptics.ts'
 
 export function ServerCountdown({
   deadline,
@@ -28,6 +29,7 @@ export function ServerCountdown({
   useEffect(() => {
     if (soundId && seconds > 0 && seconds <= 5)
       gameAudio.play(`${soundId}/warning`, 'warning')
+    if (soundId && seconds === 5) gameHaptics.play('warning')
   }, [seconds, soundId])
   return (
     <span

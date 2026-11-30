@@ -20,10 +20,13 @@ export const lobbyFixture: Lobby = {
   startsAt: null,
   serverTime: '2026-11-19T12:00:00Z',
   lastResult: null,
+  seriesMatchCount: 0,
   settings: {
     maximumPlayers: 4,
     roundCount: null,
     challengeSeconds: 30,
     allowedDifficulties: ['easy', 'medium', 'hard'],
+    sealedOpening: false,
+    seriesLength: 1,
   },
 }

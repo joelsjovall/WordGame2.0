@@ -112,6 +112,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/lobbies/{lobbyId}/spectate/{code}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['GetSpectatorState']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/categories': {
     parameters: {
       query?: never
@@ -140,6 +156,54 @@ export interface paths {
     get: operations['GetCategory']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/daily': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['GetDailyChallenge']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/daily/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['StartDailyChallenge']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/daily/words': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['SubmitDailyWord']
     delete?: never
     options?: never
     head?: never
@@ -473,6 +537,15 @@ export interface components {
       playerId: string
       /** Format: int32 */
       wordCount: number
+      /** @default false */
+      risk: boolean
+    }
+    BluffHighlightResponse: {
+      categoryName: string
+      /** Format: int32 */
+      wordCount: number
+      bidderName: string
+      callerName: string
     }
     CategoryListResponse: {
       items: components['schemas']['CategoryResponse'][]
@@ -506,9 +579,33 @@ export interface components {
       requestId: string
       displayName: string
     }
+    DailyChallengeResponse: {
+      /** Format: date */
+      day: string
+      categoryId: string
+      categoryName: string
+      /** Format: int32 */
+      target: number
+      /** Format: date-time */
+      serverTime: string
+      /** Format: date-time */
+      deadline: null | string
+      /** Format: int32 */
+      accepted: number
+      finished: boolean
+      words: components['schemas']['DailyWordResponse'][]
+    }
+    DailyWordRequest: {
+      word: string
+    }
+    DailyWordResponse: {
+      text: string
+      status: components['schemas']['ApiSubmissionStatus']
+    }
     GameActionRequest:
       | components['schemas']['GameActionRequestSelectCategoryAction']
       | components['schemas']['GameActionRequestPlaceBidAction']
+      | components['schemas']['GameActionRequestSubmitSealedBidAction']
       | components['schemas']['GameActionRequestCallBluffAction']
       | components['schemas']['GameActionRequestSubmitWordAction']
       | components['schemas']['GameActionRequestLeaveMatchAction']
@@ -539,6 +636,8 @@ export interface components {
       type: 'placeBid'
       /** Format: int32 */
       wordCount: number
+      /** @default false */
+      risk: boolean
       /** Format: uuid */
       actionId: string
       expectedVersion: string
@@ -547,6 +646,17 @@ export interface components {
       /** @enum {string} */
       type: 'selectCategory'
       categoryId: string
+      /** Format: uuid */
+      actionId: string
+      expectedVersion: string
+    }
+    GameActionRequestSubmitSealedBidAction: {
+      /** @enum {string} */
+      type: 'submitSealedBid'
+      /** Format: int32 */
+      wordCount: number
+      /** @default false */
+      risk: boolean
       /** Format: uuid */
       actionId: string
       expectedVersion: string
@@ -597,6 +707,9 @@ export interface components {
       result?: null | components['schemas']['RoundResultResponse']
       /** Format: date-time */
       categorySelectionDeadline?: null | string
+      /** @default false */
+      sealedOpeningPending: boolean
+      sealedBidSubmitterIds?: null | string[]
     }
     GameStateResponse: {
       /** Format: uuid */
@@ -657,6 +770,12 @@ export interface components {
       /** Format: date-time */
       serverTime: string
       lastResult: null | components['schemas']['MatchResultResponse']
+      /**
+       * Format: int32
+       * @default 0
+       */
+      seriesMatchCount: number
+      seriesStandings?: null | components['schemas']['SeriesStandingResponse'][]
     }
     LobbySettingsRequest: {
       /** Format: int32 */
@@ -666,6 +785,14 @@ export interface components {
       /** Format: int32 */
       challengeSeconds: number
       allowedDifficulties: components['schemas']['ApiCategoryDifficulty'][]
+      allowedCategoryIds?: null | string[]
+      /** @default false */
+      sealedOpening: boolean
+      /**
+       * Format: int32
+       * @default 1
+       */
+      seriesLength: number
     }
     MatchAcceptanceRequest: Record<string, never>
     MatchmakingResponse: {
@@ -694,6 +821,8 @@ export interface components {
       reason?: components['schemas']['ApiMatchEndReason']
       /** Format: uuid */
       forfeitedPlayerId?: null | string
+      bestBluffCall?: null | components['schemas']['BluffHighlightResponse']
+      rounds?: null | components['schemas']['RoundResultResponse'][]
     }
     MatchSettingsResponse: {
       format: components['schemas']['ApiMatchFormat']
@@ -703,6 +832,9 @@ export interface components {
       challengeSeconds?: null | number
       allowedDifficulties?:
         null | components['schemas']['ApiCategoryDifficulty'][]
+      allowedCategoryIds?: null | string[]
+      /** @default false */
+      sealedOpening: boolean
     }
     MatchStandingResponse: {
       /** Format: uuid */
@@ -799,10 +931,26 @@ export interface components {
       outcome: components['schemas']['ApiChallengeOutcome']
       submissions: components['schemas']['SubmittedWordResponse'][]
       scores: components['schemas']['RoundPlayerScoreResponse'][]
+      /** @default false */
+      risk: boolean
+      bids?: null | components['schemas']['BidResponse'][]
+    }
+    SeriesStandingResponse: {
+      /** Format: uuid */
+      playerId: string
+      displayName: string
+      /** Format: int32 */
+      wins: number
+      /** Format: int32 */
+      totalScore: number
     }
     SetLobbyReadyRequest: {
       expectedVersion: string
       isReady: boolean
+    }
+    SpectatorStateResponse: {
+      lobbyStatus: string
+      game: null | components['schemas']['GameStateResponse']
     }
     StartLobbyRequest: {
       expectedVersion: string
@@ -1175,6 +1323,43 @@ export interface operations {
       }
     }
   }
+  GetSpectatorState: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        lobbyId: string
+        code: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SpectatorStateResponse']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   ListCategories: {
     parameters: {
       query?: {
@@ -1246,6 +1431,79 @@ export interface operations {
       }
       /** @description Internal Server Error */
       500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ApiProblemDetails']
+        }
+      }
+    }
+  }
+  GetDailyChallenge: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DailyChallengeResponse']
+        }
+      }
+    }
+  }
+  StartDailyChallenge: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DailyChallengeResponse']
+        }
+      }
+    }
+  }
+  SubmitDailyWord: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DailyWordRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DailyChallengeResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
         headers: {
           [name: string]: unknown
         }

@@ -32,6 +32,17 @@ export function LobbyMatchSettings({
           </p>
           <p>Challenge time: {settings.challengeSeconds} seconds</p>
           <p>Difficulties: {settings.allowedDifficulties.join(', ')}</p>
+          <p>Hidden finale: {settings.sealedOpening ? 'On' : 'Off'}</p>
+          <p>
+            Tournament: {lobby.seriesMatchCount ?? 0} of{' '}
+            {settings.seriesLength ?? 1} matches played
+          </p>
+          <p>
+            Category pack:{' '}
+            {settings.allowedCategoryIds
+              ? `${settings.allowedCategoryIds.length} selected categories`
+              : 'All categories'}
+          </p>
         </div>
         {!host && waiting && (
           <p className="party-note">
@@ -46,10 +57,13 @@ export function LobbyMatchSettings({
       <LobbySettingsForm
         key={signature}
         lobby={lobby}
-        busy={busy}
+        busy={busy || (lobby.seriesMatchCount ?? 0) > 0}
         save={save}
         onDirtyChange={(value) => setDraft({ base: signature, dirty: value })}
       />
+      {(lobby.seriesMatchCount ?? 0) > 0 && (
+        <p>Tournament in progress. Settings are locked until it ends.</p>
+      )}
       <div className="party-start-area">
         <button
           className="lobby-start"

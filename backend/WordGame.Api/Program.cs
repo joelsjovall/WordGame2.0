@@ -1,5 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using WordGame.Api.Authentication;
 using WordGame.Api.Endpoints;
@@ -8,6 +11,7 @@ using WordGame.Api.OpenApi;
 using WordGame.Api.Sessions;
 using WordGame.Application.Categories;
 using WordGame.Application.Challenges;
+using WordGame.Application.Daily;
 using WordGame.Application.Games;
 using WordGame.Application.Lobbies;
 using WordGame.Application.Matchmaking;
@@ -43,6 +47,12 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.AddPlayerAuthentication();
+// Browser tests use one short-lived server and must not depend on a developer's OS key ring.
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Testing:EphemeralDataProtection"))
+{
+    builder.Services.RemoveAll<IDataProtectionProvider>();
+    builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+}
 builder.AddLobbyRateLimiting();
 builder.Services.AddSingleton<GameEventService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -102,6 +112,7 @@ builder.Services.AddSingleton(_ => new CategorySelectionRules(
         difficulty => builder.Configuration.GetValue($"Gameplay:DifficultyMultipliers:{difficulty}", ScoringRules.DefaultPointsPerWord(difficulty))),
     builder.Configuration.GetValue("Gameplay:CategorySelectionTimeoutBehavior", CategoryTimeoutBehavior.AutoSelect)));
 builder.Services.AddSingleton<CategorySelectionService>();
+builder.Services.AddSingleton<DailyChallengeService>();
 builder.Services.AddSingleton(_ => new ChallengeRules(builder.Configuration.GetValue("Gameplay:ChallengeDuration", TimeSpan.FromSeconds(30))));
 builder.Services.AddSingleton<ChallengeService>();
 builder.Services.AddSingleton(_ => new ScoringRules(builder.Configuration.GetValue("Gameplay:Scoring:OutcomeBonus", 50)));
@@ -145,6 +156,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 app.MapCategoryEndpoints();
+app.MapDailyChallengeEndpoints();
 app.MapGameSynchronizationEndpoints();
 app.MapGameActionEndpoints();
 app.MapGuestEndpoints();
@@ -154,6 +166,7 @@ app.MapMatchmakingEndpoints();
 app.MapLobbyEndpoints();
 app.MapLobbyHostEndpoints();
 app.MapLobbyPlayerEndpoints();
+app.MapSpectatorEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
@@ -164,7 +177,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
-app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallback("/api/{**path}", () => Results.NotFound())
+    .WithMetadata(new HttpMethodMetadata(["GET", "HEAD"])).ExcludeFromDescription();
 app.MapFallbackToFile("index.html");
 
 app.Run();
