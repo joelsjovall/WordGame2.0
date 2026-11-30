@@ -10,5 +10,6 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     clearMocks: true,
     restoreMocks: true,
+    maxWorkers: 2,
   },
 })

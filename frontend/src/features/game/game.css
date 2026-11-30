@@ -362,6 +362,12 @@
 .game-bid {
   animation: game-emphasis 220ms var(--ease-standard);
 }
+.game-bid[data-risk='true'] {
+  border: 2px solid var(--color-secondary);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  animation: game-risk-reveal 420ms var(--ease-standard);
+}
 .game-category-confirmation {
   color: var(--color-success);
   font-weight: 650;
@@ -383,6 +389,8 @@
   color: var(--color-secondary);
   text-decoration: underline;
   text-underline-offset: 0.15em;
+  font-size: 1.3em;
+  font-weight: 800;
 }
 .game-countdown[data-urgent='true'] > span {
   animation: game-emphasis 140ms var(--ease-standard);
@@ -418,6 +426,25 @@
 @keyframes game-victory {
   50% {
     transform: rotate(-8deg) scale(1.12);
+  }
+}
+@keyframes game-risk-reveal {
+  50% {
+    transform: scale(1.045);
+    box-shadow: var(--shadow-raised);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-stage,
+  .game-bid,
+  .game-bluff-called,
+  .game-countdown[data-urgent='true'] > span,
+  .game-words li,
+  .game-score,
+  .game-round-scores strong,
+  .game-results,
+  .game-standings li[data-winner='true'] .game-rank {
+    animation: none;
   }
 }
 @media (min-width: 48rem) {

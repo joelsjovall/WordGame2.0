@@ -56,15 +56,29 @@ test('hidden finale accepts one sealed bid per player without revealing amounts'
       sealedBidSubmitterIds: [],
     },
   }
-  const view = render(<GameControls state={state} playerId="bob" busy={false} send={send} />)
+  const view = render(
+    <GameControls state={state} playerId="bob" busy={false} send={send} />,
+  )
   expect(screen.getByText('0 of 2 bids submitted.')).toBeVisible()
   await user.clear(screen.getByLabelText('Your hidden bid'))
   await user.type(screen.getByLabelText('Your hidden bid'), '4')
   await user.click(screen.getByRole('button', { name: 'Lock in bid' }))
-  expect(send).toHaveBeenCalledWith({ type: 'submitSealedBid', wordCount: 4, risk: false })
-  view.rerender(<GameControls
-    state={{ ...state, round: { ...state.round, sealedBidSubmitterIds: ['bob'] } }}
-    playerId="bob" busy={false} send={send} />)
+  expect(send).toHaveBeenCalledWith({
+    type: 'submitSealedBid',
+    wordCount: 4,
+    risk: false,
+  })
+  view.rerender(
+    <GameControls
+      state={{
+        ...state,
+        round: { ...state.round, sealedBidSubmitterIds: ['bob'] },
+      }}
+      playerId="bob"
+      busy={false}
+      send={send}
+    />,
+  )
   expect(screen.getByText('1 of 2 bids submitted.')).toBeVisible()
   expect(screen.queryByText('4 words')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Lock in bid' })).toBeNull()
@@ -219,6 +233,49 @@ const completed = {
     },
   },
 }
+test('party tournament shows aggregate standings and the next match action', () => {
+  render(
+    <MemoryRouter>
+      <PartyResults
+        lobby={{
+          ...completed,
+          settings: { ...completed.settings, seriesLength: 3 },
+          seriesMatchCount: 1,
+          seriesStandings: [
+            { playerId: 'host', displayName: 'Host', wins: 1, totalScore: 20 },
+            { playerId: 'bob', displayName: 'Bob', wins: 0, totalScore: 10 },
+          ],
+        }}
+        playerId="host"
+        accept={vi.fn()}
+      />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText('Tournament · 1 of 3 matches')).toBeVisible()
+  expect(screen.getByText('Host: 1 wins, 20 total points')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Next Match' })).toBeVisible()
+})
+test('finished party tournament names the aggregate winner', () => {
+  render(
+    <MemoryRouter>
+      <PartyResults
+        lobby={{
+          ...completed,
+          settings: { ...completed.settings, seriesLength: 3 },
+          seriesMatchCount: 3,
+          seriesStandings: [
+            { playerId: 'host', displayName: 'Host', wins: 1, totalScore: 60 },
+            { playerId: 'bob', displayName: 'Bob', wins: 2, totalScore: 50 },
+          ],
+        }}
+        playerId="host"
+        accept={vi.fn()}
+      />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText('Tournament complete. Winner: Bob.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'New Tournament' })).toBeVisible()
+})
 test('results display shared winners and only the host can prepare a rematch', async () => {
   const rematch = vi.spyOn(lobbiesApi, 'rematch').mockResolvedValue(lobby)
   const accept = vi.fn()

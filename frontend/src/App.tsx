@@ -26,6 +26,9 @@ const OnlineGamePage = lazy(async () => ({
 const SpectatorPage = lazy(async () => ({
   default: (await import('./pages/SpectatorPage.tsx')).SpectatorPage,
 }))
+const DailyChallengePage = lazy(async () => ({
+  default: (await import('./pages/DailyChallengePage.tsx')).DailyChallengePage,
+}))
 
 export default function App() {
   const { pathname } = useLocation()
@@ -51,6 +54,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/online" element={<OnlineModePage />} />
+            <Route path="/daily" element={<DailyChallengePage />} />
             <Route path="/online/games/:gameId" element={<OnlineGamePage />} />
             <Route path="/join" element={<JoinLobbyPage />} />
             <Route path="/lobbies/new" element={<CreateLobbyPage />} />

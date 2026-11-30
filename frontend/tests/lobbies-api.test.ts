@@ -53,6 +53,7 @@ test('lobby reads and host commands send cookies and authoritative version witho
     challengeSeconds: 90,
     allowedDifficulties: ['hard'] as const,
     sealedOpening: false,
+    seriesLength: 1,
   }
   const controller = new AbortController()
   await api.get('room', controller.signal)

@@ -98,6 +98,20 @@ export function HomePage() {
           </Link>
           <p className="home-mode-note">No registration required.</p>
         </Card>
+        <Card
+          className="home-mode home-mode-daily"
+          aria-labelledby="daily-mode-title"
+        >
+          <div className="home-mode-heading">
+            <Badge>Daily</Badge>
+            <span>60 seconds</span>
+          </div>
+          <h2 id="daily-mode-title">Today's word challenge</h2>
+          <p>One category, one goal, shared by everyone today.</p>
+          <Link className="wg-button" data-variant="secondary" to="/daily">
+            Play Daily <HomeArrow />
+          </Link>
+        </Card>
       </section>
       <section
         className="home-how"

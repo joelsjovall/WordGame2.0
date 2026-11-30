@@ -54,6 +54,7 @@ export function LobbySettingsForm({
         next.roundCount !== lobby.settings.roundCount ||
         next.challengeSeconds !== lobby.settings.challengeSeconds ||
         next.sealedOpening !== lobby.settings.sealedOpening ||
+        next.seriesLength !== lobby.settings.seriesLength ||
         [...next.allowedDifficulties].sort().join('|') !==
           [...lobby.settings.allowedDifficulties].sort().join('|') ||
         [...(next.allowedCategoryIds ?? [])].sort().join('|') !==
@@ -100,6 +101,21 @@ export function LobbySettingsForm({
           }
         />
         <p>Leave blank for two rounds per player.</p>
+        <label htmlFor="series-length">Tournament matches</label>
+        <select
+          id="series-length"
+          value={settings.seriesLength ?? 1}
+          onChange={(event) =>
+            updateSettings({
+              ...settings,
+              seriesLength: Number(event.target.value),
+            })
+          }
+        >
+          <option value={1}>Single match</option>
+          <option value={3}>3-match tournament</option>
+          <option value={5}>5-match tournament</option>
+        </select>
         <label htmlFor="challenge-seconds">Challenge time (seconds)</label>
         <input
           id="challenge-seconds"

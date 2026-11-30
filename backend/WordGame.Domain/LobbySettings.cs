@@ -4,10 +4,10 @@ public sealed class LobbySettings
 {
     public LobbySettings(int maximumPlayers = 4, int? roundCount = null, int challengeSeconds = 30,
         IEnumerable<CategoryDifficulty>? allowedDifficulties = null, IEnumerable<string>? allowedCategoryIds = null,
-        bool sealedOpening = false)
+        bool sealedOpening = false, int seriesLength = 1)
     {
         if (maximumPlayers is < Game.MinimumPlayers or > Game.MaximumPlayers || roundCount is < 1 or > 100 ||
-            challengeSeconds is < 5 or > 300)
+            challengeSeconds is < 5 or > 300 || seriesLength is not (1 or 3 or 5))
         {
             throw new ArgumentException("Use 2–4 players, 1–100 rounds (or automatic), and a 5–300 second challenge.");
         }
@@ -29,6 +29,7 @@ public sealed class LobbySettings
         AllowedDifficulties = Array.AsReadOnly(difficulties.Order().ToArray());
         AllowedCategoryIds = categoryIds is null ? null : Array.AsReadOnly(categoryIds);
         SealedOpening = sealedOpening;
+        SeriesLength = seriesLength;
     }
 
     public int MaximumPlayers { get; }
@@ -37,6 +38,7 @@ public sealed class LobbySettings
     public IReadOnlyList<CategoryDifficulty> AllowedDifficulties { get; }
     public IReadOnlyList<string>? AllowedCategoryIds { get; }
     public bool SealedOpening { get; }
+    public int SeriesLength { get; }
     public MatchSettings ForMatch(int playerCount) => MatchSettings.Party(RoundCount ?? playerCount * 2,
         TimeSpan.FromSeconds(ChallengeSeconds), AllowedDifficulties, AllowedCategoryIds, SealedOpening);
 }

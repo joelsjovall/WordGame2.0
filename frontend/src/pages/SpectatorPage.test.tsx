@@ -28,7 +28,9 @@ test('spectators see match progress without gameplay controls or a player identi
     await screen.findByRole('heading', { name: 'Watch Party match' }),
   ).toBeVisible()
   expect(await screen.findByText('Highest bid: 1 words')).toBeVisible()
-  expect(screen.getByLabelText('Match scores')).toHaveTextContent('Host: 0 points')
+  expect(screen.getByLabelText('Match scores')).toHaveTextContent(
+    'Host: 0 points',
+  )
   expect(screen.queryByRole('button', { name: 'Place bid' })).toBeNull()
   expect(get).toHaveBeenCalledWith('lobby', 'ABC234', expect.any(AbortSignal))
 })

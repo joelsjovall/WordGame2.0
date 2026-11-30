@@ -26,6 +26,7 @@ export function BiddingPanel({ state, playerId, busy, send }: GamePanelProps) {
       </p>
       <div
         className="game-bid"
+        data-risk={round.highestBid?.risk === true}
         key={round.highestBid?.wordCount}
         aria-live="polite"
       >

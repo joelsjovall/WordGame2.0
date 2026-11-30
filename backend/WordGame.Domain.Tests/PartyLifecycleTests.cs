@@ -3,6 +3,27 @@ namespace WordGame.Domain.Tests;
 public sealed class PartyLifecycleTests
 {
     [Fact]
+    public void TournamentKeepsResultsAcrossMatchesAndResetsAfterFinal()
+    {
+        var lobby = Ready();
+        lobby = lobby.Configure(lobby.HostPlayerId, new LobbySettings(seriesLength: 3));
+        for (var index = 0; index < 3; index++)
+        {
+            foreach (var player in lobby.Players)
+                lobby = lobby.SetReady(player.Id, true);
+            var game = new Game(Guid.NewGuid(), lobby.Players, MatchSettings.Party(1));
+            var round = DomainTestData.CompleteRound(game);
+            game.RecordRoundScores(round.Id, [new PlayerScore(lobby.HostPlayerId, 10)]);
+            game.Complete();
+            lobby = lobby.BeginStart(lobby.HostPlayerId).CompleteStart(game.Id)
+                .FinishMatch(game.Id, game.Result, DomainTestData.StartedAt.AddMinutes(40 + index), TimeSpan.FromMinutes(30));
+            Assert.Equal(index + 1, lobby.SeriesResults.Count);
+            lobby = lobby.PrepareRematch(lobby.HostPlayerId);
+            Assert.Equal(index == 2 ? 0 : index + 1, lobby.SeriesResults.Count);
+        }
+    }
+
+    [Fact]
     public void CountdownUsesOneServerDeadlineAndCannotCompleteEarly()
     {
         var lobby = Ready();
