@@ -77,7 +77,9 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
 
   return (
     <main className="page account-page">
-      <Link to="/">← WordGame</Link>
+      <Link className="account-back" to="/">
+        ← WordGame
+      </Link>
       <div className="account-heading">
         <p className="eyebrow">Your game, your progress</p>
         <h1>

@@ -68,7 +68,9 @@ export function ProfilePage() {
 
   return (
     <main className="page account-page account-profile">
-      <Link to="/">← WordGame</Link>
+      <Link className="account-back" to="/">
+        ← WordGame
+      </Link>
       {loading ? (
         <p role="status">Loading your profile…</p>
       ) : guest ? (
@@ -109,15 +111,18 @@ export function ProfilePage() {
         </section>
       ) : profile && statistics ? (
         <>
-          <header className="account-heading account-profile-heading">
+          <header className="account-heading account-profile-heading account-hero">
             <div>
               <p className="eyebrow">Player profile</p>
               <h1>{profile.username}</h1>
               <p>Your private record of Online matches.</p>
-              <p>
-                Account recovery:{' '}
-                {profile.recoveryVerified ? 'Verified' : 'Needs verification'}
-              </p>
+              <span
+                className="wg-badge"
+                data-tone={profile.recoveryVerified ? 'success' : 'warning'}
+              >
+                Recovery{' '}
+                {profile.recoveryVerified ? 'verified' : 'needs verification'}
+              </span>
             </div>
             <Link
               className="wg-button"

@@ -43,7 +43,9 @@ export function AccountSettingsPage() {
 
   return (
     <main className="page account-page account-settings">
-      <Link to="/profile">← Your profile</Link>
+      <Link className="account-back" to="/profile">
+        ← Your profile
+      </Link>
       <header className="account-heading">
         <p className="eyebrow">Your account</p>
         <h1>Account settings</h1>
@@ -90,7 +92,9 @@ export function AccountSettingsPage() {
                   .
                 </>
               )}{' '}
-              Replace them here before they expire.
+              {account.recoveryCodesExpireAt
+                ? ' Replace them here before they expire.'
+                : ' You can replace them here if needed.'}
               {account.recoveryVerified
                 ? ' Your recovery method is verified.'
                 : ' Your recovery method still needs verification.'}

@@ -44,9 +44,9 @@ export function ProfileHistory({
                   ? 'Win'
                   : 'Loss'
             return (
-              <li key={match.matchId}>
+              <li key={match.matchId} data-result={result.toLowerCase()}>
                 <div>
-                  <strong>{result}</strong>
+                  <strong className="account-result">{result}</strong>
                   <span>Online</span>
                   <span>
                     {new Date(match.completedAt).toLocaleDateString()}

@@ -40,7 +40,9 @@ export function RecoverAccountPage() {
 
   return (
     <main className="page account-page">
-      <Link to="/account/login">← Back to login</Link>
+      <Link className="account-back" to="/account/login">
+        ← Back to login
+      </Link>
       <div className="account-heading">
         <p className="eyebrow">Account access</p>
         <h1>Recover your account</h1>
