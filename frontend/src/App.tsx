@@ -29,6 +29,19 @@ const SpectatorPage = lazy(async () => ({
 const DailyChallengePage = lazy(async () => ({
   default: (await import('./pages/DailyChallengePage.tsx')).DailyChallengePage,
 }))
+const AccountAccessPage = lazy(async () => ({
+  default: (await import('./pages/AccountAccessPage.tsx')).AccountAccessPage,
+}))
+const RecoverAccountPage = lazy(async () => ({
+  default: (await import('./pages/RecoverAccountPage.tsx')).RecoverAccountPage,
+}))
+const ProfilePage = lazy(async () => ({
+  default: (await import('./pages/ProfilePage.tsx')).ProfilePage,
+}))
+const AccountSettingsPage = lazy(async () => ({
+  default: (await import('./pages/AccountSettingsPage.tsx'))
+    .AccountSettingsPage,
+}))
 
 export default function App() {
   const { pathname } = useLocation()
@@ -55,6 +68,17 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/online" element={<OnlineModePage />} />
             <Route path="/daily" element={<DailyChallengePage />} />
+            <Route
+              path="/account/register"
+              element={<AccountAccessPage mode="register" />}
+            />
+            <Route
+              path="/account/login"
+              element={<AccountAccessPage mode="login" />}
+            />
+            <Route path="/account/recover" element={<RecoverAccountPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/account/settings" element={<AccountSettingsPage />} />
             <Route path="/online/games/:gameId" element={<OnlineGamePage />} />
             <Route path="/join" element={<JoinLobbyPage />} />
             <Route path="/lobbies/new" element={<CreateLobbyPage />} />

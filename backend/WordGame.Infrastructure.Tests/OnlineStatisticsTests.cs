@@ -40,11 +40,35 @@ public sealed class OnlineStatisticsTests : IDisposable
     }
 
     [Fact]
+    public async Task DeletingPlayerAnonymizesExistingAndLaterMatchesWithoutChangingOpponentResults()
+    {
+        var opponent = Guid.NewGuid();
+        var store = new JsonOnlineStatisticsStore(directory);
+        var match = new OnlineMatchHistory(Guid.NewGuid(), DateTimeOffset.UtcNow, MatchEndReason.Completed,
+            [new(player, "Secret name", 10, false, false, 1, 0),
+                new(opponent, "Opponent", 20, true, false, 0, 1)]);
+        await store.RecordAsync(match);
+        await store.AnonymizePlayerAsync(player);
+        // A crash can leave a pre-erasure file on disk after the tombstone is durable.
+        await File.WriteAllTextAsync(Path.Combine(directory, $"{match.MatchId:D}.json"),
+            System.Text.Json.JsonSerializer.Serialize(match));
+        var reopened = new JsonOnlineStatisticsStore(directory);
+        Assert.Empty(await reopened.GetHistoryAsync(player));
+        var retained = Assert.Single(await reopened.GetHistoryAsync(opponent));
+        Assert.Equal("Deleted player", retained.Players[0].DisplayName);
+        Assert.Equal(Guid.Empty, retained.Players[0].PlayerId);
+        Assert.True(retained.Players[1].Won);
+        await reopened.RecordAsync(match with { MatchId = Guid.NewGuid() });
+        Assert.Empty(await reopened.GetHistoryAsync(player));
+        Assert.Equal(2, (await reopened.GetHistoryAsync(opponent)).Count);
+    }
+
+    [Fact]
     public async Task CancelledWriteDoesNotPublishPartialHistory()
     {
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new JsonOnlineStatisticsStore(directory).RecordAsync(Match(true), cancellation.Token));
-        Assert.Empty(Directory.GetFiles(directory));
+        Assert.False(Directory.Exists(directory));
     }
 
     private OnlineMatchHistory Match(bool won, bool draw = false) => new(Guid.NewGuid(), DateTimeOffset.UtcNow,
@@ -105,6 +129,7 @@ public sealed class OnlineStatisticsTests : IDisposable
         }
         public Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryAsync(Guid playerId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<OnlineMatchHistory>>([]);
+        public Task AnonymizePlayerAsync(Guid playerId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     public void Dispose() { if (Directory.Exists(directory)) { Directory.Delete(directory, recursive: true); } }

@@ -1,9 +1,27 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Badge, Card } from '../components/ui.tsx'
 import { HowToPlay } from '../components/HowToPlay.tsx'
 import './home.css'
 
 export function HomePage() {
+  const [showAccountPrompt, setShowAccountPrompt] = useState(() => {
+    try {
+      return sessionStorage.getItem('wordgame-account-prompt-dismissed') !== '1'
+    } catch {
+      return true
+    }
+  })
+
+  function dismissAccountPrompt() {
+    setShowAccountPrompt(false)
+    try {
+      sessionStorage.setItem('wordgame-account-prompt-dismissed', '1')
+    } catch {
+      // Private browsing may disable storage; the prompt still closes.
+    }
+  }
+
   return (
     <main className="page home-page">
       <header className="home-bar">
@@ -16,6 +34,9 @@ export function HomePage() {
           </h1>
         </div>
         <HowToPlay />
+        <Link to="/profile" className="home-profile-link">
+          Your profile
+        </Link>
       </header>
       <section className="home-hero" aria-label="A game of words and nerve">
         <div>
@@ -146,6 +167,22 @@ export function HomePage() {
           </li>
         </ol>
       </section>
+      {showAccountPrompt && (
+        <section className="home-account" aria-labelledby="home-account-title">
+          <h2 id="home-account-title">Keep your game history</h2>
+          <p>
+            Save your Online results, see your stats, and return on another
+            device. An account is optional.
+          </p>
+          <div className="home-account-actions">
+            <Link to="/account/register">Create account</Link>
+            <Link to="/account/login">Log in</Link>
+            <button type="button" onClick={dismissAccountPrompt}>
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
       <footer className="home-footer">
         No downloads. No registration. Just one more round.
       </footer>

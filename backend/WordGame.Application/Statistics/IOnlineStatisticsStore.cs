@@ -5,4 +5,5 @@ public interface IOnlineStatisticsStore
 {
     Task RecordAsync(OnlineMatchHistory match, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryAsync(Guid playerId, CancellationToken cancellationToken = default);
+    Task AnonymizePlayerAsync(Guid playerId, CancellationToken cancellationToken = default);
 }

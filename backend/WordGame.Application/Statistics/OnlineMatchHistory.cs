@@ -9,6 +9,12 @@ public sealed record OnlinePlayerResult(Guid PlayerId, string DisplayName, int S
 public sealed record OnlineMatchHistory(Guid MatchId, DateTimeOffset CompletedAt, MatchEndReason Reason,
     IReadOnlyList<OnlinePlayerResult> Players)
 {
+    public OnlineMatchHistory AnonymizePlayer(Guid playerId) => this with
+    {
+        Players = Players.Select(player => player.PlayerId == playerId
+            ? player with { PlayerId = Guid.Empty, DisplayName = "Deleted player" } : player).ToArray()
+    };
+
     public static OnlineMatchHistory? From(SessionSnapshot session)
     {
         if (session.Status != SessionStatus.Completed || session.Game.Result is not { Format: MatchFormat.Online } result)

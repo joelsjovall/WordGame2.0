@@ -28,9 +28,9 @@ Players may choose a different name for a new lobby or future Online queue entry
 
 Expired registry entries are removed when read or when another session is issued; revocation cancels their stream tokens. Store disposal revokes remaining entries. This is the same single-instance/in-memory deployment model as active games: restart loses guest sessions, lobbies, and matches. A future durable/multi-instance implementation must preserve expiry and cross-instance revocation rather than merely persisting cookie keys.
 
-There are no persistent accounts, identity recovery after clearing cookies, or person-level bans. Anyone may intentionally start a new guest after resetting. See [lobby security](lobby-security.md) for rate limits, invitation behavior, origin checks, and the unverified V1 credential-rotation follow-up.
+Guests without an account cannot recover an identity after losing its session. An optional account can now preserve that identity and allow password/recovery-code sign-in on another device. Anyone may still start a new guest after resetting. See [lobby security](lobby-security.md) for rate limits, invitation behavior, origin checks, and the unverified V1 credential-rotation follow-up.
 
-Online statistics and completed match history persist separately from guest sessions. Expiry, reset, cookie loss, or a server restart prevents access under the old guest identity; a new guest starts with zero statistics. Old records remain stored but are not reassigned by display name or client-supplied player ID. Durable identity recovery requires later account/session work.
+Online statistics and completed match history persist separately from guest sessions. Expiry, reset, cookie loss, or a server restart prevents access under an unlinked guest identity; a new guest starts with zero statistics. Old records remain stored but are not reassigned by display name or client-supplied player ID. Players who linked an account before losing the session can sign in to the same player ID and recover their records. See [optional player accounts](architecture.md#optional-player-accounts-f058).
 
 ## Acceptance review
 

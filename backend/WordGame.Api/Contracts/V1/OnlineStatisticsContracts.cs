@@ -6,4 +6,4 @@ public sealed record OnlineHistoryPlayerResponse(Guid PlayerId, string DisplayNa
     int SuccessfulBluffChallenges, int FailedBluffChallenges);
 public sealed record OnlineHistoryMatchResponse(Guid MatchId, DateTimeOffset CompletedAt, ApiMatchEndReason Reason,
     IReadOnlyList<OnlineHistoryPlayerResponse> Players);
-public sealed record OnlineHistoryResponse(IReadOnlyList<OnlineHistoryMatchResponse> Items);
+public sealed record OnlineHistoryResponse(IReadOnlyList<OnlineHistoryMatchResponse> Items, int? NextOffset);

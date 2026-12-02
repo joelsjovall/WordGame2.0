@@ -9,6 +9,7 @@ using WordGame.Api.Endpoints;
 using WordGame.Api.Errors;
 using WordGame.Api.OpenApi;
 using WordGame.Api.Sessions;
+using WordGame.Application.Accounts;
 using WordGame.Application.Categories;
 using WordGame.Application.Challenges;
 using WordGame.Application.Daily;
@@ -20,6 +21,7 @@ using WordGame.Application.Statistics;
 using WordGame.Application.Synchronization;
 using WordGame.Application.Words;
 using WordGame.Domain;
+using WordGame.Infrastructure.Accounts;
 using WordGame.Infrastructure.Categories;
 using WordGame.Infrastructure.Sessions;
 using WordGame.Infrastructure.Statistics;
@@ -87,13 +89,20 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
     };
     builder.Services.AddSingleton(NpgsqlDataSource.Create(connection.ConnectionString));
     builder.Services.AddSingleton<IOnlineStatisticsStore, PostgresOnlineStatisticsStore>();
+    builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
 }
 else
 {
     builder.Services.AddSingleton<IOnlineStatisticsStore>(_ => new JsonOnlineStatisticsStore(
         Path.GetFullPath(builder.Configuration["Statistics:Directory"] ?? "Data/OnlineHistory", builder.Environment.ContentRootPath)));
+    builder.Services.AddSingleton<IPlayerAccountStore>(_ => new JsonPlayerAccountStore(
+        Path.GetFullPath(builder.Configuration["Accounts:File"] ?? "Data/Accounts/accounts.json", builder.Environment.ContentRootPath)));
 }
 builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
+builder.Services.AddSingleton<AccountDeletionService>();
+builder.Services.AddSingleton<RecoveryGrantStore>();
+builder.Services.AddSingleton<AccountAttemptLimiter>();
+builder.Services.AddHostedService<PendingAccountDeletionWorker>();
 builder.Services.AddSingleton(_ => new LobbyRules(builder.Configuration.GetValue("Sessions:LobbyLifetime", TimeSpan.FromMinutes(30)),
     // A lobby needs time to establish its first stream; game-session grace independently permits zero.
     builder.Configuration.GetValue("Sessions:LobbyDisconnectedGrace", TimeSpan.FromMinutes(2)),
@@ -160,6 +169,7 @@ app.MapDailyChallengeEndpoints();
 app.MapGameSynchronizationEndpoints();
 app.MapGameActionEndpoints();
 app.MapGuestEndpoints();
+app.MapAccountEndpoints();
 app.MapOnlineStatisticsEndpoints();
 app.MapOnlineRematchEndpoints();
 app.MapMatchmakingEndpoints();

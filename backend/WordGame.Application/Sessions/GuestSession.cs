@@ -8,4 +8,5 @@ public interface IGuestSessionStore
     GuestSession Issue(Guid playerId);
     GuestSession? Get(Guid sessionId);
     void Revoke(Guid sessionId);
+    void RevokeAll(Guid playerId);
 }

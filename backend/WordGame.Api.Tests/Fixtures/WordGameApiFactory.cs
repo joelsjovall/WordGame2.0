@@ -15,7 +15,10 @@ public sealed class WordGameApiFactory(string environment = "Production") : WebA
         builder.UseEnvironment(environment);
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Statistics:Directory"] = statisticsDirectory
+            ["Statistics:Directory"] = statisticsDirectory,
+            ["Accounts:File"] = Path.Combine(statisticsDirectory, "Accounts", "accounts.json"),
+            ["LobbyRateLimits:AccountPermitsPerMinute"] = "1000",
+            ["LobbyRateLimits:RecoveryPermitsPerMinute"] = "1000"
         }));
         builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
     }
