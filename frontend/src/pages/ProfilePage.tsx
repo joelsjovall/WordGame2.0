@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ProfileHistory } from '../features/account/ProfileHistory.tsx'
+import { PlayerAvatar } from '../features/avatar/PlayerAvatar.tsx'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
 import {
   accountsApi,
@@ -114,6 +115,7 @@ export function ProfilePage() {
           <header className="account-heading account-profile-heading account-hero">
             <div>
               <p className="eyebrow">Player profile</p>
+              <PlayerAvatar playerId={profile.playerId} />
               <h1>{profile.username}</h1>
               <p>Your private record of Online matches.</p>
               <span

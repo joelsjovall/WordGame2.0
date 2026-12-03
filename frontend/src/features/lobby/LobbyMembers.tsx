@@ -1,4 +1,5 @@
 import type { Lobby } from '../../services/api/lobbies.ts'
+import { PlayerAvatar } from '../avatar/PlayerAvatar.tsx'
 
 export function LobbyMembers({
   lobby,
@@ -20,10 +21,7 @@ export function LobbyMembers({
       >
         {lobby.players.map((player) => (
           <li key={player.id}>
-            <span className="party-avatar" aria-hidden="true">
-              {Array.from(player.displayName.trim())[0]?.toLocaleUpperCase() ??
-                '?'}
-            </span>
+            <PlayerAvatar playerId={player.id} />
             <div className="party-player-info">
               <span className="party-player-name">
                 {player.displayName}

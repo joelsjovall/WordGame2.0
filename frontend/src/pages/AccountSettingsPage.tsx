@@ -7,6 +7,7 @@ import {
   LogoutAllSettings,
 } from '../features/account/AccountSessionSettings.tsx'
 import { AccountDataSettings } from '../features/account/AccountDataSettings.tsx'
+import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
 import { apiErrorMessage } from '../services/api/client.ts'
 import { accountsApi, type AccountProfile } from '../services/api/accounts.ts'
 import '../features/account/account.css'
@@ -64,6 +65,14 @@ export function AccountSettingsPage() {
       )}
       {account && (
         <>
+          <section
+            className="wg-card account-card"
+            aria-labelledby="account-avatar-title"
+          >
+            <h2 id="account-avatar-title">Your character</h2>
+            <p>Make a look that follows your account into future lobbies.</p>
+            <AvatarEditor playerId={account.playerId} />
+          </section>
           <section
             className="wg-card account-card"
             aria-labelledby="account-name-title"

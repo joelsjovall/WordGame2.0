@@ -49,6 +49,11 @@
 .account-hero .wg-badge {
   margin-top: var(--space-2);
 }
+.account-hero .avatar-face {
+  width: 5rem;
+  height: 5rem;
+  margin-bottom: var(--space-3);
+}
 .account-hero .wg-button[data-variant='secondary'] {
   border-color: transparent;
 }
