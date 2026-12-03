@@ -135,4 +135,14 @@ Each resolution keeps every security requirement. **None is applied in this tick
 | V17 | Integration tests reach the database | No Postgres tests at all | Add Postgres integration tests (for example Testcontainers, or a CI Postgres service) in F068, before any migration ships. |
 | V18 | `GET /api/players/me`, `/api/auth/*` routes | Existing routes: `/api/v1/account/*`, `/api/v1/players/me/*`, `/api/v1/guests` | Keep the existing `/api/v1` routes (authentication.md §7: "follow the existing route conventions"). Map each doc route to the existing one in the ticket that touches it. |
 
-**Owner review:** the deviations above need an explicit decision (especially V1, V2, V3 and V13) before F068 (#118) starts.
+## 13. Owner decisions (2026-12-03)
+
+The owner reviewed the deviations and accepted the recommended resolutions. The fixed decisions are updated in [README.md](README.md#fixed-architecture-decisions).
+
+| # | Decision |
+|---|---|
+| V1 | **Keep the custom `PlayerAccount` store** with Identity's `PasswordHasher`. Add lockout/backoff and a security stamp, with tests (D3). |
+| V2 | **Username + password, no email for now.** F073 and F074 are re-scoped: no email verification or email recovery unless email is added later (D10, D12). |
+| V3 | **Versioned migrations** run as a deployment step with a separate privileged connection. The runtime user loses DDL rights. Existing data is preserved (D13). |
+| V13 | **Username and display name stay separate.** The username is private; the player gets a public display name (D12). |
+| Others | The recommended resolutions in §12 are the default plan for the ticket each one names. |
