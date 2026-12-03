@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Pixelify+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14142B}
+a{color:#FFD23F}a:hover{color:#FFE88A}
+.h{font-family:'Press Start 2P',monospace}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:4px solid #0D0D1F;box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),4px 4px 0 #0D0D1F;font-family:'Press Start 2P',monospace;text-decoration:none;cursor:pointer;min-height:52px;box-sizing:border-box}
+.btn:active{transform:translate(4px,4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.22)}
+.pnl{background:#25254D;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F;box-sizing:border-box}
+.lbl{font-family:'Press Start 2P',monospace;font-size:8px;color:#A9A6D6}
+.inp{height:48px;box-sizing:border-box;background:#14142B;color:#F4F1FF;border:4px solid #0D0D1F;font-family:'Pixelify Sans',sans-serif;font-size:18px;padding:0 12px;width:100%}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background-color:#1B1B3A;background-image:linear-gradient(#212147 2px,transparent 2px),linear-gradient(90deg,#212147 2px,transparent 2px);background-size:24px 24px;color:#F4F1FF;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;padding:16px 20px;gap:10px;overflow:hidden">
+
+<div style="text-align:center;padding-top:2px">
+<div class="h" style="font-size:22px;line-height:1.2;color:#FFD23F;text-shadow:3px 3px 0 #FF5D8F,6px 6px 0 #0D0D1F">WORDGAME</div>
+<div class="h" style="display:inline-block;margin-top:10px;background:#3EE6C1;color:#0D0D1F;font-size:9px;padding:5px 7px;border:3px solid #0D0D1F;transform:rotate(-3deg)">2.0</div>
+</div>
+
+<div style="display:flex;align-items:center;gap:8px">
+<span class="h" style="font-size:8px;padding:5px 6px;border:3px solid #0D0D1F;background:#FFD23F;color:#0D0D1F">1 ACCOUNT</span>
+<span style="flex:1;height:4px;background:{{lineBg}}"></span>
+<span class="h" style="font-size:8px;padding:5px 6px;border:3px solid #0D0D1F;background:{{step2Bg}};color:{{step2Fg}}">2 AVATAR</span>
+</div>
+
+<sc-if value="{{isStep1}}" hint-placeholder-val="{{ true }}">
+<div class="h" style="font-size:15px;line-height:1.5">CREATE YOUR<br>ACCOUNT</div>
+<div style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:#3EE6C1;color:#0D0D1F;border:3px solid #0D0D1F;font-size:15px">✓ Your guest matches and stats move to this account</div>
+<form class="pnl" style="padding:12px;display:flex;flex-direction:column;gap:10px" onSubmit="{{next}}">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="u" class="lbl">DISPLAY NAME</label><input id="u" class="inp" placeholder="pixelpelle" autocomplete="nickname"><span style="font-size:14px;color:#3EE6C1">✓ Available</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="e" class="lbl">EMAIL</label><input id="e" class="inp" type="email" placeholder="you@example.com" autocomplete="email"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="p" class="lbl">PASSWORD</label><div style="display:flex;gap:6px"><input id="p" class="inp" type="{{pwType}}" placeholder="At least 15 characters" autocomplete="new-password" style="flex:1;min-width:0"><button type="button" onClick="{{togglePw}}" aria-pressed="{{pwShown}}" style="min-width:64px;border:4px solid #0D0D1F;background:#25254D;color:#F4F1FF;font-family:'Press Start 2P',monospace;font-size:8px;cursor:pointer">{{pwLabel}}</button></div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px"><div style="height:6px;background:#FFD23F"></div><div style="height:6px;background:#FFD23F"></div><div style="height:6px;background:#FFD23F"></div><div style="height:6px;background:#14142B"></div><div style="height:6px;background:#14142B"></div></div>
+<span style="font-size:14px;color:#A9A6D6">9 / 15 characters · a passphrase works great</span></div>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.3"><input type="checkbox" style="width:22px;height:22px;margin:0;accent-color:#3EE6C1;flex:none"> <span>I agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a></span></label>
+<button type="submit" class="btn" style="background:#FFD23F;color:#0D0D1F;font-size:12px">NEXT ▶</button>
+</form>
+<div style="display:flex;align-items:center;gap:10px;color:#A9A6D6;font-size:15px"><span style="flex:1;height:3px;background:#4A4A85"></span>or<span style="flex:1;height:3px;background:#4A4A85"></span></div>
+<a href="Sok.dc.html" class="btn" style="background:#25254D;color:#F4F1FF;font-size:10px">PLAY AS GUEST</a>
+<div style="text-align:center;font-size:16px;margin-top:auto">Already have an account? <a href="LogIn.dc.html">Log in</a></div>
+</sc-if>
+
+<sc-if value="{{isStep2}}" hint-placeholder-val="{{ false }}">
+<div class="h" style="font-size:15px;line-height:1.5">PICK YOUR<br>LOOK</div>
+<div style="display:flex;justify-content:center"><div style="background:#3EE6C1;padding:10px;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F">
+<dc-import name="Avatar" px="{{ 12 }}" skin="{{av.skin}}" hair="{{av.hair}}" shirt="{{av.shirt}}" hair-style="{{av.hairStyle}}" hat="{{av.hat}}" hint-size="144px,144px"></dc-import>
+</div></div>
+<div class="lbl" style="text-align:center">QUICK PICKS</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+<button onClick="{{p.pick}}" aria-label="{{p.name}}" style="padding:6px;display:flex;justify-content:center;background:{{p.bg}};border:4px solid #0D0D1F;box-shadow:3px 3px 0 #0D0D1F;cursor:pointer">
+<dc-import name="Avatar" px="{{ 4 }}" skin="{{p.skin}}" hair="{{p.hair}}" shirt="{{p.shirt}}" hair-style="{{p.hairStyle}}" hat="{{p.hat}}" hint-size="48px,48px"></dc-import>
+</button>
+</sc-for>
+</div>
+<div style="text-align:center;font-size:15px;color:#A9A6D6">You can change everything later in your profile.</div>
+<div style="display:flex;flex-direction:column;gap:12px;margin-top:auto">
+<a href="Main.dc.html" class="btn" style="background:#3EE6C1;color:#0D0D1F;font-size:12px">LET'S PLAY ▶</a>
+<button onClick="{{back}}" class="btn" style="background:#25254D;color:#F4F1FF;font-size:10px">BACK</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 1, preset: 0, pw: false }; }
+  renderVals() {
+    const s = this.state;
+    const P = [
+      { name: 'Classic', skin: '#F2B48C', hair: '#5B3A29', shirt: '#FF5D8F', hairStyle: 'short', hat: 'none', bg: '#3EE6C1' },
+      { name: 'Captain', skin: '#8D5524', hair: '#E85D3A', shirt: '#8E7CFF', hairStyle: 'short', hat: 'cap', bg: '#FF5D8F' },
+      { name: 'Rocker', skin: '#FFDBB5', hair: '#E8B53A', shirt: '#FFD23F', hairStyle: 'mohawk', hat: 'none', bg: '#8E7CFF' },
+      { name: 'Royal', skin: '#C68642', hair: '#1A1A1A', shirt: '#3EE6C1', hairStyle: 'long', hat: 'crown', bg: '#FFD23F' }
+    ];
+    const presets = P.map((p, i) => ({ ...p, bg: s.preset === i ? p.bg : '#25254D', pick: () => this.setState({ preset: i }) }));
+    const two = s.step === 2;
+    return {
+      isStep1: !two, isStep2: two, av: P[s.preset], presets,
+      pwType: s.pw ? 'text' : 'password', pwLabel: s.pw ? 'HIDE' : 'SHOW', pwShown: String(s.pw),
+      togglePw: () => this.setState({ pw: !s.pw }),
+      lineBg: two ? '#FFD23F' : '#4A4A85',
+      step2Bg: two ? '#FFD23F' : '#14142B', step2Fg: two ? '#0D0D1F' : '#A9A6D6',
+      next: (e) => { e.preventDefault(); this.setState({ step: 2 }); },
+      back: () => this.setState({ step: 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

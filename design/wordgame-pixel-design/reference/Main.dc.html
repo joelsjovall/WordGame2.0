@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WordGame 2.0 – Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Pixelify+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14142B}
+a{color:#FFD23F}a:hover{color:#FFE88A}
+.h{font-family:'Press Start 2P',monospace}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:4px solid #0D0D1F;box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),4px 4px 0 #0D0D1F;font-family:'Press Start 2P',monospace;text-decoration:none;cursor:pointer;min-height:52px;box-sizing:border-box}
+.btn:active{transform:translate(4px,4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.22)}
+.pnl{background:#25254D;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F;box-sizing:border-box}
+.tile{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#F4F1FF;color:#0D0D1F;border:3px solid #0D0D1F;box-shadow:inset -3px -3px 0 #C9C4EE,3px 3px 0 #0D0D1F;font-family:'Press Start 2P',monospace;font-size:16px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background-color:#1B1B3A;background-image:linear-gradient(#212147 2px,transparent 2px),linear-gradient(90deg,#212147 2px,transparent 2px);background-size:24px 24px;color:#F4F1FF;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;padding:20px 20px 0;gap:18px;overflow:hidden">
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<a href="MyProfile.dc.html" class="pnl" style="display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;text-decoration:none;color:#F4F1FF">
+<div style="background:#3EE6C1;padding:4px;border:3px solid #0D0D1F"><dc-import name="Avatar" px="{{ 3 }}" hint-size="36px,36px"></dc-import></div>
+<div><div class="h" style="font-size:10px">PIXELPELLE</div><div style="font-size:15px;color:#A9A6D6;margin-top:4px">Level 7 · 1,240 pts</div></div>
+</a>
+<a href="#" class="btn" aria-label="Settings" style="width:52px;background:#25254D;color:#F4F1FF">
+<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 1h4v3h-4zM9 18h4v3h-4zM1 9h3v4H1zM18 9h3v4h-3zM6 6h10v10H6zM9 9v4h4V9z"/></svg>
+</a>
+</div>
+
+<div style="text-align:center;padding-top:8px">
+<div class="h" style="font-size:42px;line-height:1.15;color:#FFD23F;text-shadow:4px 4px 0 #FF5D8F,8px 8px 0 #0D0D1F">WORD<br>GAME</div>
+<div class="h" style="display:inline-block;margin-top:18px;background:#3EE6C1;color:#0D0D1F;font-size:14px;padding:8px 12px;border:4px solid #0D0D1F;transform:rotate(-4deg)">2.0</div>
+<div style="display:flex;justify-content:center;gap:6px;margin-top:16px">
+<div class="tile" style="transform:rotate(-3deg)">B</div><div class="tile">L</div><div class="tile" style="transform:rotate(2deg);background:#FFD23F;box-shadow:inset -3px -3px 0 #D9A91A,3px 3px 0 #0D0D1F">U</div><div class="tile">F</div><div class="tile" style="transform:rotate(-2deg)">F</div>
+</div>
+<p style="font-size:20px;margin:16px 0 0">Bid. Bluff. Prove it.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:6px">
+<a href="Lobby.dc.html" class="btn" style="background:#FFD23F;color:#0D0D1F;justify-content:space-between;padding:14px 16px;min-height:84px">
+<span style="display:flex;flex-direction:column;gap:8px"><span style="font-size:15px">PARTY MODE</span><span style="font-family:'Pixelify Sans',sans-serif;font-size:17px">Private lobby · 2–4 friends</span></span>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M8 4h4v4H8zM12 8h4v4h-4zM16 12h-4v4h4zM8 16h4v4H8z"/></svg>
+</a>
+<a href="Sok.dc.html" class="btn" style="background:#FF5D8F;color:#0D0D1F;justify-content:space-between;padding:14px 16px;min-height:84px">
+<span style="display:flex;flex-direction:column;gap:8px"><span style="font-size:15px">ONLINE 1 v 1</span><span style="font-family:'Pixelify Sans',sans-serif;font-size:17px">Quick match vs a random player</span></span>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M8 4h4v4H8zM12 8h4v4h-4zM16 12h-4v4h4zM8 16h4v4H8z"/></svg>
+</a>
+</div>
+
+<form class="pnl" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+<label for="kod" class="h" style="font-size:10px;color:#A9A6D6">GOT A LOBBY CODE?</label>
+<div style="display:flex;gap:10px">
+<input id="kod" placeholder="E.g. K7QX" maxlength="4" style="flex:1;min-width:0;height:52px;box-sizing:border-box;background:#14142B;border:4px solid #0D0D1F;color:#F4F1FF;font-family:'Press Start 2P',monospace;font-size:14px;padding:0 12px;letter-spacing:4px">
+<a href="Lobby.dc.html" class="btn" style="background:#3EE6C1;color:#0D0D1F;font-size:12px;padding:0 14px">JOIN</a>
+</div>
+</form>
+
+<nav style="margin:auto -20px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#14142B;border-top:4px solid #0D0D1F">
+<a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 18px;color:#FFD23F;text-decoration:none"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 2h4v2h2v2h2v2h2v2h-2v10H5V10H3V8h2V6h2V4h2zM9 14v6h4v-6z"/></svg><span class="h" style="font-size:9px">HOME</span></a>
+<a href="MyProfile.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 18px;color:#A9A6D6;text-decoration:none"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h8v2h2v6h-2v2H7v-2H5V4h2zM3 14h16v2h2v4H1v-4h2z"/></svg><span class="h" style="font-size:9px">PROFILE</span></a>
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 18px;color:#A9A6D6;text-decoration:none"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 2h16v18H3zM6 5v2h10V5zM6 9v2h10V9zM6 13v2h6v-2z"/></svg><span class="h" style="font-size:9px">RULES</span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

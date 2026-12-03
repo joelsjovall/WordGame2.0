@@ -209,3 +209,31 @@ Avoid:
 - Broad repository exploration without justification.
 
 **Default principle: Read less, change less, explain less — while completing the task correctly.**
+
+## 12. Accounts and Security
+
+These rules are non-negotiable for all work on accounts, identity, sessions, profiles, statistics and gameplay authority. Details: `docs/accounts/README.md` (start there), `authentication.md`, `player-identity.md`, `security.md`, `privacy.md`, `testing.md`.
+
+- Never store passwords in plaintext. Use ASP.NET Core Identity's password hasher.
+- Never implement custom cryptography or a custom authentication framework.
+- Use established authentication and authorization mechanisms; prefer ASP.NET Core Identity for account management.
+- The backend is the sole authority for identity, permissions, gameplay, results, statistics, rating and rank.
+- Never trust identity or authorization data sent by the client (UserId, PlayerId, roles). Derive identity from the authenticated session.
+- Verify resource ownership on the backend for every protected read and write.
+- Never expose authentication secrets, tokens, guest credentials or private account data in responses, logs, URLs, analytics or the client bundle.
+- Never store secrets in source control.
+- Preserve guest gameplay. An account is never required to play.
+- Preserve the existing PlayerId, match history and statistics when a guest registers.
+- Never link a guest identity without verifying ownership of both the guest identity and the account.
+- Protect authentication endpoints against brute force, abuse and account enumeration.
+- Use server-side, revocable sessions. Rotate the session when a guest becomes authenticated.
+- Protect every cookie-authenticated, state-changing request against CSRF. GET never changes state.
+- Validate all untrusted input on the backend. Use EF Core or parameterized queries only.
+- Never let clients modify authoritative statistics, match results, rating or rank.
+- Never fabricate rank or statistics. Show **Unranked** until a real ranking system exists.
+- Include security tests with every security-sensitive change. Do not postpone them.
+- Preserve existing data in migrations. Destructive migrations need explicit owner approval.
+- Do not add infrastructure or dependencies that the ticket does not require.
+- Follow privacy by design and data minimization. Never expose private player or account data in public APIs.
+- Never bypass a security requirement to make tests pass or to move faster.
+- If the code contradicts `docs/accounts/`, stop, document the deviation, and choose the option that keeps every security requirement.

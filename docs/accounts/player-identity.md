@@ -1,0 +1,126 @@
+# Player identity, guests, linking, profiles and statistics
+
+## 1. User vs Player (decision D5)
+
+- **User** – an authentication account (ASP.NET Core Identity). It holds private data: email, password hash, security stamp, lockout state.
+- **Player** – the in-game identity. It exists for guests **and** registered players. It holds public data: display name, avatar.
+- A Player can exist without a User. A User owns **exactly one** Player.
+- Match history and statistics always reference **`PlayerId`**, never `UserId`.
+
+### Conceptual schema (adapt names to the existing schema found in F067)
+
+```
+AspNetUsers (Identity)                    Players
+───────────────────────                   ──────────────────────────────
+Id (PK, GUID, server-generated)    1 ─ 0..1  Id (PK, existing type)
+Email, NormalizedEmail (unique)           UserId (FK → AspNetUsers.Id, NULL for guests, UNIQUE where not null)
+EmailConfirmed                            DisplayName, NormalizedDisplayName (UNIQUE where UserId is not null)
+PasswordHash, SecurityStamp,              Avatar (allow-listed values, F062)
+ConcurrencyStamp                          CreatedAt, DisplayNameChangedAt
+AccessFailedCount, LockoutEnd,            RowVersion (concurrency token)
+LockoutEnabled, TwoFactorEnabled
+CreatedAt, AccountStatus                  GuestCredentials (existing per F033, or added in F069)
+(Active | Blocked | PendingDeletion)      ──────────────────────────────
+                                          Id, PlayerId (FK), SecretHash, CreatedAt, LastUsedAt, ExpiresAt, RevokedAt
+AuthSessions (authentication.md §5)
+EmailOutbox (operations.md)               Matches (existing, F038)
+SecurityEvents (security.md §9)           MatchId, GameMode, StartedAt, FinishedAt, MatchStatus, Winner…
+DataProtectionKeys (operations.md)        MatchParticipants (existing, F038)
+                                          MatchId, PlayerId (FK → Players), Score, Result, (RatingChange – F040)
+                                          PlayerStatistics (ONLY if it already exists – see §5)
+```
+
+### Constraints and delete rules
+- Unique: `AspNetUsers.NormalizedEmail`; `Players.UserId` (filtered: not null); `Players.NormalizedDisplayName` for registered players (filtered: `UserId` not null); `MatchParticipants (MatchId, PlayerId)`.
+- `Players.UserId` → `AspNetUsers.Id`: **`ON DELETE SET NULL`**. Never cascade-delete players or matches when a user is deleted; deletion is handled explicitly ([privacy.md](privacy.md)).
+- `MatchParticipants.PlayerId` → `Players.Id`: **restrict**. A player who has participated in a match is anonymized, never deleted.
+- Add indexes for `MatchParticipants (PlayerId, MatchId)`, for `Matches (FinishedAt, MatchId)` to support history pagination, and for `AuthSessions (UserId)`.
+- An "at most one active player per user" rule follows from the unique `Players.UserId`.
+
+## 2. Display names
+
+| Rule | Value |
+|---|---|
+| Length | 3–20 characters after trimming |
+| Allowed | Letters (Unicode letters allowed), digits, `_`, `-`, `.`, and single spaces. No leading or trailing punctuation. |
+| Normalization | NFKC, then upper-invariant, for `NormalizedDisplayName` |
+| Uniqueness | Case-insensitive, among **registered** players, enforced by the DB constraint (safe under concurrent requests) |
+| Reserved | `admin`, `moderator`, `mod`, `system`, `support`, `wordgame`, `guest` and variants. The list lives in one config file. |
+| Guests | Server-generated names such as `Guest_4821`; not unique and not reserved for them |
+| Changes | Registered players may change the name at most once every 30 days. Allow a free change within 24 h of registration. |
+| Rendering | Always rendered as text (React escapes it). Never used in HTML or URLs without encoding. |
+| Not | The display name is never an email, never a login identifier, and never shown together with the email in public. |
+
+## 3. Guest identity lifecycle
+
+The existing guest system (F033, #35) is reused. F069 verifies and, if needed, completes these rules:
+
+1. **Creation:** the first visit gets a Player (`UserId = null`) and a **guest credential**: at least 128 bits from a CSPRNG, opaque.
+2. **Transport:** an HttpOnly, Secure, SameSite cookie (for example `__Host-wg.guest`), or the existing secure mechanism. Never in URLs, never in `localStorage` if that can be avoided, and never logged.
+3. **Storage:** the server stores **only a hash** (SHA-256 is appropriate for high-entropy random tokens) together with `PlayerId`, `ExpiresAt` and `RevokedAt`.
+4. **Authentication:** the server finds the player **by the credential**, never by a PlayerId sent by the client. A PlayerId is an identifier, not proof of ownership.
+5. **Expiry:** sliding idle expiry (for example 90 days). Expired credentials are revoked, and the player record remains for other players' history.
+6. **Upgrade:** when the guest is linked to an account, the guest credential is **revoked**, the guest cookie is cleared, and the session is rotated to the account session.
+7. **Loss:** if the guest credential is lost (cleared cookies, another device), the guest history **cannot be recovered or claimed**. This is documented in the UI ("Create an account to keep your progress across devices").
+
+## 4. Guest → account linking (decision D6, D7)
+
+Linking only **sets `Players.UserId`**. Matches and statistics are never copied, moved or re-counted.
+
+### Proof of control (always both)
+- **Guest:** a valid, unrevoked guest credential in the current request (§3).
+- **Account:** a freshly authenticated account session (registration in the same transaction, or a login within `RecentAuth`).
+- Never link based only on a PlayerId, email address or anything else taken from the request body.
+
+### Linking policy
+
+| Case | Situation | Result |
+|---|---|---|
+| A | A guest registers a new account | The guest player becomes the account's player (same PlayerId), in the registration transaction. |
+| B | A guest logs into an existing account; the guest player has **no completed matches** | Switch to the account's player. The guest player stays unlinked; its credential is revoked. |
+| C | A guest logs into an existing account; the guest **has completed matches** and the account's player has **none** | Offer "Keep your guest progress?". After explicit confirmation and `RecentAuth`, the guest player becomes the account's player, and the empty old player is detached (UserId set to null; it is retained only if it is referenced). |
+| D | Same as C, but **both** have completed matches | **No merge in v1.** Keep the account's player; the guest history stays with the guest identity. Show an explanation. Merging two histories is a separate future ticket with its own requirements and tests. |
+| E | The guest player is already linked to another account | Reject (`409`, generic message). Write a security event. |
+
+Rationale for D: merging two histories risks double counting, identity hijacking, and rating manipulation once ranked play exists. A link must also never transfer earned rating between identities. Since rating belongs to the player, Case C is allowed only because the account's player has nothing to lose.
+
+### Technical requirements
+- One `PlayerLinkService` is used by registration (Case A) and by `POST /api/auth/link-guest` (Cases B–E).
+- Each link runs in **one transaction**: re-read both players, check the case, set `UserId`, revoke the guest credential, write a `SecurityEvent` (`GuestLinked`), and commit.
+- Concurrency: the unique `Players.UserId` constraint plus the `RowVersion` check. A losing concurrent request receives the committed result.
+- Idempotency: repeating the same link returns the same result without changes.
+- Failure rolls everything back. The guest player, its credential and its history are untouched.
+- After commit: rotate the session ([authentication.md](authentication.md) §5).
+
+## 5. Statistics and match history
+
+- **Single source of truth:** match records (`Matches` + `MatchParticipants`) produced by the server-authoritative engine. F038 (#40) already provides Online statistics and history on the backend. **Reuse its services and queries.**
+- If F038 stores aggregates (for example `PlayerStatistics`), they must be updated in the same transaction as the match result, idempotently (a match id is counted once, enforced by a unique key). There must be a documented re-computation job that rebuilds the aggregates from match records.
+- Never add a second, competing statistics store. Never calculate authoritative numbers in the frontend.
+- Match recording is **idempotent**: retries or duplicate events for the same match id never create a second record or a second increment.
+- Party and other unranked matches never affect rating (F040).
+- History API: cursor pagination ordered by `(FinishedAt DESC, MatchId DESC)`, page size 20 (maximum 50). Never load the full history to calculate totals.
+
+## 6. Player profile
+
+| Section | Content | Source |
+|---|---|---|
+| Header | Avatar, display name, "Member since" (accounts), verification badge (private view only) | Players / Users |
+| Statistics | Games played, wins, losses, draws (if the game supports them), win rate, total score (if relevant), successful and failed bluff challenges (if recorded) | F038 |
+| Rank | The real rank or rating from F040, otherwise **Unranked**. Win rate is not rank. | F040 |
+| Recent matches and history | Mode, opponents, date, result (W/L/D), score, rating change (only with F040) – paginated | F038 |
+| Party | Only if persistent Party records exist (F076); otherwise an "unavailable" state | F076 |
+| Settings | Link to Account Settings | – |
+
+- `GET /api/players/me` returns the **private** view (owner only). Public profiles do not exist in v1. If they are introduced, their fields must be defined explicitly and must never include the email address.
+- States to handle: loading, empty (no matches), error, very long names, guests (with the "create an account" prompt), unverified accounts, and deleted opponents (shown as "Deleted player" – [privacy.md](privacy.md)).
+- Visual reference: `design/wordgame-pixel-design/reference/MyProfile.dc.html`. Show Unranked instead of a level until F065 and F040 exist, and hide the Friends tab until F066 exists.
+
+## 7. Party history (Phase 10, F076)
+
+Party history is shown **only** if Party matches are actually stored on the backend. F067 records whether they are. If they are not, F076 decides (participants, permissions, privacy, retention) and implements persistence. Until then the profile shows "Party history isn't saved yet." Never infer or fabricate Party matches.
+
+## 8. Ranking
+
+- Until the ranking system (F040, #42) exists, every player is shown as **Unranked**. No hard-coded, placeholder or frontend-calculated rank or rating.
+- When F040 exists, the backend owns rating calculation, thresholds, placements, eligibility, rating changes, ranked matchmaking, leaderboards (F079) and season resets. Clients can never change them. Anti-cheat, boosting and duplicate-result protection are F040 requirements.

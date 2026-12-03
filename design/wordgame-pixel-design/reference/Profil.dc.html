@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile and avatar builder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Pixelify+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14142B}
+a{color:#FFD23F}a:hover{color:#FFE88A}
+.h{font-family:'Press Start 2P',monospace}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:4px solid #0D0D1F;box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),4px 4px 0 #0D0D1F;font-family:'Press Start 2P',monospace;text-decoration:none;cursor:pointer;min-height:48px;box-sizing:border-box}
+.btn:active{transform:translate(4px,4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.22)}
+.pnl{background:#25254D;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background-color:#1B1B3A;background-image:linear-gradient(#212147 2px,transparent 2px),linear-gradient(90deg,#212147 2px,transparent 2px);background-size:24px 24px;color:#F4F1FF;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;padding:20px;gap:14px;overflow:hidden">
+
+<div style="display:flex;align-items:center;gap:12px">
+<a href="MyProfile.dc.html" class="btn" aria-label="Back" style="width:48px;background:#25254D;color:#F4F1FF"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M12 3h-4v4h-4v4h4v4h4v-4h-4V7h4z"/></svg></a>
+<div class="h" style="font-size:16px;color:#FFD23F">EDIT PROFILE</div>
+</div>
+
+<div style="display:flex;gap:14px;align-items:stretch">
+<div style="background:#3EE6C1;background-image:linear-gradient(#35D1AF 4px,transparent 4px),linear-gradient(90deg,#35D1AF 4px,transparent 4px);background-size:28px 28px;padding:10px;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F">
+<dc-import name="Avatar" px="{{ 12 }}" skin="{{skin}}" hair="{{hair}}" shirt="{{shirt}}" hair-style="{{hairStyle}}" hat="{{hat}}" hint-size="144px,144px"></dc-import>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
+<label for="namn" class="h" style="font-size:8px;color:#A9A6D6">PLAYER NAME</label>
+<input id="namn" value="Pixelpelle" style="height:44px;box-sizing:border-box;background:#14142B;color:#F4F1FF;border:4px solid #0D0D1F;font-family:'Pixelify Sans',sans-serif;font-size:18px;padding:0 10px;min-width:0">
+<div class="pnl" style="padding:8px;display:flex;flex-direction:column;gap:4px;font-size:15px;margin-top:auto">
+<div style="display:flex;justify-content:space-between"><span style="color:#A9A6D6">Wins</span><b>12</b></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#A9A6D6">Matches</span><b>31</b></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#A9A6D6">Highest bid</span><b>9 words</b></div>
+</div>
+</div>
+</div>
+
+<div class="h" style="font-size:10px;margin-top:4px">BUILD YOUR AVATAR</div>
+<div role="tablist" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="min-height:44px;border:3px solid #0D0D1F;background:{{t.bg}};color:{{t.fg}};font-family:'Press Start 2P',monospace;font-size:7px;cursor:pointer;padding:0">{{t.label}}</button>
+</sc-for>
+</div>
+
+<div class="pnl" style="padding:14px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:17px;color:#A9A6D6">{{hint}}</div>
+<sc-if value="{{isColor}}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="8">
+<button onClick="{{s.pick}}" aria-label="{{s.name}}" style="height:56px;background:{{s.c}};border:4px solid {{s.ring}};box-shadow:{{s.shadow}};cursor:pointer"></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isStyle}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<sc-for list="{{styles}}" as="o" hint-placeholder-count="3">
+<button onClick="{{o.pick}}" style="min-height:64px;background:{{o.bg}};color:{{o.fg}};border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer">{{o.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<button onClick="{{random}}" class="btn" style="margin-top:auto;background:#25254D;color:#F4F1FF;font-size:10px">RANDOMIZE ⚄</button>
+</div>
+
+<a href="MyProfile.dc.html" class="btn" style="background:#FFD23F;color:#0D0D1F;font-size:13px;min-height:56px">SAVE</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 'hud', skin: '#F2B48C', hair: '#5B3A29', shirt: '#FF5D8F', hairStyle: 'short', hat: 'none' };
+  }
+  renderVals() {
+    const s = this.state;
+    const pal = {
+      hud: [['Light', '#FFDBB5'], ['Peach', '#F2B48C'], ['Golden', '#D9A066'], ['Brown', '#C68642'], ['Dark', '#8D5524'], ['Deep', '#5C3A1E'], ['Green', '#7BD389'], ['Blue', '#7FB2FF']],
+      hair: [['Black', '#1A1A1A'], ['Brown', '#5B3A29'], ['Blond', '#E8B53A'], ['Red', '#E85D3A'], ['Pink', '#FF5D8F'], ['Mint', '#3EE6C1'], ['Purple', '#8E7CFF'], ['White', '#F4F1FF']],
+      shirt: [['Pink', '#FF5D8F'], ['Yellow', '#FFD23F'], ['Mint', '#3EE6C1'], ['Purple', '#8E7CFF'], ['Orange', '#FF9F43'], ['Blue', '#4D9DFF'], ['White', '#F4F1FF'], ['Black', '#2B2B2B']]
+    };
+    const key = { hud: 'skin', hair: 'hair', shirt: 'shirt' };
+    const tabDefs = [['hud', 'SKIN'], ['hair', 'HAIR'], ['style', 'STYLE'], ['hat', 'HAT'], ['shirt', 'SHIRT']];
+    const tabs = tabDefs.map(([id, label]) => ({
+      label, sel: String(s.tab === id),
+      bg: s.tab === id ? '#FFD23F' : '#25254D', fg: s.tab === id ? '#0D0D1F' : '#F4F1FF',
+      pick: () => this.setState({ tab: id })
+    }));
+    const isColor = !!pal[s.tab];
+    const swatches = isColor ? pal[s.tab].map(([name, c]) => {
+      const on = s[key[s.tab]] === c;
+      return { name, c, ring: on ? '#F4F1FF' : '#0D0D1F', shadow: on ? '0 0 0 4px #0D0D1F' : '4px 4px 0 #0D0D1F', pick: () => this.setState({ [key[s.tab]]: c }) };
+    }) : [];
+    const opts = s.tab === 'style' ? ['short', 'long', 'mohawk'] : ['none', 'cap', 'crown'];
+    const field = s.tab === 'style' ? 'hairStyle' : 'hat';
+    const styles = opts.map((o) => ({
+      label: o.toUpperCase(), bg: s[field] === o ? '#3EE6C1' : '#14142B', fg: s[field] === o ? '#0D0D1F' : '#F4F1FF',
+      pick: () => this.setState({ [field]: o })
+    }));
+    const hints = { hud: 'Pick a skin tone', hair: 'Pick a hair color', style: 'Pick a hairstyle', hat: 'Anything on your head?', shirt: 'Pick a shirt color' };
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    return {
+      ...s, tabs, swatches, styles, isColor, isStyle: !isColor, hint: hints[s.tab],
+      random: () => this.setState({
+        skin: pick(pal.hud)[1], hair: pick(pal.hair)[1], shirt: pick(pal.shirt)[1],
+        hairStyle: pick(['short', 'long', 'mohawk']), hat: pick(['none', 'cap', 'crown'])
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

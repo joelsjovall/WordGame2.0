@@ -1,0 +1,21 @@
+F067|F067 – Accounts phase 1: Architecture audit for identity, guests, statistics and deployment|documentation,backend,priority: high|3. Online Multiplayer|114
+F068|F068 – Accounts phase 2: Identity and database foundation (User/Player separation)|backend,security,priority: critical|3. Online Multiplayer|114
+F069|F069 – Accounts phase 3: Guest identity security|backend,security,priority: critical|3. Online Multiplayer|114
+F070|F070 – Accounts phase 4: Authentication and session foundation|backend,security,priority: critical|3. Online Multiplayer|114
+F071|F071 – Accounts phase 5: Registration, login, logout and auth state|backend,frontend,security,priority: high|3. Online Multiplayer|114
+F072|F072 – Accounts phase 6: Secure guest account linking|backend,security,testing,priority: critical|3. Online Multiplayer|114
+F073|F073 – Accounts phase 7: Email verification and transactional email|backend,frontend,security,priority: high|3. Online Multiplayer|114
+F074|F074 – Accounts phase 8: Password recovery|backend,frontend,security,priority: high|3. Online Multiplayer|114
+F075|F075 – Accounts phase 9: Player profile with statistics, history and Unranked|backend,frontend,priority: high|3. Online Multiplayer|114
+F076|F076 – Accounts phase 10: Party history decision and persistence|backend,frontend,priority: medium|3. Online Multiplayer|114
+F077|F077 – Accounts phase 11: Account settings, privacy, data export and deletion|backend,frontend,security,priority: high|3. Online Multiplayer|114
+F078|F078 – Accounts phase 12: Security review and production readiness|security,testing,documentation,priority: critical|3. Online Multiplayer|114
+F079|F079 – Accounts phase 13: Leaderboard on top of the ranking system|backend,frontend,priority: low||
+F059|F059 – Implement pixel UI design system and shared components|frontend,ui/ux,priority: high|4. UI, UX & Game Polish|
+F060|F060 – Restyle Home, Party lobby and Online matchmaking screens|frontend,ui/ux,priority: high|4. UI, UX & Game Polish|
+F061|F061 – Restyle gameplay screens: bidding, word challenge, results and desktop layout|frontend,ui/ux,priority: high|4. UI, UX & Game Polish|
+F062|F062 – Implement pixel avatars and avatar editor|frontend,backend,ui/ux,priority: medium|4. UI, UX & Game Polish|
+F063|F063 – Implement round-by-round Online match detail view|frontend,backend,priority: medium|3. Online Multiplayer|
+F064|F064 – Implement player preferences and settings screen|frontend,backend,ui/ux,priority: medium|4. UI, UX & Game Polish|
+F065|F065 – Design and implement player XP and levels|frontend,backend,priority: low||
+F066|F066 – Implement friends, presence and friend lobby invites|frontend,backend,security,priority: low||
