@@ -39,7 +39,7 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> RegisterAsync(RegisterAccountRequest request, HttpContext context,
-        IPlayerAccountStore accounts, TimeProvider clock, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, GuestAvatarStore guests, TimeProvider clock, CancellationToken cancellationToken)
     {
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
@@ -55,7 +55,8 @@ internal static class AccountAuthEndpoints
             var codes = AccountSecurity.NewRecoveryCodes();
             var now = clock.GetUtcNow();
             var account = new PlayerAccount(Guid.NewGuid(), current.PlayerId, request.Username,
-                AccountSecurity.Normalize(request.Username), "", now, codes.Hashed, null, 0);
+                AccountSecurity.Normalize(request.Username), "", now, codes.Hashed, null, 0,
+                Avatar: guests.Get(current.PlayerId));
             account = account with { PasswordHash = AccountSecurity.HashPassword(account, request.Password) };
             if (!await accounts.TryCreateAsync(account, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Unable to create account with these details."); }

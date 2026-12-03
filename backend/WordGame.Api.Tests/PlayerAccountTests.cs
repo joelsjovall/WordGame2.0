@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using WordGame.Api.Contracts.V1;
 using WordGame.Api.Tests.Fixtures;
+using WordGame.Application.Accounts;
 using WordGame.Application.Statistics;
 using WordGame.Domain;
 
@@ -17,6 +18,25 @@ public sealed class PlayerAccountTests
     private const string Password = "A-long-test-password-2026";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     { Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) } };
+
+    [Fact]
+    public async Task GuestAvatarLinksToAccountAndOnlyOwnerCanEditIt()
+    {
+        using var factory = new WordGameApiFactory();
+        using var owner = Client(factory);
+        using var other = Client(factory);
+        var playerId = await Guest(owner);
+        await Guest(other);
+        var avatar = new PlayerAvatar("peach", "wink", "bun", "grin");
+        using var saved = await owner.PutAsJsonAsync("/api/v1/players/me/avatar", avatar);
+        saved.EnsureSuccessStatusCode();
+        Assert.Equal(avatar, await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
+        await Register(owner, "AvatarPlayer");
+        Assert.Equal(avatar, await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
+        using var invalid = await owner.PutAsJsonAsync("/api/v1/players/me/avatar", new PlayerAvatar("red", "wink", "bun", "grin"));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(avatar, await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
+    }
 
     [Fact]
     public async Task RegistrationPreservesGuestHistoryAndLoginRestoresItOnAnotherDevice()

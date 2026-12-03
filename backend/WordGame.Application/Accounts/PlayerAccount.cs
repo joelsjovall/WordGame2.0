@@ -5,7 +5,10 @@ public sealed record RecoveryCodeHash(string Hash, DateTimeOffset ExpiresAt);
 // PlayerId is the verified guest identity at registration. Existing match records keep that ID.
 public sealed record PlayerAccount(Guid Id, Guid PlayerId, string Username, string NormalizedUsername,
     string PasswordHash, DateTimeOffset CreatedAt, IReadOnlyList<RecoveryCodeHash> RecoveryCodes,
-    DateTimeOffset? RecoveryVerifiedAt, long Version, DateTimeOffset? DeletionPendingAt = null);
+    DateTimeOffset? RecoveryVerifiedAt, long Version, DateTimeOffset? DeletionPendingAt = null,
+    PlayerAvatar? Avatar = null);
+
+public sealed record PlayerAvatar(string Color, string Eyes, string Hair, string Mouth);
 
 public interface IPlayerAccountStore
 {

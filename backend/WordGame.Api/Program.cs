@@ -102,6 +102,7 @@ builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();
 builder.Services.AddSingleton<RecoveryGrantStore>();
 builder.Services.AddSingleton<AccountAttemptLimiter>();
+builder.Services.AddSingleton<GuestAvatarStore>();
 builder.Services.AddHostedService<PendingAccountDeletionWorker>();
 builder.Services.AddSingleton(_ => new LobbyRules(builder.Configuration.GetValue("Sessions:LobbyLifetime", TimeSpan.FromMinutes(30)),
     // A lobby needs time to establish its first stream; game-session grace independently permits zero.
@@ -170,6 +171,7 @@ app.MapGameSynchronizationEndpoints();
 app.MapGameActionEndpoints();
 app.MapGuestEndpoints();
 app.MapAccountEndpoints();
+app.MapPlayerAvatarEndpoints();
 app.MapOnlineStatisticsEndpoints();
 app.MapOnlineRematchEndpoints();
 app.MapMatchmakingEndpoints();

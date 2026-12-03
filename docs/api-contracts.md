@@ -85,6 +85,8 @@ Accounts reuse the verified guest player ID and session cookie. `POST /api/v1/ac
 
 `GET /api/v1/accounts/me` reads the caller's private account; `PATCH /me` changes its username with the current password. `GET /me/export` returns the account profile, calculated statistics, and all completed Online history in JSON. `DELETE /me` requires the password and literal `DELETE` confirmation, revokes sessions, and anonymizes the deleted player in opponents' retained records. Account endpoints never accept a player ID as proof of ownership. Mutating routes use same-origin checks and rate limits; sensitive responses disable caching. There is no Party history or ranked-rating API.
 
+Characters use the fixed `color`, `eyes`, `hair`, and `mouth` choices. `PUT /api/v1/players/me/avatar` updates only the authenticated player's character; `GET /api/v1/players/{playerId}/avatar` shows it to other signed-in lobby players. Account characters persist with the account; guest characters are temporary and expire after a day.
+
 ## Errors
 
 Product errors use `application/problem+json`, with RFC 9457 fields type, title, status, detail/instance where applicable, plus traceId and optional errors:
