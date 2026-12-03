@@ -64,7 +64,7 @@ export default defineConfig({
     },
     {
       command:
-        'dotnet run --project ../backend/WordGame.Api --configuration Release --no-launch-profile --urls http://127.0.0.1:5085',
+        'dotnet run --project ../backend/WordGame.Api --configuration Release -p:BaseOutputPath=bin/e2e/ --no-launch-profile --urls http://127.0.0.1:5085',
       url: backendUrl + '/health',
       env: {
         ASPNETCORE_ENVIRONMENT: 'Development',

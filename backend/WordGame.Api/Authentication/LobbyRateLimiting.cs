@@ -12,6 +12,8 @@ internal static class LobbyRateLimiting
     internal const string Matchmaking = "matchmaking-join";
     internal const string MatchmakingRead = "matchmaking-read";
     internal const string Gameplay = "gameplay-actions";
+    internal const string Account = "account-auth";
+    internal const string Recovery = "account-recovery";
 
     internal static void AddLobbyRateLimiting(this WebApplicationBuilder builder)
     {
@@ -37,6 +39,8 @@ internal static class LobbyRateLimiting
             AddPolicy(Matchmaking, "MatchmakingPermitsPerMinute", 30);
             AddPolicy(MatchmakingRead, "MatchmakingReadPermitsPerMinute", 300);
             AddPolicy(Gameplay, "GameplayPermitsPerMinute", 240);
+            AddPolicy(Account, "AccountPermitsPerMinute", 300);
+            AddPolicy(Recovery, "RecoveryPermitsPerMinute", 120);
 
             void AddPolicy(string policy, string setting, int defaultPermits)
             {

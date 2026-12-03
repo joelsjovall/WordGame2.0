@@ -56,9 +56,19 @@ Categories and accepted answers are initially loaded from local JSON datasets.
 
 Active game sessions are initially stored in memory in a single backend instance. This introduces a known limitation: active matches are lost when the backend restarts.
 
-Completed Online matches are persisted through `IOnlineStatisticsStore`; statistics are derived from those records. Each match ID is recorded once, before completion is published. Development uses immutable local JSON records. Free hosting uses PostgreSQL for durable records because the web container has no persistent disk. Active sessions and guest identity recovery remain in memory; a restart loses active matches and access to previous guest statistics, even though match records survive. See [deployment](deployment.md).
+Completed Online matches are persisted through `IOnlineStatisticsStore`; statistics are derived from those records. Each match ID is recorded once, before completion is published. Development uses immutable local JSON records. Free hosting uses PostgreSQL for durable records because the web container has no persistent disk. Active sessions remain in memory; a restart loses active matches and access to unlinked guest statistics, even though match records survive. Account holders can sign in again to recover their player ID and records. See [deployment](deployment.md).
 
 Storage implementations must remain separate from gameplay rules.
+
+## Optional player accounts (F058)
+
+An account is a recoverable identity layered on the existing guest session system. Registration requires a verified guest cookie and stores a separate server-generated account ID linked to that guest's `PlayerId`. Completed Online matches already refer to the player ID, so linking does not copy, recalculate, or duplicate history. Signing in on another device issues a new one-day session for the same player ID; sessions remain in memory and require login again after a backend restart. Party and casual Online play remain available without an account. There is no Party history store or ranking calculation; the profile displays **Unranked**.
+
+`IPlayerAccountStore` stores accounts as a local JSON snapshot in development or in the existing PostgreSQL database for deployment. On first use, PostgreSQL creates `player_accounts` with unique account ID, player ID, and normalized username; `online_match_history` remains keyed by its existing match ID. Usernames are case-insensitively unique, use 3–24 ASCII letters, digits, or underscores, and are separate from match display names. Accounts store a password hash and hashes of one-time recovery codes, without email or public account lookup. Password verification uses ASP.NET Core Identity's password hasher. Mutating account routes retain the same-origin cookie protection and use rate limits; see [API contracts](api-contracts.md).
+
+Login attempts are limited per normalized username and recovery starts per normalized username after JSON binding. Larger proxy-wide limits remain a backstop, so Render's shared proxy address does not impose a five-attempt limit on every player combined. Neither limit trusts an unverified forwarded-IP header.
+
+Accounts and their recovery information remain until deletion. Verified saved recovery codes do not expire, but each is single-use; password-reset grants expire after ten minutes and are single-use. Online match history currently has no automatic expiry, including records from guests who lose their cookie. Account deletion revokes sessions, removes account credentials, and anonymizes that player's identity in retained opponents' match records; a deletion marker prevents late match writes from restoring it. The opponent's match result remains. A deletion interrupted after it is marked pending is retried by the backend. The app does not create its own backups; any database restore must be checked against deletions made after the backup and reconciled before the service is reopened. Provider-managed backup expiry follows the hosting provider's policy. These retention and restore limits should be reviewed before claiming full privacy-law compliance.
 
 ## Optional ranking decision (F040)
 

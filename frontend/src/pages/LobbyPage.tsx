@@ -8,6 +8,7 @@ import { LobbyMembers } from '../features/lobby/LobbyMembers.tsx'
 import { LobbyMatchSettings } from '../features/lobby/LobbyMatchSettings.tsx'
 import { LobbyScreenState } from '../features/lobby/LobbyScreenState.tsx'
 import { ServerCountdown } from '../features/game/ServerCountdown.tsx'
+import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
 import '../features/lobby/lobby.css'
 import '../features/lobby/party-lobby.css'
 
@@ -155,6 +156,16 @@ function LobbyRoom({ id }: { id: string }) {
           </section>
         </div>
         <aside className="party-settings">
+          {waiting && self && (
+            <section
+              className="party-surface"
+              aria-labelledby="lobby-avatar-title"
+            >
+              <h2 id="lobby-avatar-title">Your character</h2>
+              <p>Pick a quick look for this room.</p>
+              <AvatarEditor playerId={playerId} compact />
+            </section>
+          )}
           <LobbyMatchSettings
             lobby={lobby}
             host={host}

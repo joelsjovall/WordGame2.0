@@ -56,6 +56,14 @@ public sealed class InMemoryGuestSessionStore(TimeProvider clock) : IGuestSessio
         }
     }
 
+    public void RevokeAll(Guid playerId)
+    {
+        foreach (var pair in sessions)
+        {
+            if (pair.Value.Session.PlayerId == playerId) { Revoke(pair.Key); }
+        }
+    }
+
     public void Dispose()
     {
         foreach (var id in sessions.Keys)

@@ -79,7 +79,12 @@ public sealed class ApiContractTests
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var paths = document.RootElement.GetProperty("paths");
-        Assert.Equal(30, paths.EnumerateObject().Count());
+        Assert.Equal(43, paths.EnumerateObject().Count());
+        foreach (var path in new[] { "/api/v1/accounts/register", "/api/v1/accounts/login",
+            "/api/v1/accounts/logout", "/api/v1/accounts/logout-all", "/api/v1/accounts/recovery/start",
+            "/api/v1/accounts/recover", "/api/v1/accounts/recovery/verify", "/api/v1/accounts/recovery/rotate",
+            "/api/v1/accounts/password", "/api/v1/accounts/me", "/api/v1/accounts/me/export" })
+        { Assert.True(paths.TryGetProperty(path, out _), path); }
         Assert.True(paths.TryGetProperty("/api/v1/daily", out _));
         Assert.True(paths.TryGetProperty("/api/v1/daily/start", out _));
         Assert.True(paths.TryGetProperty("/api/v1/daily/words", out _));
@@ -102,7 +107,8 @@ public sealed class ApiContractTests
         Assert.False(paths.TryGetProperty("/api/v1/games", out _));
         var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
         foreach (var type in new[] { "StartLobbyRequest", "JoinLobbyRequest", "GameStateResponse", "GameActionRequest",
-            "GameActionResponse", "GameEventResponse", "ApiProblemDetails" })
+            "GameActionResponse", "GameEventResponse", "ApiProblemDetails", "AccountResponse",
+            "RegisterAccountRequest", "BeginRecoveryRequest", "BeginRecoveryResponse", "RecoverAccountRequest" })
         {
             Assert.True(schemas.TryGetProperty(type, out _), type);
         }

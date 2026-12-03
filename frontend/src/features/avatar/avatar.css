@@ -1,0 +1,129 @@
+.avatar-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.avatar-face--small {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.avatar-face--large {
+  width: 7rem;
+  height: 7rem;
+}
+.avatar-skin {
+  stroke: #173d35;
+  stroke-width: 3;
+}
+.avatar-skin--mint,
+.avatar-swatch--mint {
+  fill: #8bd9b2;
+  background: #8bd9b2;
+}
+.avatar-skin--peach,
+.avatar-swatch--peach {
+  fill: #ffc098;
+  background: #ffc098;
+}
+.avatar-skin--lavender,
+.avatar-swatch--lavender {
+  fill: #c5b4ee;
+  background: #c5b4ee;
+}
+.avatar-skin--sky,
+.avatar-swatch--sky {
+  fill: #9dcff0;
+  background: #9dcff0;
+}
+.avatar-skin--sunny,
+.avatar-swatch--sunny {
+  fill: #f9db79;
+  background: #f9db79;
+}
+.avatar-skin--rose,
+.avatar-swatch--rose {
+  fill: #f2a9bf;
+  background: #f2a9bf;
+}
+.avatar-hair {
+  fill: #29473f;
+}
+.avatar-feature {
+  fill: #173d35;
+}
+.avatar-line {
+  fill: none;
+  stroke: #173d35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+.avatar-editor {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.avatar-editor--compact {
+  grid-template-columns: 1fr;
+}
+.avatar-preview {
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-subtle);
+}
+.avatar-options {
+  display: grid;
+  gap: var(--space-4);
+}
+.avatar-options fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.avatar-options legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+.avatar-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.avatar-choice {
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-transform: capitalize;
+}
+.avatar-choice[aria-pressed='true'] {
+  border: 2px solid var(--color-primary);
+  background: var(--color-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.avatar-swatch {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+}
+.avatar-options > button {
+  justify-self: start;
+}
+.avatar-options > p {
+  margin: 0;
+}
+@media (max-width: 38rem) {
+  .avatar-editor {
+    grid-template-columns: 1fr;
+  }
+  .avatar-preview {
+    padding: var(--space-3);
+  }
+}
