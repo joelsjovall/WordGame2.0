@@ -30,6 +30,25 @@ DataProtectionKeys (operations.md)        MatchParticipants (existing, F038)
                                           PlayerStatistics (ONLY if it already exists – see §5)
 ```
 
+### Current schema (F067 audit)
+
+Today's real tables (PostgreSQL, raw Npgsql, created at runtime; see [audit.md](audit.md) §4–§7 and the deviations V1–V18):
+
+```
+player_accounts                           online_match_history
+───────────────────────                   ──────────────────────────────
+id uuid PK (account id)                   match_id uuid PK (idempotency key)
+player_id uuid NOT NULL UNIQUE            completed_at timestamptz NOT NULL
+username_normalized text NOT NULL UNIQUE  player_one uuid NOT NULL   (no FK, no index)
+version bigint NOT NULL                   player_two uuid NOT NULL   (no FK, no index)
+data jsonb NOT NULL  (PlayerAccount:      result jsonb NOT NULL  (OnlineMatchHistory)
+  username, password hash, recovery
+  code hashes, avatar, deletion state)    deleted_players
+                                          player_id uuid PK (deletion tombstone)
+```
+
+There is no `players`, `AspNetUsers`, session, Party-match, outbox, security-event or Data Protection table. Guest sessions, lobbies and games are held in memory only.
+
 ### Constraints and delete rules
 - Unique: `AspNetUsers.NormalizedEmail`; `Players.UserId` (filtered: not null); `Players.NormalizedDisplayName` for registered players (filtered: `UserId` not null); `MatchParticipants (MatchId, PlayerId)`.
 - `Players.UserId` → `AspNetUsers.Id`: **`ON DELETE SET NULL`**. Never cascade-delete players or matches when a user is deleted; deletion is handled explicitly ([privacy.md](privacy.md)).

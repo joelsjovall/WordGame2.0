@@ -16,6 +16,7 @@ Tickets (`docs/issues/F0xx.md`, mirrored as GitHub issues) describe *what to bui
 | [privacy.md](privacy.md) | GDPR, data inventory, legal basis, retention, data subject rights, export, deletion and anonymization, backups, incidents |
 | [operations.md](operations.md) | Environment variables, secrets, deployment requirements, email provider, migrations, backups |
 | [testing.md](testing.md) | Testing strategy and the required test matrix |
+| [audit.md](audit.md) | F067 audit of the existing code, with the deviations list (V1–V18) awaiting owner review |
 | [../../AGENTS.md](../../AGENTS.md#12-accounts-and-security) | Short, non-negotiable rules (section 12) |
 
 ## Goals
