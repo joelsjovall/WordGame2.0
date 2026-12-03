@@ -2,6 +2,8 @@
 
 Rules for registration, login, sessions, authorization, email verification, password recovery and account settings. The identity model (User and Player) is described in [player-identity.md](player-identity.md), and the cross-cutting security rules in [security.md](security.md).
 
+> **Owner decisions 2026-12-03 ([README.md](README.md#fixed-architecture-decisions) D3, D10, D12, D13; [audit.md](audit.md) §12):** login is **username + password**, not email; no email is stored, so the email verification, email recovery and email-change sections apply only if email is added later. The Identity user store, `UserManager` and `SignInManager` are not used. Where this document names them, use the existing `PlayerAccount` store with equivalent lockout, security-stamp and session behavior.
+
 ## 1. Overview
 
 ```

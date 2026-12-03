@@ -16,6 +16,7 @@ Tickets (`docs/issues/F0xx.md`, mirrored as GitHub issues) describe *what to bui
 | [privacy.md](privacy.md) | GDPR, data inventory, legal basis, retention, data subject rights, export, deletion and anonymization, backups, incidents |
 | [operations.md](operations.md) | Environment variables, secrets, deployment requirements, email provider, migrations, backups |
 | [testing.md](testing.md) | Testing strategy and the required test matrix |
+| [audit.md](audit.md) | F067 audit of the existing code, with the deviations list (V1–V18) awaiting owner review |
 | [../../AGENTS.md](../../AGENTS.md#12-accounts-and-security) | Short, non-negotiable rules (section 12) |
 
 ## Goals
@@ -32,16 +33,17 @@ These decisions are already made. Agents must not reopen them inside a ticket. A
 |---|---|
 | D1 | Frontend: React + TypeScript (strict). Backend: C# / ASP.NET Core with the existing relational database and EF Core where it already fits. |
 | D2 | Accounts are part of the **existing backend**. There is no separate auth service, user server or user database. |
-| D3 | **ASP.NET Core Identity** for users, password hashing, lockout and tokens. There is no custom auth framework and no custom cryptography. |
+| D3 | *Amended 2026-12-03 (owner, audit V1):* keep the existing `PlayerAccount` store and use ASP.NET Core Identity's **`PasswordHasher`** for password hashing. The Identity user store is not adopted. Lockout/backoff and a security stamp (session revocation on credential change) must be added to the existing store, with tests. There is no custom cryptography. |
 | D4 | **Cookie authentication** (Identity cookies + Data Protection) for the web client. No JWT unless a future native client requires it, in a separate ticket. |
 | D5 | **User ≠ Player.** `Player.UserId` is a nullable, unique foreign key. Match history and statistics reference `PlayerId`, never `UserId`. |
 | D6 | Registering as a guest **keeps the same PlayerId**. History is never copied to a new player. |
 | D7 | **No automatic merging** of two existing player profiles in v1 (see player-identity.md §Linking policy). |
 | D8 | Server-side session records via a DB-backed `ITicketStore`, so that logout, logout-all and deletion revoke sessions on the server (see authentication.md §Sessions). |
 | D9 | Statistics, results, rating and rank are calculated **only on the server**. Show **Unranked** until the real ranking system (F040, #42) exists. |
-| D10 | Transactional email goes through an abstraction plus an **outbox table** in the existing database. No message broker. |
+| D10 | *Deferred 2026-12-03 (owner, audit V2/V14):* no email is collected, so there is no outbox. If email is added later, it goes through an abstraction plus an **outbox table** in the existing database. No message broker. |
 | D11 | No Redis, Kubernetes, message brokers or microservices for accounts. |
-| D12 | Login identifier: **email + password**. The display name is public and is not a login credential. |
+| D12 | *Amended 2026-12-03 (owner, audit V2/V13):* login identifier: **username + password**, with recovery by one-time recovery codes. No email is stored; optional email is a later, separate decision. The username is **private** and is never shown as the public name. A separate public **display name** belongs to the player. |
+| D13 | *Added 2026-12-03 (owner, audit V3):* schema changes use **versioned migrations**, run as a deployment step with a separate privileged connection. The runtime database user has data read/write only. Existing tables and data are preserved. |
 
 ## Implementation roadmap
 
