@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel avatar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="img" aria-label="Pixel avatar" style="display:grid;grid-template-columns:repeat(12,{{px}}px);width:{{size}}px;height:{{size}}px">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="144">
+<div style="width:{{px}}px;height:{{px}}px;background:{{c.bg}}"></div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"skin":{"editor":"color","default":"#F2B48C"},"hair":{"editor":"color","default":"#5B3A29"},"shirt":{"editor":"color","default":"#FF5D8F"},"hairStyle":{"editor":"enum","options":["short","long","mohawk"],"default":"short"},"hat":{"editor":"enum","options":["none","cap","crown"],"default":"none"},"px":{"editor":"int","default":16,"min":2,"max":32},"$preview":{"width":192,"height":192}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const px = Number(p.px ?? 16);
+    const rows = [
+      '............',
+      '............',
+      '...HHHHHH...',
+      '..HHHHHHHH..',
+      '..HSSSSSSH..',
+      '..SSESSESS..',
+      '..SSSSSSSS..',
+      '..SSSMMSSS..',
+      '...SSSSSS...',
+      '....TTTT....',
+      '..TTTTTTTT..',
+      '.TTTTTTTTTT.'
+    ];
+    const style = p.hairStyle ?? 'short';
+    if (style === 'long') {
+      rows[4] = '.HHSSSSSSHH.'; rows[5] = '.HSSESSESSH.'; rows[6] = '.HSSSSSSSSH.';
+      rows[7] = '.HSSSMMSSSH.'; rows[8] = '.HHSSSSSSHH.';
+    }
+    if (style === 'mohawk') { rows[0] = '.....HH.....'; rows[1] = '....HHHH....'; }
+    const hat = p.hat ?? 'none';
+    if (hat === 'cap') { rows[1] = '...CCCCCC...'; rows[2] = '..CCCCCCCC..'; rows[3] = '..CCCCCCCCCC'; }
+    if (hat === 'crown') { rows[0] = '..K..KK..K..'; rows[1] = '..KKKKKKKK..'; rows[2] = '..KKKKKKKK..'; }
+    const col = {
+      '.': 'transparent', H: p.hair ?? '#5B3A29', S: p.skin ?? '#F2B48C',
+      E: '#0D0D1F', M: '#C2385B', T: p.shirt ?? '#FF5D8F', C: '#3EE6C1', K: '#FFD23F'
+    };
+    const cells = [];
+    rows.forEach((r) => r.split('').forEach((ch) => cells.push({ bg: col[ch] })));
+    return { cells, px, size: px * 12 };
+  }
+}
+</script>
+</body>
+</html>

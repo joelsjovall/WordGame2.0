@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game – word challenge</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Pixelify+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14142B}
+a{color:#FFD23F}a:hover{color:#FFE88A}
+.h{font-family:'Press Start 2P',monospace}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:4px solid #0D0D1F;box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),4px 4px 0 #0D0D1F;font-family:'Press Start 2P',monospace;text-decoration:none;cursor:pointer;min-height:56px;box-sizing:border-box}
+.btn:active{transform:translate(4px,4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.22)}
+.pnl{background:#25254D;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background-color:#1B1B3A;background-image:linear-gradient(#212147 2px,transparent 2px),linear-gradient(90deg,#212147 2px,transparent 2px);background-size:24px 24px;color:#F4F1FF;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;padding:20px;gap:14px;overflow:hidden">
+
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span class="h" style="font-size:14px;color:#FF5D8F">PROVE IT!</span>
+<span class="h" style="font-size:9px;color:#A9A6D6">ANIMALS</span>
+</div>
+
+<div class="pnl" style="padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center">
+<div class="h" style="font-size:40px;color:#FFD23F;text-shadow:4px 4px 0 #0D0D1F">0:31</div>
+<div style="display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;width:100%">
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="15"><div style="height:12px;background:{{g.bg}}"></div></sc-for>
+</div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:17px">Name <b>{{target}}</b> animals</span>
+<span class="h" style="font-size:14px;color:#3EE6C1">{{count}}/{{target}}</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="7"><div style="height:28px;border:3px solid #0D0D1F;background:{{s.bg}}"></div></sc-for>
+</div>
+
+<div class="pnl" style="flex:1;min-height:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow:auto">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="5">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#1B1B3A;border-left:6px solid {{w.c}}">
+<span style="font-size:19px;text-decoration:{{w.deco}}">{{w.text}}</span><span style="font-size:15px;color:{{w.c}}">{{w.note}}</span>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<a href="Resultat.dc.html" class="btn" style="background:#3EE6C1;color:#0D0D1F;font-size:13px">DONE! CONTINUE ▶</a>
+</sc-if>
+<sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{submit}}" style="display:flex;gap:10px">
+<label for="ord" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Type a word</label>
+<input id="ord" value="{{draft}}" onChange="{{type}}" placeholder="Type an animal…" autocomplete="off" style="flex:1;min-width:0;height:56px;box-sizing:border-box;background:#F4F1FF;color:#0D0D1F;border:4px solid #0D0D1F;font-family:'Pixelify Sans',sans-serif;font-size:20px;padding:0 12px">
+<button type="submit" class="btn" style="background:#FFD23F;color:#0D0D1F;font-size:11px;padding:0 14px">SEND</button>
+</form>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { draft: '', words: ['Bear', 'Hedgehog', 'Dragon', 'Lynx', 'Moose'] };
+  }
+  renderVals() {
+    const s = this.state;
+    const target = 7;
+    const fake = ['dragon', 'unicorn', 'griffin'];
+    const seen = new Set();
+    let count = 0;
+    const words = s.words.map((t) => {
+      const k = t.toLowerCase();
+      let ok = true, note = '✓';
+      if (fake.includes(k)) { ok = false; note = 'not real'; }
+      else if (seen.has(k)) { ok = false; note = 'already said'; }
+      seen.add(k);
+      if (ok) count++;
+      return { text: t, note, c: ok ? '#3EE6C1' : '#FF6B6B', deco: ok ? 'none' : 'line-through' };
+    }).reverse();
+    const segs = Array.from({ length: 15 }, (_, i) => ({ bg: i < 10 ? (i < 3 ? '#FF5D8F' : '#FFD23F') : '#14142B' }));
+    const slots = Array.from({ length: target }, (_, i) => ({ bg: i < count ? '#3EE6C1' : '#14142B' }));
+    return {
+      target, count, words, segs, slots, draft: s.draft,
+      done: count >= target, notDone: count < target,
+      type: (e) => this.setState({ draft: e.target.value }),
+      submit: (e) => {
+        e.preventDefault();
+        const v = s.draft.trim();
+        if (!v) return;
+        this.setState({ words: [...s.words, v.charAt(0).toUpperCase() + v.slice(1)], draft: '' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

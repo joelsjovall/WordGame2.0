@@ -70,6 +70,8 @@ Login attempts are limited per normalized username and recovery starts per norma
 
 Accounts and their recovery information remain until deletion. Verified saved recovery codes do not expire, but each is single-use; password-reset grants expire after ten minutes and are single-use. Online match history currently has no automatic expiry, including records from guests who lose their cookie. Account deletion revokes sessions, removes account credentials, and anonymizes that player's identity in retained opponents' match records; a deletion marker prevents late match writes from restoring it. The opponent's match result remains. A deletion interrupted after it is marked pending is retried by the backend. The app does not create its own backups; any database restore must be checked against deletions made after the backup and reconciled before the service is reopened. Provider-managed backup expiry follows the hosting provider's policy. These retention and restore limits should be reviewed before claiming full privacy-law compliance.
 
+The planned account, security, and privacy specification for follow-up work is in [docs/accounts/README.md](accounts/README.md).
+
 ## Optional ranking decision (F040)
 
 **Decision: postpone ranked mode beyond the initial public release.** Keep one casual FIFO queue. Current guest identities cannot recover progression after expiry, reset, cookie loss, or restart; persistent match records alone do not solve that. We also have no population measurements demonstrating that separate queues can sustain acceptable waits. Ranking would add integrity, balancing, and operational work before the complete Online release flow is validated.

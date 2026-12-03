@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Party lobby</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Pixelify+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#14142B}
+a{color:#FFD23F}a:hover{color:#FFE88A}
+.h{font-family:'Press Start 2P',monospace}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:4px solid #0D0D1F;box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),4px 4px 0 #0D0D1F;font-family:'Press Start 2P',monospace;text-decoration:none;cursor:pointer;min-height:48px;box-sizing:border-box}
+.btn:active{transform:translate(4px,4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.22)}
+.pnl{background:#25254D;border:4px solid #0D0D1F;box-shadow:4px 4px 0 #0D0D1F;box-sizing:border-box}
+.chip{border:3px solid #0D0D1F;font-family:'Pixelify Sans',sans-serif;font-size:16px;padding:0 12px;min-height:44px;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background-color:#1B1B3A;background-image:linear-gradient(#212147 2px,transparent 2px),linear-gradient(90deg,#212147 2px,transparent 2px);background-size:24px 24px;color:#F4F1FF;font-family:'Pixelify Sans',sans-serif;display:flex;flex-direction:column;padding:20px;gap:14px;overflow:hidden">
+
+<div style="display:flex;align-items:center;gap:12px">
+<a href="Main.dc.html" class="btn" aria-label="Back" style="width:48px;background:#25254D;color:#F4F1FF"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M12 3h-4v4h-4v4h4v4h4v-4h-4V7h4z"/></svg></a>
+<div class="h" style="font-size:16px;color:#FFD23F">PARTY LOBBY</div>
+</div>
+
+<div class="pnl" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#FFD23F;color:#0D0D1F">
+<div><div class="h" style="font-size:9px">LOBBY CODE</div><div class="h" style="font-size:28px;letter-spacing:6px;margin-top:8px">K7QX</div></div>
+<div style="display:flex;gap:8px">
+<button class="btn" aria-label="Copy code" style="width:48px;background:#F4F1FF;color:#0D0D1F"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 2h12v12h-4v4H2V6h4zM8 4v8h8V4zM4 8v8h8v-2H6V8z"/></svg></button>
+<button class="btn" style="background:#0D0D1F;color:#FFD23F;font-size:10px;padding:0 12px">SHARE LINK</button>
+</div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:10px">PLAYERS</span><span style="font-size:16px;color:#A9A6D6">{{readyCount}} of 3 ready</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div class="pnl" style="padding:10px;display:flex;align-items:center;gap:10px">
+<div style="background:#3EE6C1;padding:3px;border:3px solid #0D0D1F;position:relative"><dc-import name="Avatar" px="{{ 3 }}" hat="crown" hint-size="36px,36px"></dc-import></div>
+<div style="min-width:0"><div style="font-size:17px;font-weight:700">Pixelpelle</div><div class="h" style="font-size:8px;color:#FFD23F;margin-top:4px">HOST</div></div>
+</div>
+<div class="pnl" style="padding:10px;display:flex;align-items:center;gap:10px">
+<div style="background:#FF5D8F;padding:3px;border:3px solid #0D0D1F"><dc-import name="Avatar" px="{{ 3 }}" skin="#C68642" hair="#1A1A1A" shirt="#3EE6C1" hair-style="long" hint-size="36px,36px"></dc-import></div>
+<div style="min-width:0"><div style="font-size:17px;font-weight:700">Anna</div><div class="h" style="font-size:8px;color:#3EE6C1;margin-top:4px">READY</div></div>
+</div>
+<div class="pnl" style="padding:10px;display:flex;align-items:center;gap:10px">
+<div style="background:#8E7CFF;padding:3px;border:3px solid #0D0D1F"><dc-import name="Avatar" px="{{ 3 }}" skin="#FFDBB5" hair="#E8B53A" shirt="#FFD23F" hair-style="mohawk" hint-size="36px,36px"></dc-import></div>
+<div style="min-width:0"><div style="font-size:17px;font-weight:700">Viktor</div><div class="h" style="font-size:8px;color:#A9A6D6;margin-top:4px">WAITING…</div></div>
+</div>
+<button style="border:4px dashed #4A4A85;background:transparent;color:#A9A6D6;font-family:'Pixelify Sans',sans-serif;font-size:16px;min-height:66px;cursor:pointer">+ Invite</button>
+</div>
+
+<div class="pnl" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="h" style="font-size:10px">SETTINGS</span><span style="font-size:14px;color:#A9A6D6">Only the host can change</span></div>
+<div style="font-size:15px;color:#A9A6D6">Categories</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+<button class="chip" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="background:{{c.bg}};color:{{c.fg}}">{{c.label}}</button>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div><div style="font-size:15px;color:#A9A6D6;margin-bottom:6px">Time per challenge</div>
+<div style="display:flex;gap:4px"><sc-for list="{{times}}" as="t" hint-placeholder-count="3"><button class="chip" onClick="{{t.pick}}" style="padding:0 5px;background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button></sc-for></div></div>
+<div><div style="font-size:15px;color:#A9A6D6;margin-bottom:6px">Rounds</div>
+<div style="display:flex;gap:6px"><sc-for list="{{rounds}}" as="r" hint-placeholder-count="3"><button class="chip" onClick="{{r.pick}}" style="padding:0 12px;background:{{r.bg}};color:{{r.fg}}">{{r.label}}</button></sc-for></div></div>
+</div>
+</div>
+
+<div style="display:flex;gap:10px;margin-top:auto">
+<button class="btn" onClick="{{toggleReady}}" style="flex:1;background:{{readyBg}};color:#0D0D1F;font-size:11px">{{readyLabel}}</button>
+<a href="Bud.dc.html" class="btn" style="flex:1;background:#FF5D8F;color:#0D0D1F;font-size:11px">START ▶</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cats: ['Animals', 'Food'], time: '45s', rounds: '5', ready: false }; }
+  renderVals() {
+    const s = this.state;
+    const on = (v) => ({ bg: v ? '#3EE6C1' : '#14142B', fg: v ? '#0D0D1F' : '#F4F1FF' });
+    const cats = ['Animals', 'Food', 'Countries', 'Movies', 'Sports', 'Random'].map((l) => ({
+      label: l, on: String(s.cats.includes(l)), ...on(s.cats.includes(l)),
+      pick: () => this.setState({ cats: s.cats.includes(l) ? s.cats.filter((x) => x !== l) : [...s.cats, l] })
+    }));
+    const times = ['30s', '45s', '60s'].map((l) => ({ label: l, ...on(s.time === l), pick: () => this.setState({ time: l }) }));
+    const rounds = ['3', '5', '7'].map((l) => ({ label: l, ...on(s.rounds === l), pick: () => this.setState({ rounds: l }) }));
+    return {
+      cats, times, rounds,
+      readyCount: s.ready ? 2 : 1,
+      readyBg: s.ready ? '#3EE6C1' : '#F4F1FF',
+      readyLabel: s.ready ? 'READY ✓' : 'I’M READY',
+      toggleReady: () => this.setState({ ready: !s.ready })
+    };
+  }
+}
+</script>
+</body>
+</html>
