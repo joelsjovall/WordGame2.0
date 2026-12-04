@@ -39,7 +39,8 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> RegisterAsync(RegisterAccountRequest request, HttpContext context,
-        IPlayerAccountStore accounts, GuestAvatarStore guests, TimeProvider clock, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, GuestAvatarStore guests, IGuestSessionStore sessions, TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
@@ -60,7 +61,9 @@ internal static class AccountAuthEndpoints
             account = account with { PasswordHash = AccountSecurity.HashPassword(account, request.Password) };
             if (!await accounts.TryCreateAsync(account, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Unable to create account with these details."); }
-            context.Response.Headers.CacheControl = "no-store";
+            // The guest credential (and any copy of it) is revoked and the session rotates to an account session.
+            await sessions.RevokeAllAsync(account.PlayerId, CancellationToken.None);
+            await PlayerAuthentication.SignInAsync(context, sessions, account.PlayerId, PlayerSessionKind.Account);
             return TypedResults.Ok(new RegisteredAccountResponse(account.PlayerId, account.Username, account.CreatedAt,
                 false, codes.Plain, null));
         }
@@ -111,7 +114,7 @@ internal static class AccountAuthEndpoints
             var account = await CurrentAsync(context, accounts, cancellationToken);
             if (account is null || request.Password is null || !AccountSecurity.VerifyPassword(account, request.Password))
             { return AccountSecurity.Error(context, 401, "Authentication required."); }
-            sessions.RevokeAll(account.PlayerId);
+            await sessions.RevokeAllAsync(account.PlayerId, cancellationToken);
             await AccountSecurity.SignOutAsync(context, sessions);
             return TypedResults.NoContent();
         }
@@ -166,7 +169,7 @@ internal static class AccountAuthEndpoints
                     RecoveryVerifiedAt = null,
                     Version = account.Version + 1
                 };
-                if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken)) { sessions.RevokeAll(account.PlayerId); }
+                if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken)) { await sessions.RevokeAllAsync(account.PlayerId, cancellationToken); }
             }
             else { AccountSecurity.VerifyMissingAccountPassword(request.NewPassword); }
             context.Response.Headers.CacheControl = "no-store";
@@ -222,7 +225,7 @@ internal static class AccountAuthEndpoints
             var next = account with { PasswordHash = AccountSecurity.HashPassword(account, request.NewPassword), Version = account.Version + 1 };
             if (!await accounts.TryReplaceAsync(next, account.Version, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Account changed. Please retry."); }
-            sessions.RevokeAll(account.PlayerId);
+            await sessions.RevokeAllAsync(account.PlayerId, cancellationToken);
             await AccountSecurity.SignInAsync(context, sessions, account.PlayerId);
             return TypedResults.NoContent();
         }

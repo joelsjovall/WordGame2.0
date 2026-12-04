@@ -85,7 +85,7 @@ internal static class AccountProfileEndpoints
             var pending = account with { DeletionPendingAt = clock.GetUtcNow(), Version = account.Version + 1 };
             if (!await accounts.TryReplaceAsync(pending, account.Version, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Account changed. Please retry deletion."); }
-            sessions.RevokeAll(account.PlayerId);
+            await sessions.RevokeAllAsync(account.PlayerId, cancellationToken);
             await deletion.CompleteAsync(pending, cancellationToken);
             await AccountSecurity.SignOutAsync(context, sessions);
             return TypedResults.NoContent();

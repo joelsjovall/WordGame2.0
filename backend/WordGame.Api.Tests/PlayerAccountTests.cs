@@ -116,7 +116,8 @@ public sealed class PlayerAccountTests
         try
         {
             Assert.Contains(requests, response => response.IsSuccessStatusCode);
-            Assert.Contains(requests, response => response.StatusCode == HttpStatusCode.Conflict);
+            // Registration rotates the session, so the losing retry is rejected as a conflict or as a revoked guest session.
+            Assert.Contains(requests, response => response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.Unauthorized);
         }
         finally { foreach (var response in requests) { response.Dispose(); } }
         Assert.Single(await store.GetHistoryAsync(playerId));

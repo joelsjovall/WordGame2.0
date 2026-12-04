@@ -64,7 +64,7 @@ if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>(
 builder.AddLobbyRateLimiting();
 builder.Services.AddSingleton<GameEventService>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IGuestSessionStore, InMemoryGuestSessionStore>();
+builder.Services.AddSingleton<IGuestSessionStore, GuestSessionStore>();
 builder.Services.AddSingleton<IMatchmakingQueueStore, InMemoryMatchmakingQueueStore>();
 builder.Services.AddSingleton<IMatchmakingPolicy, FifoDuelPolicy>();
 builder.Services.AddSingleton(_ => new MatchmakingRules(
@@ -98,6 +98,7 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
         options => options.XmlRepository = new PostgresXmlRepository(services.GetRequiredService<NpgsqlDataSource>())));
     builder.Services.AddSingleton<IOnlineStatisticsStore, PostgresOnlineStatisticsStore>();
     builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
+    builder.Services.AddSingleton<IGuestCredentialRepository, PostgresGuestCredentialRepository>();
 }
 else
 {
@@ -105,6 +106,7 @@ else
         Path.GetFullPath(builder.Configuration["Statistics:Directory"] ?? "Data/OnlineHistory", builder.Environment.ContentRootPath)));
     builder.Services.AddSingleton<IPlayerAccountStore>(_ => new JsonPlayerAccountStore(
         Path.GetFullPath(builder.Configuration["Accounts:File"] ?? "Data/Accounts/accounts.json", builder.Environment.ContentRootPath)));
+    builder.Services.AddSingleton<IGuestCredentialRepository, InMemoryGuestCredentialRepository>();
 }
 builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();

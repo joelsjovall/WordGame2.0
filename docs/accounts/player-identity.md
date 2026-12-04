@@ -32,7 +32,7 @@ DataProtectionKeys (operations.md)        MatchParticipants (existing, F038)
 
 ### Current schema (F067 audit)
 
-Real tables after F068 (PostgreSQL, raw Npgsql, versioned migrations in `backend/WordGame.Infrastructure/Database/Migrations`; see [audit.md](audit.md) §12–§13):
+Real tables after F069 (PostgreSQL, raw Npgsql, versioned migrations in `backend/WordGame.Infrastructure/Database/Migrations`; see [audit.md](audit.md) §12–§13):
 
 ```
 players                                   player_accounts
@@ -51,10 +51,14 @@ player_id uuid PK (deletion tombstone)    completed_at timestamptz NOT NULL
 data_protection_keys                        indexed with completed_at DESC)
 friendly_name text PK, xml, created_at    result jsonb NOT NULL (OnlineMatchHistory)
 
+guest_credentials (F069)
+id uuid PK, player_id uuid NOT NULL (FK → players.id), secret_hash bytea NOT NULL UNIQUE (SHA-256, 32 bytes),
+created_at, last_used_at, expires_at timestamptz NOT NULL, revoked_at timestamptz NULL
+
 schema_migrations (version PK, name, applied_at)
 ```
 
-`players` holds account players only; guests stay transient until F069 decides otherwise. Match players have no FK because guests have no row. Deleting an account keeps its `players` row and clears the public name. Planned later: sessions (F069/F070) and security events (F070). There is no `AspNetUsers` or outbox table (decisions D3, D10).
+Since F069, `players` also holds a row for every guest created after that deploy. Match players have no FK because guests created before F069 have no row. Deleting an account keeps its `players` row and clears the public name. Planned later: account sessions (F070) and security events (F070). There is no `AspNetUsers` or outbox table (decisions D3, D10).
 
 ### Constraints and delete rules
 - Unique: `AspNetUsers.NormalizedEmail`; `Players.UserId` (filtered: not null); `Players.NormalizedDisplayName` for registered players (filtered: `UserId` not null); `MatchParticipants (MatchId, PlayerId)`.
@@ -88,6 +92,15 @@ The existing guest system (F033, #35) is reused. F069 verifies and, if needed, c
 5. **Expiry:** sliding idle expiry (for example 90 days). Expired credentials are revoked, and the player record remains for other players' history.
 6. **Upgrade:** when the guest is linked to an account, the guest credential is **revoked**, the guest cookie is cleared, and the session is rotated to the account session.
 7. **Loss:** if the guest credential is lost (cleared cookies, another device), the guest history **cannot be recovered or claimed**. This is documented in the UI ("Create an account to keep your progress across devices").
+
+### Implementation (F069)
+
+- The browser holds one cookie, `wordgame.player` (HttpOnly, `Secure` outside Development, `SameSite=Lax`), containing a Data Protection-encrypted ticket. The only claim trusted from it is the credential: 32 bytes from `RandomNumberGenerator`, base64url. The player and session are resolved from the credential on every request (`PlayerAuthentication.OnValidatePrincipal`); any other claim in the ticket is replaced.
+- `guest_credentials` stores only the SHA-256 hash; lookup is by hash. Expiry is a 90-day sliding window, written at most once an hour; the cookie is reissued when the window moves. Expired and revoked rows are purged (at most hourly, on issue).
+- `IGuestSessionStore.RevokeAllAsync(playerId)` is the `RevokeGuestCredential(playerId)` operation. Revocation also ends the player's open SSE streams.
+- Registration revokes every session of the player (including copies of the guest cookie) and issues a new account session. Account sessions remain in memory with a 1-day absolute lifetime until F070.
+- Authenticated sessions are cached in process, which assumes one instance (audit V16).
+- Existing guests: before F069 guest sessions lived only in memory and ended at every restart, so no stored credential exists to migrate. A guest whose cookie predates the F069 deploy gets a new guest identity, as after any earlier restart; recorded match history is kept.
 
 ## 4. Guest → account linking (decision D6, D7)
 

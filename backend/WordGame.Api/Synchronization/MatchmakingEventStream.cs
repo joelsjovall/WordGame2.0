@@ -16,7 +16,7 @@ internal static class MatchmakingEventStream
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, session.Revoked);
         var remaining = session.ExpiresAt - clock.GetUtcNow();
         if (remaining <= TimeSpan.Zero) { yield break; }
-        lifetime.CancelAfter(remaining);
+        lifetime.CancelAfter(GameEventStream.Limit(remaining));
         await using var changes = queue.WatchAsync(session.PlayerId, lifetime.Token).GetAsyncEnumerator(lifetime.Token);
         var next = changes.MoveNextAsync().AsTask();
         try

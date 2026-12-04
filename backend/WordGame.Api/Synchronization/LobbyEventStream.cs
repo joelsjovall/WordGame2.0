@@ -22,7 +22,7 @@ internal static class LobbyEventStream
             yield break;
         }
 
-        lifetime.CancelAfter(remaining);
+        lifetime.CancelAfter(GameEventStream.Limit(remaining));
         var connectionId = Guid.NewGuid();
         var connected = false;
         try { connected = await players.ConnectAsync(initial.Id, actor, connectionId, lifetime.Token) is not null; }
