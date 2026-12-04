@@ -23,7 +23,6 @@ test('host controls synchronize across players and freeze into a valid match', a
     await guest.goto(invitation)
     await guest.getByLabel('Your display name').fill('Bob')
     await guest.getByRole('button', { name: 'Join lobby' }).click()
-    await guest.getByRole('link', { name: 'Open lobby settings' }).click()
     await expect(
       guest.getByRole('heading', { name: 'Private lobby', exact: true }),
     ).toBeVisible()

@@ -94,14 +94,14 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.avatar-choice {
+.avatar-editor .avatar-choice {
   min-height: 2.5rem;
   padding: var(--space-2) var(--space-3);
   background: var(--color-surface);
   color: var(--color-ink);
   text-transform: capitalize;
 }
-.avatar-choice[aria-pressed='true'] {
+.avatar-editor .avatar-choice[aria-pressed='true'] {
   border: 2px solid var(--color-primary);
   background: var(--color-subtle);
   box-shadow: inset 0 0 0 1px var(--color-primary);

@@ -23,7 +23,6 @@ async function join(
   await page.goto(invitation)
   await page.getByLabel('Your display name').fill(name)
   await page.getByRole('button', { name: 'Join lobby', exact: true }).click()
-  await page.getByRole('link', { name: 'Open lobby settings' }).click()
   await expect(
     page.getByRole('button', { name: 'Ready', exact: true }),
   ).toBeEnabled()

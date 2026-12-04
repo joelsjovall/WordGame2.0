@@ -4,6 +4,7 @@ import { checkAccessibility } from './support/accessibility.ts'
 test('entry pages, rule dialog and waiting lobby pass accessibility checks', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const path of ['/', '/join', '/lobbies/new', '/online']) {
     await page.goto(path)
     await expect(page.locator('main')).toBeVisible()
@@ -32,11 +33,16 @@ test('entry pages, rule dialog and waiting lobby pass accessibility checks', asy
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%'
   })
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth + 1,
-    ),
-  ).toBe(true)
+  const overflowing = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('body *'))
+      .filter(
+        (element) => element.getBoundingClientRect().right > innerWidth + 1,
+      )
+      .map(
+        (element) => `${element.tagName.toLowerCase()}.${element.className}`,
+      ),
+  )
+  expect(overflowing).toEqual([])
   await checkAccessibility(page)
   await page.getByRole('button', { name: 'Leave lobby', exact: true }).click()
 })
