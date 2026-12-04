@@ -11,7 +11,7 @@
 .audio-settings label {
   font-weight: 650;
 }
-.audio-settings input {
+.audio-settings input[type='range'] {
   width: 10rem;
   max-width: 100%;
   padding-inline: 0;
