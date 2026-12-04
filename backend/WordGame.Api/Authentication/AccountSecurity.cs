@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
@@ -73,21 +72,14 @@ internal static partial class AccountSecurity
     internal static async Task SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId)
     {
         var current = PlayerAuthentication.Session(context);
-        if (current is not null) { sessions.Revoke(current.Id); }
-        var session = sessions.Issue(playerId);
-        var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([
-            new Claim(ClaimTypes.NameIdentifier, playerId.ToString()),
-            new Claim(PlayerAuthentication.SessionClaim, session.Id.ToString())], scheme));
-        await context.SignInAsync(scheme, principal, new AuthenticationProperties
-        { IsPersistent = true, IssuedUtc = session.IssuedAt, ExpiresUtc = session.ExpiresAt });
-        context.Response.Headers.CacheControl = "no-store";
+        if (current is not null) { await sessions.RevokeAsync(current.Id, context.RequestAborted); }
+        await PlayerAuthentication.SignInAsync(context, sessions, playerId, PlayerSessionKind.Account);
     }
 
     internal static async Task SignOutAsync(HttpContext context, IGuestSessionStore sessions)
     {
         var current = PlayerAuthentication.Session(context);
-        if (current is not null) { sessions.Revoke(current.Id); }
+        if (current is not null) { await sessions.RevokeAsync(current.Id, context.RequestAborted); }
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         context.Response.Headers.CacheControl = "no-store";
     }

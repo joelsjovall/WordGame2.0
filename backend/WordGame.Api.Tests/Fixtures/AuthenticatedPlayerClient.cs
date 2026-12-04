@@ -15,9 +15,10 @@ internal static class AuthenticatedPlayerClient
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
         var options = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(scheme);
-        var session = factory.Services.GetRequiredService<IGuestSessionStore>().Issue(playerId);
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, playerId.ToString()),
-            new Claim("wordgame.session", session.Id.ToString())], scheme);
+        // The in-memory credential repository completes synchronously.
+        var issued = factory.Services.GetRequiredService<IGuestSessionStore>()
+            .IssueAsync(playerId, PlayerSessionKind.Guest).GetAwaiter().GetResult();
+        var identity = new ClaimsIdentity([new Claim("wordgame.credential", issued.Credential)], scheme);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), new AuthenticationProperties
         {
             IssuedUtc = DateTimeOffset.UtcNow.AddMinutes(-1),

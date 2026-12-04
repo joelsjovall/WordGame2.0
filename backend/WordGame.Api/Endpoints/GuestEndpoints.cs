@@ -24,13 +24,7 @@ internal static class GuestEndpoints
         if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var playerId) || playerId == Guid.Empty)
         {
             playerId = Guid.NewGuid();
-            var session = sessions.Issue(playerId);
-            var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
-            var principal = new ClaimsPrincipal(new ClaimsIdentity([
-                new Claim(ClaimTypes.NameIdentifier, playerId.ToString()),
-                new Claim(PlayerAuthentication.SessionClaim, session.Id.ToString())], scheme));
-            await context.SignInAsync(scheme, principal, new AuthenticationProperties
-            { IsPersistent = true, IssuedUtc = session.IssuedAt, ExpiresUtc = session.ExpiresAt });
+            await PlayerAuthentication.SignInAsync(context, sessions, playerId, PlayerSessionKind.Guest);
         }
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new GuestIdentityResponse(playerId));
@@ -43,7 +37,7 @@ internal static class GuestEndpoints
         {
             return TypedResults.Unauthorized();
         }
-        sessions.Revoke(session.Id);
+        await sessions.RevokeAsync(session.Id, context.RequestAborted);
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.NoContent();

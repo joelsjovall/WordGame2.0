@@ -11,6 +11,9 @@ namespace WordGame.Api.Synchronization;
 
 internal static class GameEventStream
 {
+    // Credentials can outlive a timer's range (90-day guests); a stream ends within a day and the client reconnects and re-authenticates.
+    internal static TimeSpan Limit(TimeSpan remaining) => remaining < TimeSpan.FromDays(1) ? remaining : TimeSpan.FromDays(1);
+
     internal static async IAsyncEnumerable<SseItem<GameEventResponse>> ReadAsync(SessionSnapshot initial, Guid playerId,
         DateTimeOffset expires, GameEventService events, GameEngine engine, TimeProvider clock,
         CancellationToken credentialRevoked, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -22,7 +25,7 @@ internal static class GameEventStream
             yield break;
         }
 
-        lifetime.CancelAfter(remaining);
+        lifetime.CancelAfter(Limit(remaining));
         var connectionId = Guid.NewGuid();
         var connected = false;
         if (initial.Status is SessionStatus.Waiting or SessionStatus.Starting or SessionStatus.Active && !initial.Players.Single(player => player.PlayerId == playerId).HasLeft)
