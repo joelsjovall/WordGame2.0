@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Badge, Card } from '../components/ui.tsx'
 import { HowToPlay } from '../components/HowToPlay.tsx'
+import { useAuthState } from '../services/auth/auth.ts'
 import './home.css'
 
 export function HomePage() {
+  const authState = useAuthState()
   const [showAccountPrompt, setShowAccountPrompt] = useState(() => {
     try {
       return sessionStorage.getItem('wordgame-account-prompt-dismissed') !== '1'
@@ -167,7 +169,7 @@ export function HomePage() {
           </li>
         </ol>
       </section>
-      {showAccountPrompt && (
+      {showAccountPrompt && authState !== 'authenticated' && (
         <section className="home-account" aria-labelledby="home-account-title">
           <h2 id="home-account-title">Keep your game history</h2>
           <p>

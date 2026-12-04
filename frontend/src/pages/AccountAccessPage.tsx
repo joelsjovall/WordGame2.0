@@ -1,23 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { PasswordField } from '../features/account/PasswordField.tsx'
 import { RecoveryCodes } from '../features/account/RecoveryCodes.tsx'
+import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
 import {
   accountsApi,
   type AccountRegistration,
 } from '../services/api/accounts.ts'
 import { guestsApi } from '../services/api/guests.ts'
+import { authStore } from '../services/auth/auth.ts'
+import { safeReturnUrl } from '../services/auth/returnUrl.ts'
 import '../features/account/account.css'
 
 export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
   const [username, setUsername] = useState('')
+  const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [created, setCreated] = useState<AccountRegistration | null>(null)
   const [verificationCode, setVerificationCode] = useState('')
-  const [confirmGuestLink, setConfirmGuestLink] = useState(false)
+  const [confirmGuestLink, setConfirmGuestLink] = useState(true)
   const [guestHistoryConflict, setGuestHistoryConflict] = useState(false)
   const [confirmGuestHistory, setConfirmGuestHistory] = useState(false)
   const register = mode === 'register'
@@ -30,16 +38,25 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
     try {
       if (register) {
         await guestsApi.ensure()
-        const account = await accountsApi.register(
-          username.trim(),
+        const account = await accountsApi.register({
+          username: username.trim(),
+          displayName: displayName.trim(),
           password,
-          confirmGuestLink,
-        )
+          confirmLinkGuestHistory: confirmGuestLink,
+        })
         setCreated(account)
         setPassword('')
+        void authStore.load().catch(() => undefined)
       } else {
-        await accountsApi.login(username.trim(), password, confirmGuestHistory)
-        void navigate('/profile', { replace: true })
+        authStore.signedIn(
+          await accountsApi.login({
+            username: username.trim(),
+            password,
+            rememberMe,
+            confirmDiscardGuestHistory: confirmGuestHistory,
+          }),
+        )
+        void navigate(returnUrl, { replace: true })
       }
     } catch (failure) {
       if (!register && failure instanceof ApiError && failure.status === 409)
@@ -97,8 +114,9 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
       {created ? (
         <div className="wg-card account-card">
           <p>
-            Welcome, {created.username}. Your current guest history is linked to
-            this account.
+            Welcome, {created.displayName}. Your guest matches and stats now
+            belong to this account. Other players see your display name; your
+            username stays private and is only used to log in.
           </p>
           <RecoveryCodes
             codes={created.recoveryCodes}
@@ -110,8 +128,13 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
                 Recovery is verified. The code used for verification has been
                 spent; remove it from any saved copy.
               </p>
-              <Link className="wg-button" data-variant="primary" to="/profile">
-                Open your profile
+              <section aria-labelledby="pick-look-title">
+                <h2 id="pick-look-title">Pick your look</h2>
+                <p>You can change everything later in your profile.</p>
+                <AvatarEditor playerId={created.playerId} compact />
+              </section>
+              <Link className="wg-button" data-variant="primary" to={returnUrl}>
+                {returnUrl === '/profile' ? 'Open your profile' : "Let's play"}
               </Link>
             </>
           ) : (
@@ -165,29 +188,46 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
                 maxLength={24}
                 pattern="[A-Za-z0-9_]{3,24}"
                 title="Use 3 to 24 letters, numbers, or underscores."
+                aria-describedby={
+                  register ? 'account-username-hint' : undefined
+                }
                 value={username}
                 disabled={busy}
                 onChange={(event) => setUsername(event.target.value)}
               />
-              <label htmlFor="account-password">Password</label>
-              <input
+              {register && (
+                <>
+                  <p id="account-username-hint" className="account-hint">
+                    Private: only used to log in. 3–24 letters, numbers or
+                    underscores.
+                  </p>
+                  <label htmlFor="account-display-name">Display name</label>
+                  <input
+                    id="account-display-name"
+                    autoComplete="nickname"
+                    required
+                    minLength={3}
+                    maxLength={20}
+                    aria-describedby="account-display-name-hint"
+                    value={displayName}
+                    disabled={busy}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                  />
+                  <p id="account-display-name-hint" className="account-hint">
+                    Public: shown to other players. 3–20 characters.
+                  </p>
+                </>
+              )}
+              <PasswordField
                 id="account-password"
-                type="password"
-                autoComplete={register ? 'new-password' : 'current-password'}
-                required
-                minLength={12}
-                maxLength={128}
                 value={password}
+                onChange={setPassword}
+                autoComplete={register ? 'new-password' : 'current-password'}
                 disabled={busy}
-                onChange={(event) => setPassword(event.target.value)}
+                showRule={register}
               />
               {register ? (
                 <>
-                  <p className="account-note">
-                    This account will keep your current guest identity and any
-                    completed Online matches saved for it. Save the recovery
-                    codes shown next.
-                  </p>
                   <label className="account-confirmation">
                     <input
                       type="checkbox"
@@ -198,12 +238,28 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
                         setConfirmGuestLink(event.target.checked)
                       }
                     />
-                    I want to link this guest identity and its saved Online
-                    history to my new account.
+                    Keep my guest progress: your guest matches and stats move to
+                    this account.
                   </label>
+                  <p className="account-note">
+                    We store your username, display name, a hashed password and
+                    your game history – no email address. Save the recovery
+                    codes shown next; they are the only way back in if you
+                    forget your password. You can export or delete your data in
+                    account settings.
+                  </p>
                 </>
               ) : (
                 <>
+                  <label className="account-confirmation">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      disabled={busy}
+                      onChange={(event) => setRememberMe(event.target.checked)}
+                    />
+                    Remember me on this device
+                  </label>
                   <p className="account-note">
                     Logging in switches to your account. Any history from this
                     device&apos;s separate guest session is not merged
@@ -250,13 +306,26 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
             </form>
             <p>
               {register ? 'Already have an account?' : 'New here?'}{' '}
-              <Link to={register ? '/account/login' : '/account/register'}>
+              <Link
+                to={
+                  (register ? '/account/login' : '/account/register') +
+                  (returnUrl === '/profile'
+                    ? ''
+                    : `?returnUrl=${encodeURIComponent(returnUrl)}`)
+                }
+              >
                 {register ? 'Log in' : 'Create an account'}
               </Link>
             </p>
             {!register && (
-              <Link to="/account/recover">Use a recovery code</Link>
+              <Link to="/account/recover">
+                Forgot password? Use a recovery code
+              </Link>
             )}
+            <p>
+              <Link to="/">Play as guest</Link> – an account is never needed to
+              play.
+            </p>
           </section>
           <aside className="account-aside">
             <h2>Play your way</h2>

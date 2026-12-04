@@ -35,9 +35,17 @@ public sealed class PostgresPlayerAccountStore(NpgsqlDataSource dataSource) : IP
         return accounts;
     }
 
+    public async Task<bool> DisplayNameTakenAsync(string normalizedDisplayName, CancellationToken cancellationToken = default)
+    {
+        await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM players WHERE normalized_display_name = $1)");
+        command.Parameters.AddWithValue(normalizedDisplayName);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
+    }
+
     public async Task<bool> TryCreateAsync(PlayerAccount account, CancellationToken cancellationToken = default)
     {
-        // The account and its persistent player row are created together or not at all.
+        // The account, its persistent player row and its public display name are created together or not at all.
+        // players.normalized_display_name is unique, so a concurrent registration with the same name fails here.
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using (var player = new NpgsqlCommand(
@@ -46,6 +54,24 @@ public sealed class PostgresPlayerAccountStore(NpgsqlDataSource dataSource) : IP
             player.Parameters.AddWithValue(account.PlayerId);
             player.Parameters.AddWithValue(account.CreatedAt);
             await player.ExecuteNonQueryAsync(cancellationToken);
+        }
+        if (account.DisplayName is not null)
+        {
+            await using var name = new NpgsqlCommand("""
+                UPDATE players SET display_name = $2, normalized_display_name = $3, display_name_changed_at = $4,
+                    version = version + 1
+                WHERE id = $1
+                """, connection, transaction);
+            name.Parameters.AddWithValue(account.PlayerId);
+            name.Parameters.AddWithValue(account.DisplayName);
+            name.Parameters.AddWithValue(DisplayNames.Normalize(account.DisplayName));
+            name.Parameters.AddWithValue(account.CreatedAt);
+            try { await name.ExecuteNonQueryAsync(cancellationToken); }
+            catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                return false;
+            }
         }
         await using var command = new NpgsqlCommand("""
             INSERT INTO player_accounts (id, player_id, username_normalized, version, data)

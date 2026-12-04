@@ -74,6 +74,10 @@ export default defineConfig({
         LobbyRateLimits__JoinPermitsPerMinute: '1000',
         LobbyRateLimits__GuestPermitsPerMinute: '1000',
         LobbyRateLimits__MatchmakingPermitsPerMinute: '1000',
+        'RateLimits__auth-register__PermitLimit': '1000',
+        'RateLimits__auth-login-ip__PermitLimit': '1000',
+        // Keep e2e offline and deterministic; the breached-password check is unit tested.
+        Passwords__BreachCheck__Enabled: 'false',
         Cors__AllowedOrigins__0: frontendUrl,
         Cors__AllowedOrigins__1: 'http://localhost:5175',
       },

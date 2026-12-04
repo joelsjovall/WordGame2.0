@@ -57,7 +57,7 @@ public sealed class PlayerAccountTests
         using var login = await second.PostAsJsonAsync("/api/v1/accounts/login",
             new LoginAccountRequest("aliceaccount", Password));
         login.EnsureSuccessStatusCode();
-        Assert.Equal(playerId, (await login.Content.ReadFromJsonAsync<AccountResponse>())!.PlayerId);
+        Assert.Equal(playerId, (await login.Content.ReadFromJsonAsync<AuthStateResponse>())!.Player!.Id);
         Assert.Equal(playerId, (await second.GetFromJsonAsync<AccountResponse>("/api/v1/accounts/me"))!.PlayerId);
         var history = await second.GetFromJsonAsync<OnlineHistoryResponse>("/api/v1/players/me/history", Json);
         Assert.Single(history!.Items);
@@ -107,12 +107,12 @@ public sealed class PlayerAccountTests
         await store.RecordAsync(Match(playerId, Guid.NewGuid(), "Alice"));
 
         using var unconfirmed = await client.PostAsJsonAsync("/api/v1/accounts/register",
-            new RegisterAccountRequest("LinkedPlayer", Password, false));
+            new RegisterAccountRequest("LinkedPlayer", "Linked Player", Password, false));
         Assert.Equal(HttpStatusCode.BadRequest, unconfirmed.StatusCode);
 
         var requests = await Task.WhenAll(
-            client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LinkedPlayer", Password, true)),
-            client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LinkedPlayer", Password, true)));
+            client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LinkedPlayer", "Linked Player", Password, true)),
+            client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LinkedPlayer", "Linked Player", Password, true)));
         try
         {
             Assert.Contains(requests, response => response.IsSuccessStatusCode);
@@ -236,7 +236,7 @@ public sealed class PlayerAccountTests
         using var confirmed = await guestClient.PostAsJsonAsync("/api/v1/accounts/login",
             new LoginAccountRequest("ExistingPlayer", Password, true));
         confirmed.EnsureSuccessStatusCode();
-        Assert.Equal(accountId, (await confirmed.Content.ReadFromJsonAsync<AccountResponse>())!.PlayerId);
+        Assert.Equal(accountId, (await confirmed.Content.ReadFromJsonAsync<AuthStateResponse>())!.Player!.Id);
         Assert.Empty((await guestClient.GetFromJsonAsync<OnlineHistoryResponse>("/api/v1/players/me/history", Json))!.Items);
         Assert.Single(await factory.Services.GetRequiredService<IOnlineStatisticsStore>().GetHistoryAsync(guestId));
     }
@@ -331,7 +331,7 @@ public sealed class PlayerAccountTests
     private static async Task<RegisteredAccountResponse> Register(HttpClient client, string username)
     {
         using var response = await client.PostAsJsonAsync("/api/v1/accounts/register",
-            new RegisterAccountRequest(username, Password, true));
+            new RegisterAccountRequest(username, username[..Math.Min(username.Length, 16)] + "_dn", Password, true));
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<RegisteredAccountResponse>())!;
     }

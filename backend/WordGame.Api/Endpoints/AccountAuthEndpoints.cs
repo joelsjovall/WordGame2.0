@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using WordGame.Api.Authentication;
 using WordGame.Api.Contracts.V1;
 using WordGame.Application.Accounts;
@@ -12,16 +14,22 @@ internal static class AccountAuthEndpoints
     {
         var group = app.MapGroup("/api/v1/accounts").WithTags("Accounts");
         group.MapPost("/register", RegisterAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("RegisterPlayerAccount")
-            .Produces<RegisteredAccountResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
+            .RequireRateLimiting(LobbyRateLimiting.AuthRegister).WithName("RegisterPlayerAccount")
+            .Produces<RegisteredAccountResponse>(201).Produces(400).Produces(401).Produces(409).Produces(429);
         group.MapPost("/login", LoginAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
             .AddEndpointFilter<AccountAttemptLimitFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("LoginPlayerAccount")
-            .Produces<AccountResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginIp).WithName("LoginPlayerAccount")
+            .Produces<AuthStateResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
         group.MapPost("/logout", LogoutAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Account).WithName("LogoutPlayerAccount").Produces(204).Produces(401);
         group.MapPost("/logout-all", LogoutAllAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("LogoutAllPlayerAccountSessions").Produces(204).Produces(401);
+        group.MapPost("/reauthenticate", ReauthenticateAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy)
+            .AddEndpointFilter<SameOriginWriteFilter>().RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount)
+            .WithName("ReauthenticatePlayerAccount").Produces<AuthStateResponse>().Produces(401).Produces(403).Produces(429);
+        // The frontend's single source of authentication state (authentication.md §11); never 401.
+        app.MapGet("/api/v1/auth/me", AuthStateAsync).AllowAnonymous().RequireRateLimiting(LobbyRateLimiting.General)
+            .WithTags("Accounts").WithName("GetAuthState").Produces<AuthStateResponse>().Produces(429);
         group.MapPost("/recover", RecoverAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("RecoverPlayerAccount").Produces(204).Produces(400).Produces(429);
         group.MapPost("/recovery/start", BeginRecoveryAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
@@ -39,63 +47,143 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> RegisterAsync(RegisterAccountRequest request, HttpContext context,
-        IPlayerAccountStore accounts, GuestAvatarStore guests, IGuestSessionStore sessions, TimeProvider clock,
-        CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, GuestAvatarStore guests, IGuestSessionStore sessions, IBreachedPasswordCheck breached,
+        TimeProvider clock, CancellationToken cancellationToken)
     {
+        // authentication.md §3, adapted to D12: the account takes over the caller's verified guest player (Case A).
+        // Validation happens before anything is written, so a failed registration leaves the guest untouched.
+        var current = PlayerAuthentication.Session(context);
+        if (current is null || current.Kind != PlayerSessionKind.Guest)
+        { return AccountSecurity.Error(context, 409, "This player already has an account."); }
+        if (!request.ConfirmLinkGuestHistory)
+        { return AccountSecurity.Error(context, 400, "Confirm keeping this guest identity and its Online history."); }
+        if (!AccountSecurity.ValidUsername(request.Username))
+        { return AccountSecurity.Error(context, 400, "Use a username of 3–24 letters, numbers or underscores."); }
+        if (!DisplayNames.IsValid(request.DisplayName))
+        { return AccountSecurity.Error(context, 400, "Use a display name of 3–20 letters, numbers, spaces, '_', '-' or '.'. Some names are reserved."); }
+        var displayName = DisplayNames.Clean(request.DisplayName);
+        if (!AccountSecurity.ValidPassword(request.Password, request.Username, displayName))
+        { return AccountSecurity.Error(context, 400, AccountSecurity.PasswordRule + " It cannot be your username or display name."); }
+        if (await breached.IsBreachedAsync(request.Password, cancellationToken))
+        { return AccountSecurity.Error(context, 400, AccountSecurity.BreachedPassword); }
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
         {
-            var current = PlayerAuthentication.Session(context);
-            if (current is null) { return TypedResults.Unauthorized(); }
-            if (!request.ConfirmLinkGuestHistory)
-            { return AccountSecurity.Error(context, 400, "Confirm linking this guest identity and its Online history."); }
-            if (!AccountSecurity.ValidUsername(request.Username) || !AccountSecurity.ValidPassword(request.Password))
-            { return AccountSecurity.Error(context, 400, "Use a 3–24 character username and a 12–128 character password."); }
             if (await accounts.GetByPlayerIdAsync(current.PlayerId, cancellationToken) is not null)
             { return AccountSecurity.Error(context, 409, "This player already has an account."); }
+            // Display names are public, so a conflict may be reported (§3); usernames get a generic message.
+            if (await accounts.DisplayNameTakenAsync(DisplayNames.Normalize(displayName), cancellationToken))
+            { return AccountSecurity.Error(context, 409, "That display name is taken. Choose another one."); }
             var codes = AccountSecurity.NewRecoveryCodes();
             var now = clock.GetUtcNow();
             var account = new PlayerAccount(Guid.NewGuid(), current.PlayerId, request.Username,
                 AccountSecurity.Normalize(request.Username), "", now, codes.Hashed, null, 0,
-                Avatar: guests.Get(current.PlayerId));
+                Avatar: guests.Get(current.PlayerId), DisplayName: displayName);
             account = account with { PasswordHash = AccountSecurity.HashPassword(account, request.Password) };
             if (!await accounts.TryCreateAsync(account, cancellationToken))
-            { return AccountSecurity.Error(context, 409, "Unable to create account with these details."); }
-            // The guest credential (and any copy of it) is revoked and the session rotates to an account session.
+            { return AccountSecurity.Error(context, 409, "Unable to create an account with these details. Try another username or display name."); }
+            // After commit: the guest credential (and any copy of it) is revoked and the session rotates.
             await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.Rotated, CancellationToken.None);
             await PlayerAuthentication.SignInAsync(context, sessions, account.PlayerId, PlayerSessionKind.Account, persistent: false);
-            return TypedResults.Ok(new RegisteredAccountResponse(account.PlayerId, account.Username, account.CreatedAt,
-                false, codes.Plain, null));
+            SecurityEvents.AccountRegistered(SecurityEvents.Log(context), account.PlayerId);
+            return TypedResults.Json(new RegisteredAccountResponse(account.PlayerId, account.Username, account.CreatedAt,
+                false, codes.Plain, null, displayName), statusCode: StatusCodes.Status201Created);
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }
     }
 
     private static async Task<IResult> LoginAsync(LoginAccountRequest request, HttpContext context,
-        IPlayerAccountStore accounts, IGuestSessionStore sessions,
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, GuestAvatarStore guests, TimeProvider clock,
         CancellationToken cancellationToken)
     {
+        // authentication.md §4: unknown, wrong, locked and deleted all return the same 401 after one hash verification.
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
         {
-            if (!AccountSecurity.ValidUsername(request.Username) || request.Password is null)
-            { return AccountSecurity.Error(context, 401, "Invalid username or password."); }
-            var account = await accounts.GetByUsernameAsync(AccountSecurity.Normalize(request.Username), cancellationToken);
+            var events = SecurityEvents.Log(context);
+            var password = request.Password ?? "";
+            var account = AccountSecurity.ValidUsername(request.Username)
+                ? await accounts.GetByUsernameAsync(AccountSecurity.Normalize(request.Username), cancellationToken) : null;
             if (account is null || account.DeletionPendingAt is not null)
             {
-                AccountSecurity.VerifyMissingAccountPassword(request.Password);
-                return AccountSecurity.Error(context, 401, "Invalid username or password.");
+                AccountSecurity.VerifyMissingAccountPassword(password);
+                SecurityEvents.LoginFailed(events, null, "unknown");
+                return AccountSecurity.Error(context, 401, AccountSecurity.InvalidLogin);
             }
-            if (!AccountSecurity.VerifyPassword(account, request.Password))
-            { return AccountSecurity.Error(context, 401, "Invalid username or password."); }
+            var failure = await VerifyWithLockoutAsync(account, password, accounts, clock, events, cancellationToken);
+            if (failure is not null) { return failure(context); }
             var guest = PlayerAuthentication.Session(context);
             if (guest is not null && guest.PlayerId != account.PlayerId && !request.ConfirmDiscardGuestHistory)
             { return AccountSecurity.Error(context, 409, "Switching accounts ends this guest session and does not link its games. Confirm to continue."); }
-            if (guest?.PlayerId == account.PlayerId) { return TypedResults.Ok(AccountSecurity.Response(account)); }
-            await AccountSecurity.SignInAsync(context, sessions, account.PlayerId);
-            return TypedResults.Ok(AccountSecurity.Response(account));
+            // Every successful login rotates the session, including a repeat login on the same device.
+            await AccountSecurity.SignInAsync(context, sessions, account.PlayerId, request.RememberMe);
+            SecurityEvents.LoginSucceeded(events, account.PlayerId, request.RememberMe ? "password+remember" : "password");
+            return TypedResults.Ok(AuthState(account));
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }
     }
+
+    private static async Task<IResult> ReauthenticateAsync(ReauthenticateRequest request, HttpContext context,
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, GuestAvatarStore guests, TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        // Step-up for RecentAuth: a new session is issued, so auth_time is the time of this password check.
+        await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            var account = await CurrentAsync(context, accounts, cancellationToken);
+            if (account is null) { return AccountSecurity.Error(context, 401, "Authentication required."); }
+            var events = SecurityEvents.Log(context);
+            var failure = await VerifyWithLockoutAsync(account, request.Password ?? "", accounts, clock, events, cancellationToken);
+            if (failure is not null) { return failure(context); }
+            var persistent = (await context.AuthenticateAsync()).Properties?.IsPersistent ?? false;
+            await AccountSecurity.SignInAsync(context, sessions, account.PlayerId, persistent);
+            SecurityEvents.LoginSucceeded(events, account.PlayerId, "reauthenticate");
+            return TypedResults.Ok(AuthState(account));
+        }
+        finally { AccountSecurity.AuthMutationGate.Release(); }
+    }
+
+    // Returns null when the password is correct and the account is not locked; failures count towards the lockout.
+    private static async Task<Func<HttpContext, IResult>?> VerifyWithLockoutAsync(PlayerAccount account, string password,
+        IPlayerAccountStore accounts, TimeProvider clock, ILogger events, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var verified = AccountSecurity.VerifyPassword(account, password);
+        if (AccountSecurity.LockedOut(account, now))
+        {
+            SecurityEvents.LoginFailed(events, account.PlayerId, "locked");
+            return context => AccountSecurity.Error(context, 401, AccountSecurity.InvalidLogin);
+        }
+        if (!verified)
+        {
+            var next = AccountSecurity.RecordFailure(account, now);
+            await accounts.TryReplaceAsync(next, account.Version, CancellationToken.None);
+            SecurityEvents.LoginFailed(events, account.PlayerId, "password");
+            if (next.LockedUntil is { } until) { SecurityEvents.LockedOut(events, account.PlayerId, until); }
+            return context => AccountSecurity.Error(context, 401, AccountSecurity.InvalidLogin);
+        }
+        if (AccountSecurity.ClearFailures(account) is { } cleared)
+        { await accounts.TryReplaceAsync(cleared, account.Version, cancellationToken); }
+        return null;
+    }
+
+    private static async Task<IResult> AuthStateAsync(HttpContext context, IPlayerAccountStore accounts,
+        GuestAvatarStore guests, CancellationToken cancellationToken)
+    {
+        var session = PlayerAuthentication.Session(context);
+        if (session?.Kind == PlayerSessionKind.Guest)
+        {
+            return TypedResults.Ok(new AuthStateResponse("guest",
+                new AuthPlayerResponse(session.PlayerId, null, guests.Get(session.PlayerId) ?? PlayerAvatarEndpoints.Default)));
+        }
+        var account = session is null ? null : await CurrentAsync(context, accounts, cancellationToken);
+        return TypedResults.Ok(account is null ? new AuthStateResponse("anonymous", null) : AuthState(account));
+    }
+
+    private static AuthStateResponse AuthState(PlayerAccount account) =>
+        new("authenticated", new AuthPlayerResponse(account.PlayerId, account.DisplayName,
+            account.Avatar ?? PlayerAvatarEndpoints.Default));
 
     private static async Task<IResult> LogoutAsync(HttpContext context, IPlayerAccountStore accounts,
         IGuestSessionStore sessions, CancellationToken cancellationToken)
@@ -106,16 +194,20 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> LogoutAllAsync(LogoutAllRequest request, HttpContext context,
-        IPlayerAccountStore accounts, IGuestSessionStore sessions, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, IAuthorizationService authorization,
+        CancellationToken cancellationToken)
     {
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
         {
+            // RecentAuth (signed in or re-authenticated within 10 minutes) or the current password.
             var account = await CurrentAsync(context, accounts, cancellationToken);
-            if (account is null || request.Password is null || !AccountSecurity.VerifyPassword(account, request.Password))
+            var recent = (await authorization.AuthorizeAsync(context.User, PlayerAuthentication.RecentAuthPolicy)).Succeeded;
+            if (account is null || (!recent && (request.Password is null || !AccountSecurity.VerifyPassword(account, request.Password))))
             { return AccountSecurity.Error(context, 401, "Authentication required."); }
             await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.Logout, cancellationToken);
             await AccountSecurity.SignOutAsync(context, sessions);
+            SecurityEvents.SessionRevoked(SecurityEvents.Log(context), account.PlayerId, "all");
             return TypedResults.NoContent();
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }
@@ -149,11 +241,13 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> RecoverAsync(RecoverAccountRequest request, HttpContext context,
-        IPlayerAccountStore accounts, IGuestSessionStore sessions, RecoveryGrantStore grants,
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, RecoveryGrantStore grants, IBreachedPasswordCheck breached,
         CancellationToken cancellationToken)
     {
         if (!AccountSecurity.ValidPassword(request.NewPassword))
-        { return AccountSecurity.Error(context, 400, "Use a 12–128 character password."); }
+        { return AccountSecurity.Error(context, 400, AccountSecurity.PasswordRule); }
+        if (await breached.IsBreachedAsync(request.NewPassword, cancellationToken))
+        { return AccountSecurity.Error(context, 400, AccountSecurity.BreachedPassword); }
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
         {
@@ -212,7 +306,8 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> ChangePasswordAsync(ChangePasswordRequest request, HttpContext context,
-        IPlayerAccountStore accounts, IGuestSessionStore sessions, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, IBreachedPasswordCheck breached,
+        CancellationToken cancellationToken)
     {
         await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
         try
@@ -220,8 +315,10 @@ internal static class AccountAuthEndpoints
             var account = await CurrentAsync(context, accounts, cancellationToken);
             if (account is null || request.CurrentPassword is null || !AccountSecurity.VerifyPassword(account, request.CurrentPassword))
             { return AccountSecurity.Error(context, 401, "Authentication required."); }
-            if (!AccountSecurity.ValidPassword(request.NewPassword))
-            { return AccountSecurity.Error(context, 400, "Use a 12–128 character password."); }
+            if (!AccountSecurity.ValidPassword(request.NewPassword, account.Username, account.DisplayName))
+            { return AccountSecurity.Error(context, 400, AccountSecurity.PasswordRule + " It cannot be your username or display name."); }
+            if (await breached.IsBreachedAsync(request.NewPassword, cancellationToken))
+            { return AccountSecurity.Error(context, 400, AccountSecurity.BreachedPassword); }
             var next = account with { PasswordHash = AccountSecurity.HashPassword(account, request.NewPassword), Version = account.Version + 1 };
             if (!await accounts.TryReplaceAsync(next, account.Version, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Account changed. Please retry."); }

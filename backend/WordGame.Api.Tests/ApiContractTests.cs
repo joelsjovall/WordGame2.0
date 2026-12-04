@@ -79,12 +79,13 @@ public sealed class ApiContractTests
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var paths = document.RootElement.GetProperty("paths");
-        Assert.Equal(44, paths.EnumerateObject().Count());
+        Assert.Equal(46, paths.EnumerateObject().Count());
         Assert.True(paths.TryGetProperty("/api/v1/antiforgery", out _));
         foreach (var path in new[] { "/api/v1/accounts/register", "/api/v1/accounts/login",
             "/api/v1/accounts/logout", "/api/v1/accounts/logout-all", "/api/v1/accounts/recovery/start",
             "/api/v1/accounts/recover", "/api/v1/accounts/recovery/verify", "/api/v1/accounts/recovery/rotate",
-            "/api/v1/accounts/password", "/api/v1/accounts/me", "/api/v1/accounts/me/export" })
+            "/api/v1/accounts/password", "/api/v1/accounts/me", "/api/v1/accounts/me/export", "/api/v1/accounts/reauthenticate",
+            "/api/v1/auth/me" })
         { Assert.True(paths.TryGetProperty(path, out _), path); }
         Assert.True(paths.TryGetProperty("/api/v1/daily", out _));
         Assert.True(paths.TryGetProperty("/api/v1/daily/start", out _));

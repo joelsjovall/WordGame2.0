@@ -30,6 +30,17 @@ public sealed class JsonPlayerAccountStore(string path) : IPlayerAccountStore
         finally { gate.Release(); }
     }
 
+    public async Task<bool> DisplayNameTakenAsync(string normalizedDisplayName, CancellationToken cancellationToken = default)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try { return (await ReadAsync(cancellationToken)).Any(existing => Taken(existing, normalizedDisplayName)); }
+        finally { gate.Release(); }
+    }
+
+    private static bool Taken(PlayerAccount account, string? normalizedDisplayName) =>
+        normalizedDisplayName is not null && account.DisplayName is not null &&
+        DisplayNames.Normalize(account.DisplayName) == normalizedDisplayName;
+
     public async Task<bool> TryCreateAsync(PlayerAccount account, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken);
@@ -37,7 +48,8 @@ public sealed class JsonPlayerAccountStore(string path) : IPlayerAccountStore
         {
             var accounts = await ReadAsync(cancellationToken);
             if (accounts.Any(existing => existing.Id == account.Id || existing.PlayerId == account.PlayerId ||
-                existing.NormalizedUsername == account.NormalizedUsername)) { return false; }
+                existing.NormalizedUsername == account.NormalizedUsername ||
+                Taken(existing, account.DisplayName is null ? null : DisplayNames.Normalize(account.DisplayName)))) { return false; }
             accounts.Add(account);
             await WriteAsync(accounts, cancellationToken);
             return true;

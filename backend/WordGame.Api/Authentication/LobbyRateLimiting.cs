@@ -29,6 +29,11 @@ internal static class LobbyRateLimiting
     {
         builder.Services.AddRateLimiter(options =>
         {
+            // Behind Render without verified forwarded headers every client shares the proxy address, so strict IP limits
+            // would let one client lock everyone out. Until then, IP policies use the account backstop limit.
+            var trustedClientIp = WebSecurity.ForwardedHeadersConfigured(builder.Configuration) ||
+                string.IsNullOrEmpty(builder.Configuration["RENDER"]);
+
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -62,6 +67,11 @@ internal static class LobbyRateLimiting
 
             void AddWindow(string policy, int defaultPermits, TimeSpan defaultWindow, bool byUser)
             {
+                if (!byUser && !trustedClientIp)
+                {
+                    defaultPermits = builder.Configuration.GetValue("LobbyRateLimits:AccountPermitsPerMinute", 300);
+                    defaultWindow = TimeSpan.FromMinutes(1);
+                }
                 var permits = builder.Configuration.GetValue($"RateLimits:{policy}:PermitLimit", defaultPermits);
                 var window = builder.Configuration.GetValue($"RateLimits:{policy}:Window", defaultWindow);
                 if (permits <= 0 || window <= TimeSpan.Zero)

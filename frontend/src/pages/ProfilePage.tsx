@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ProfileHistory } from '../features/account/ProfileHistory.tsx'
 import { PlayerAvatar } from '../features/avatar/PlayerAvatar.tsx'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
+import { authStore } from '../services/auth/auth.ts'
 import {
   accountsApi,
   type AccountProfile,
@@ -41,9 +42,14 @@ export function ProfilePage() {
         setGuest(false)
       } catch (failure) {
         if (controller.signal.aborted) return
-        if (failure instanceof ApiError && [401, 404].includes(failure.status))
+        if (
+          failure instanceof ApiError &&
+          [401, 404].includes(failure.status)
+        ) {
+          if (failure.status === 401) authStore.unauthorized()
           setGuest(true)
-        else setError(apiErrorMessage(failure, 'Unable to load your profile.'))
+        } else
+          setError(apiErrorMessage(failure, 'Unable to load your profile.'))
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
