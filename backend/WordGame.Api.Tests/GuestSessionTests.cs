@@ -182,7 +182,7 @@ public sealed class GuestSessionTests
         using (var renewed = await client.PostAsJsonAsync("/api/v1/guests", new CreateGuestRequest()))
         {
             Assert.Equal(original, (await renewed.Content.ReadFromJsonAsync<GuestIdentityResponse>())!.PlayerId);
-            Assert.Contains(renewed.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith("wordgame.player=", StringComparison.Ordinal));
+            Assert.Contains(renewed.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith("__Host-wg.auth=", StringComparison.Ordinal));
         }
         clock.Advance(TimeSpan.FromDays(60));
         Assert.Equal(original, await Identity(client));

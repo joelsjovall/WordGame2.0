@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -8,19 +9,33 @@ namespace WordGame.Api.Authentication;
 internal static class PlayerAuthentication
 {
     internal const string SessionClaim = "wordgame.session";
-    // The only claim trusted from the cookie: the opaque credential. The player is resolved from it on every request.
+    // The only claim trusted from the cookie: the opaque credential. Everything else is resolved from the server-side session.
     internal const string CredentialClaim = "wordgame.credential";
+    internal const string KindClaim = "wordgame.session_kind";
+    internal const string AuthTimeClaim = "auth_time";
+
+    internal const string PlayerPolicy = "Player";
+    internal const string AccountPolicy = "Account";
+    internal const string RecentAuthPolicy = "RecentAuth";
+    internal static readonly TimeSpan RecentAuthWindow = TimeSpan.FromMinutes(10);
 
     internal static GuestSession? Session(HttpContext context) =>
         Guid.TryParse(context.User.FindFirstValue(SessionClaim), out var id)
             ? context.RequestServices.GetRequiredService<IGuestSessionStore>().Get(id) : null;
 
-    internal static async Task SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId, PlayerSessionKind kind)
+    // Always issues a new credential (rotation); callers revoke the previous session first.
+    internal static async Task SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId, PlayerSessionKind kind,
+        bool persistent = true)
     {
-        var issued = await sessions.IssueAsync(playerId, kind, context.RequestAborted);
-        var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
-        await context.SignInAsync(scheme, Principal(issued.Session, issued.Credential), new AuthenticationProperties
-        { IsPersistent = true, IssuedUtc = issued.Session.IssuedAt, ExpiresUtc = issued.Session.ExpiresAt });
+        var issued = await sessions.IssueAsync(playerId, kind,
+            new SessionIssueOptions(persistent, DeviceLabels.From(context.Request.Headers.UserAgent.ToString())), context.RequestAborted);
+        await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(issued.Session, issued.Credential),
+            new AuthenticationProperties
+            {
+                IsPersistent = issued.Persistent,
+                IssuedUtc = issued.Session.IssuedAt,
+                ExpiresUtc = issued.Session.ExpiresAt
+            });
         context.Response.Headers.CacheControl = "no-store";
     }
 
@@ -28,16 +43,21 @@ internal static class PlayerAuthentication
         new(new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, session.PlayerId.ToString()),
             new Claim(SessionClaim, session.Id.ToString()),
+            new Claim(KindClaim, session.Kind == PlayerSessionKind.Account ? "account" : "guest"),
+            new Claim(AuthTimeClaim, session.AuthenticatedAt.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)),
             new Claim(CredentialClaim, credential)], CookieAuthenticationDefaults.AuthenticationScheme));
 
     internal static void AddPlayerAuthentication(this WebApplicationBuilder builder)
     {
+        var development = builder.Environment.IsDevelopment();
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
         {
-            options.Cookie.Name = "wordgame.player";
+            // __Host- requires Secure, Path=/ and no Domain; local HTTP development uses an unprefixed name.
+            options.Cookie.Name = development ? "wg.auth" : "__Host-wg.auth";
+            options.Cookie.Path = "/";
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Lax;
-            options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            options.Cookie.SecurePolicy = development ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             // The server-side session decides the lifetime; each sign-in sets the cookie expiry to match it.
             options.SlidingExpiration = false;
             options.Events.OnValidatePrincipal = async context =>
@@ -71,6 +91,16 @@ internal static class PlayerAuthentication
                 return Task.CompletedTask;
             };
         });
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuthorizationBuilder()
+            // Gameplay: an authenticated guest or account session resolved to exactly one player.
+            .AddPolicy(PlayerPolicy, policy => policy.RequireAuthenticatedUser().RequireClaim(SessionClaim).RequireClaim(ClaimTypes.NameIdentifier))
+            .AddPolicy(AccountPolicy, policy => policy.RequireAuthenticatedUser().RequireClaim(KindClaim, "account")
+                .AddRequirements(new ActiveAccountRequirement()))
+            .AddPolicy(RecentAuthPolicy, policy => policy.RequireAuthenticatedUser().RequireClaim(KindClaim, "account")
+                .AddRequirements(new ActiveAccountRequirement(), new RecentAuthRequirement()))
+            .SetDefaultPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser().RequireClaim(SessionClaim).RequireClaim(ClaimTypes.NameIdentifier).Build());
+        builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ActiveAccountHandler>();
+        builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, RecentAuthHandler>();
     }
 }

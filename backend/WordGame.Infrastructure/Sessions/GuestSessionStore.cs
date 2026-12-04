@@ -5,48 +5,47 @@ using WordGame.Application.Sessions;
 
 namespace WordGame.Infrastructure.Sessions;
 
-// Issues opaque 256-bit credentials and keeps authenticated sessions (with their revocation tokens) in memory.
-// Guest credentials are persisted as SHA-256 hashes with a sliding expiry; account sessions are memory-only until F070.
-// The in-process cache assumes one instance (render.yaml numInstances: 1, audit V16).
-public sealed class GuestSessionStore(IGuestCredentialRepository credentials, TimeProvider clock) : IGuestSessionStore, IDisposable
+// Issues opaque 256-bit credentials for guest and account sessions. Only SHA-256 hashes are stored (auth_sessions).
+// Authenticated sessions and their revocation tokens are cached in process; RevalidateAsync (every few minutes)
+// drops sessions revoked or expired elsewhere, which is the multi-instance plan (authentication.md §5).
+public sealed class GuestSessionStore(IAuthSessionRepository repository, TimeProvider clock) : IGuestSessionStore, IDisposable
 {
-    public static readonly TimeSpan GuestLifetime = TimeSpan.FromDays(90);
-    public static readonly TimeSpan AccountLifetime = TimeSpan.FromDays(1);
-    // Sliding-expiry writes are throttled to one per credential per interval.
+    public static readonly TimeSpan GuestIdleLifetime = TimeSpan.FromDays(90);
+    public static readonly TimeSpan AccountLifetime = TimeSpan.FromHours(24);
+    public static readonly TimeSpan RememberedIdleLifetime = TimeSpan.FromDays(7);
+    public static readonly TimeSpan RememberedAbsoluteLifetime = TimeSpan.FromDays(30);
+    // Sliding-expiry writes are throttled to one per session per interval.
     public static readonly TimeSpan TouchInterval = TimeSpan.FromHours(1);
     private const int SecretBytes = 32;
 
     private readonly ConcurrentDictionary<Guid, Entry> sessions = new();
     private readonly ConcurrentDictionary<string, Guid> byHash = new(StringComparer.Ordinal);
     private long revocations;
-    private long nextPurgeTicks;
 
-    public async Task<IssuedGuestSession> IssueAsync(Guid playerId, PlayerSessionKind kind, CancellationToken cancellationToken = default)
+    public async Task<IssuedGuestSession> IssueAsync(Guid playerId, PlayerSessionKind kind, SessionIssueOptions? options = null,
+        CancellationToken cancellationToken = default)
     {
         if (playerId == Guid.Empty)
         {
-            throw new ArgumentException("A guest requires a nonempty player ID.", nameof(playerId));
+            throw new ArgumentException("A session requires a nonempty player ID.", nameof(playerId));
         }
+        options ??= new SessionIssueOptions();
+        var persistent = kind == PlayerSessionKind.Guest || options.Persistent;
         var now = clock.GetUtcNow();
-        foreach (var pair in sessions)
-        {
-            if (now >= pair.Value.Session.ExpiresAt) { RemoveLocal(pair.Key); }
-        }
-        await PurgeIfDueAsync(now, cancellationToken);
+        DateTimeOffset? absolute = kind == PlayerSessionKind.Guest ? null
+            : now + (persistent ? RememberedAbsoluteLifetime : AccountLifetime);
+        var expiresAt = Idle(kind, persistent) is { } idle ? Min(now + idle, absolute) : absolute!.Value;
         var secret = RandomNumberGenerator.GetBytes(SecretBytes);
         var hash = SHA256.HashData(secret);
         var id = Guid.NewGuid();
-        var expiresAt = now + (kind == PlayerSessionKind.Guest ? GuestLifetime : AccountLifetime);
-        if (kind == PlayerSessionKind.Guest)
-        {
-            await credentials.CreateAsync(new GuestCredentialRecord(id, playerId, hash, now, now, expiresAt), cancellationToken);
-        }
+        await repository.CreateAsync(new AuthSessionRecord(id, playerId, kind, persistent, hash, now, now, expiresAt, absolute,
+            options.DeviceLabel), cancellationToken);
         var cancellation = new CancellationTokenSource();
-        var session = new GuestSession(id, playerId, now, expiresAt, cancellation.Token);
+        var session = new GuestSession(id, playerId, now, expiresAt, cancellation.Token, kind);
         var key = Convert.ToHexString(hash);
-        sessions[id] = new Entry(session, cancellation, kind, key, now);
+        sessions[id] = new Entry(session, cancellation, key, now, persistent, absolute);
         byHash[key] = id;
-        return new IssuedGuestSession(session, Base64Url.EncodeToString(secret));
+        return new IssuedGuestSession(session, Base64Url.EncodeToString(secret), persistent);
     }
 
     public async Task<GuestAuthentication?> AuthenticateAsync(string credential, CancellationToken cancellationToken = default)
@@ -56,8 +55,7 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
             return null;
         }
         var hash = SHA256.HashData(secret);
-        var key = Convert.ToHexString(hash);
-        var entry = await CachedOrLoadAsync(hash, key, cancellationToken);
+        var entry = await CachedOrLoadAsync(hash, Convert.ToHexString(hash), cancellationToken);
         var now = clock.GetUtcNow();
         if (entry is null)
         {
@@ -68,18 +66,18 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
             RemoveLocal(entry.Session.Id);
             return null;
         }
-        if (entry.Kind != PlayerSessionKind.Guest || now - entry.LastPersistedUse < TouchInterval)
+        if (Idle(entry.Session.Kind, entry.Persistent) is not { } idle || now - entry.LastPersistedUse < TouchInterval)
         {
-            return new GuestAuthentication(entry.Session, false);
+            return new GuestAuthentication(entry.Session, false, entry.Persistent);
         }
-        var expiresAt = now + GuestLifetime;
-        await credentials.TouchAsync(entry.Session.Id, now, expiresAt, cancellationToken);
+        var expiresAt = Min(now + idle, entry.Absolute);
+        await repository.TouchAsync(entry.Session.Id, now, expiresAt, cancellationToken);
         var extended = entry with { Session = entry.Session with { ExpiresAt = expiresAt }, LastPersistedUse = now };
         if (sessions.TryUpdate(entry.Session.Id, extended, entry))
         {
-            return new GuestAuthentication(extended.Session, true);
+            return new GuestAuthentication(extended.Session, true, entry.Persistent);
         }
-        return Get(entry.Session.Id) is { } current ? new GuestAuthentication(current, false) : null;
+        return Get(entry.Session.Id) is { } current ? new GuestAuthentication(current, false, entry.Persistent) : null;
     }
 
     public GuestSession? Get(Guid sessionId)
@@ -96,23 +94,45 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
         return entry.Session;
     }
 
-    public async Task RevokeAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SessionSummary>> ListAsync(Guid playerId, CancellationToken cancellationToken = default) =>
+        (await repository.ListActiveAsync(playerId, clock.GetUtcNow(), cancellationToken))
+            .Select(row => new SessionSummary(row.Id, row.Kind, row.CreatedAt, row.LastSeenAt, row.ExpiresAt, row.DeviceLabel))
+            .ToArray();
+
+    public async Task RevokeAsync(Guid sessionId, SessionRevocationReason reason, CancellationToken cancellationToken = default)
     {
         RemoveLocal(sessionId);
         // Revocation must not be abandoned halfway when the caller's request is aborted.
-        await credentials.RevokeAsync(sessionId, clock.GetUtcNow(), CancellationToken.None);
+        await repository.RevokeAsync(sessionId, clock.GetUtcNow(), reason, CancellationToken.None);
         Interlocked.Increment(ref revocations);
         // Drops a copy a concurrent authentication may have loaded before the revocation was stored.
         RemoveLocal(sessionId);
     }
 
-    public async Task RevokeAllAsync(Guid playerId, CancellationToken cancellationToken = default)
+    public async Task RevokeAllAsync(Guid playerId, SessionRevocationReason reason, CancellationToken cancellationToken = default)
     {
         RemovePlayerLocal(playerId);
-        await credentials.RevokeAllAsync(playerId, clock.GetUtcNow(), CancellationToken.None);
+        await repository.RevokeAllAsync(playerId, clock.GetUtcNow(), reason, CancellationToken.None);
         Interlocked.Increment(ref revocations);
         RemovePlayerLocal(playerId);
     }
+
+    public async Task RevalidateAsync(CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow();
+        var cached = sessions.Keys.ToArray();
+        if (cached.Length == 0)
+        {
+            return;
+        }
+        var active = await repository.ActiveIdsAsync(cached, now, cancellationToken);
+        foreach (var id in cached.Where(id => !active.Contains(id)))
+        {
+            RemoveLocal(id);
+        }
+    }
+
+    public Task PurgeAsync(CancellationToken cancellationToken = default) => repository.PurgeAsync(clock.GetUtcNow(), cancellationToken);
 
     public void Dispose()
     {
@@ -121,6 +141,11 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
             RemoveLocal(id);
         }
     }
+
+    private static TimeSpan? Idle(PlayerSessionKind kind, bool persistent) =>
+        kind == PlayerSessionKind.Guest ? GuestIdleLifetime : persistent ? RememberedIdleLifetime : null;
+
+    private static DateTimeOffset Min(DateTimeOffset value, DateTimeOffset? limit) => limit is { } max && max < value ? max : value;
 
     private async Task<Entry?> CachedOrLoadAsync(byte[] hash, string key, CancellationToken cancellationToken)
     {
@@ -131,14 +156,14 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
                 return cached;
             }
             var observed = Interlocked.Read(ref revocations);
-            var record = await credentials.FindActiveAsync(hash, clock.GetUtcNow(), cancellationToken);
+            var record = await repository.FindActiveAsync(hash, clock.GetUtcNow(), cancellationToken);
             if (record is null)
             {
                 return null;
             }
             var cancellation = new CancellationTokenSource();
-            var loaded = new Entry(new GuestSession(record.Id, record.PlayerId, record.CreatedAt, record.ExpiresAt, cancellation.Token),
-                cancellation, PlayerSessionKind.Guest, key, record.LastUsedAt);
+            var loaded = new Entry(new GuestSession(record.Id, record.PlayerId, record.CreatedAt, record.ExpiresAt, cancellation.Token,
+                record.Kind), cancellation, key, record.LastSeenAt, record.Persistent, record.AbsoluteExpiresAt);
             if (sessions.TryAdd(record.Id, loaded))
             {
                 byHash[key] = record.Id;
@@ -151,20 +176,10 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
             {
                 return sessions.TryGetValue(record.Id, out var current) ? current : null;
             }
-            // A revocation ran while the credential was loading; drop it and read the stored state again.
+            // A revocation ran while the session was loading; drop it and read the stored state again.
             RemoveLocal(record.Id);
         }
         return null;
-    }
-
-    private async Task PurgeIfDueAsync(DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var due = Interlocked.Read(ref nextPurgeTicks);
-        if (now.UtcTicks < due || Interlocked.CompareExchange(ref nextPurgeTicks, (now + TouchInterval).UtcTicks, due) != due)
-        {
-            return;
-        }
-        await credentials.PurgeAsync(now, cancellationToken);
     }
 
     private void RemovePlayerLocal(Guid playerId)
@@ -202,6 +217,6 @@ public sealed class GuestSessionStore(IGuestCredentialRepository credentials, Ti
         }
     }
 
-    private sealed record Entry(GuestSession Session, CancellationTokenSource Cancellation, PlayerSessionKind Kind, string HashKey,
-        DateTimeOffset LastPersistedUse);
+    private sealed record Entry(GuestSession Session, CancellationTokenSource Cancellation, string HashKey,
+        DateTimeOffset LastPersistedUse, bool Persistent, DateTimeOffset? Absolute);
 }

@@ -144,7 +144,7 @@ public sealed class LobbyCreationTests
         using var anonymous = await client.PostAsJsonAsync("/api/v1/lobbies", request);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         using var forged = Client(factory);
-        forged.DefaultRequestHeaders.Add("Cookie", $"wordgame.player={Guid.NewGuid()}");
+        forged.DefaultRequestHeaders.Add("Cookie", $"__Host-wg.auth={Guid.NewGuid()}");
         using var rejected = await forged.PostAsJsonAsync("/api/v1/lobbies", request);
         Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
         client.DefaultRequestHeaders.Add("Origin", "https://foreign.example");

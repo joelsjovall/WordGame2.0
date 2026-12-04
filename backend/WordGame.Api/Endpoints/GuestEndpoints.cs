@@ -37,7 +37,7 @@ internal static class GuestEndpoints
         {
             return TypedResults.Unauthorized();
         }
-        await sessions.RevokeAsync(session.Id, context.RequestAborted);
+        await sessions.RevokeAsync(session.Id, SessionRevocationReason.GuestReset, context.RequestAborted);
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.NoContent();

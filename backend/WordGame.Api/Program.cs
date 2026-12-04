@@ -98,7 +98,7 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
         options => options.XmlRepository = new PostgresXmlRepository(services.GetRequiredService<NpgsqlDataSource>())));
     builder.Services.AddSingleton<IOnlineStatisticsStore, PostgresOnlineStatisticsStore>();
     builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
-    builder.Services.AddSingleton<IGuestCredentialRepository, PostgresGuestCredentialRepository>();
+    builder.Services.AddSingleton<IAuthSessionRepository, PostgresAuthSessionRepository>();
 }
 else
 {
@@ -106,7 +106,7 @@ else
         Path.GetFullPath(builder.Configuration["Statistics:Directory"] ?? "Data/OnlineHistory", builder.Environment.ContentRootPath)));
     builder.Services.AddSingleton<IPlayerAccountStore>(_ => new JsonPlayerAccountStore(
         Path.GetFullPath(builder.Configuration["Accounts:File"] ?? "Data/Accounts/accounts.json", builder.Environment.ContentRootPath)));
-    builder.Services.AddSingleton<IGuestCredentialRepository, InMemoryGuestCredentialRepository>();
+    builder.Services.AddSingleton<IAuthSessionRepository, InMemoryAuthSessionRepository>();
 }
 builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();
@@ -138,6 +138,7 @@ builder.Services.AddSingleton<ChallengeService>();
 builder.Services.AddSingleton(_ => new ScoringRules(builder.Configuration.GetValue("Gameplay:Scoring:OutcomeBonus", 50)));
 builder.Services.AddSingleton<GameEngine>();
 builder.Services.AddHostedService<SessionCleanupWorker>();
+builder.Services.AddHostedService<AuthSessionMaintenanceWorker>();
 builder.Services.AddHostedService<GameplayTimeoutWorker>();
 builder.Services.AddSingleton<IWordValidationService, WordValidationService>();
 builder.Services.AddSingleton<ICategoryProvider>(_ => new JsonCategoryProvider(

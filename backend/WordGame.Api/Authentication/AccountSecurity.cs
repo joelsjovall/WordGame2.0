@@ -69,17 +69,19 @@ internal static partial class AccountSecurity
         TypedResults.Json(ApiProblems.Create(context, status, message), statusCode: status,
             contentType: "application/problem+json");
 
+    // Login and step-up rotate the session: the previous one is revoked and a new account session is issued.
     internal static async Task SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId)
     {
         var current = PlayerAuthentication.Session(context);
-        if (current is not null) { await sessions.RevokeAsync(current.Id, context.RequestAborted); }
-        await PlayerAuthentication.SignInAsync(context, sessions, playerId, PlayerSessionKind.Account);
+        if (current is not null) { await sessions.RevokeAsync(current.Id, SessionRevocationReason.Rotated, context.RequestAborted); }
+        // Browser-session cookie with a 24 h absolute server lifetime; "remember me" arrives with F071.
+        await PlayerAuthentication.SignInAsync(context, sessions, playerId, PlayerSessionKind.Account, persistent: false);
     }
 
     internal static async Task SignOutAsync(HttpContext context, IGuestSessionStore sessions)
     {
         var current = PlayerAuthentication.Session(context);
-        if (current is not null) { await sessions.RevokeAsync(current.Id, context.RequestAborted); }
+        if (current is not null) { await sessions.RevokeAsync(current.Id, SessionRevocationReason.Logout, context.RequestAborted); }
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         context.Response.Headers.CacheControl = "no-store";
     }

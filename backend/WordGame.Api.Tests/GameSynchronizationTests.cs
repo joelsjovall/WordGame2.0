@@ -110,7 +110,7 @@ public sealed class GameSynchronizationTests
         var path = $"/api/v1/games/{game.State!.Id}/{resource}";
         using var anonymous = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path + $"?playerId={player.Id}")).StatusCode);
-        anonymous.DefaultRequestHeaders.Add("Cookie", $"wordgame.player={player.Id}");
+        anonymous.DefaultRequestHeaders.Add("Cookie", $"__Host-wg.auth={player.Id}");
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path)).StatusCode);
         using var expired = AuthenticatedPlayerClient.Create(factory, player.Id, DateTimeOffset.UtcNow.AddSeconds(-1));
         Assert.Equal(HttpStatusCode.Unauthorized, (await expired.GetAsync(path)).StatusCode);

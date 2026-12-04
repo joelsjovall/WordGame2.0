@@ -134,7 +134,7 @@ test('an expired guest cookie cannot reclaim a private match or leave controls a
   const { context } = await startParty(page, browser)
   try {
     const cookie = (await page.context().cookies()).find(
-      (value) => value.name === 'wordgame.player',
+      (value) => value.name === 'wg.auth',
     )
     expect(cookie).toBeDefined()
     await page.context().addCookies([{ ...cookie!, expires: 1 }])

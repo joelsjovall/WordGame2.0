@@ -12,7 +12,7 @@ internal sealed class AccountDeletionService(IPlayerAccountStore accounts, IOnli
     internal async Task CompleteAsync(PlayerAccount pending, CancellationToken cancellationToken)
     {
         if (pending.DeletionPendingAt is null) { throw new ArgumentException("Account is not pending deletion.", nameof(pending)); }
-        await sessions.RevokeAllAsync(pending.PlayerId, cancellationToken);
+        await sessions.RevokeAllAsync(pending.PlayerId, SessionRevocationReason.AccountDeleted, cancellationToken);
         await statistics.AnonymizePlayerAsync(pending.PlayerId, cancellationToken);
         if (await accounts.TryDeleteAsync(pending.Id, pending.Version, cancellationToken))
         { avatars.Remove(pending.PlayerId); return; }
