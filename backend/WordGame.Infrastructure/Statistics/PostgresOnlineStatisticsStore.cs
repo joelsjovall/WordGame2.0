@@ -8,13 +8,10 @@ namespace WordGame.Infrastructure.Statistics;
 // The match ID is the idempotency key; the database retains results across app restarts.
 public sealed class PostgresOnlineStatisticsStore(NpgsqlDataSource dataSource) : IOnlineStatisticsStore
 {
-    private readonly SemaphoreSlim initialization = new(1, 1);
     private readonly SemaphoreSlim gate = new(1, 1);
-    private volatile bool initialized;
 
     public async Task RecordAsync(OnlineMatchHistory match, CancellationToken cancellationToken = default)
     {
-        await EnsureCreatedAsync(cancellationToken);
         if (match.Players.Count != 2) { throw new ArgumentException("Online history requires two players.", nameof(match)); }
         await gate.WaitAsync(cancellationToken);
         try
@@ -41,7 +38,6 @@ public sealed class PostgresOnlineStatisticsStore(NpgsqlDataSource dataSource) :
 
     public async Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
-        await EnsureCreatedAsync(cancellationToken);
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -65,7 +61,6 @@ public sealed class PostgresOnlineStatisticsStore(NpgsqlDataSource dataSource) :
 
     public async Task AnonymizePlayerAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
-        await EnsureCreatedAsync(cancellationToken);
         await gate.WaitAsync(cancellationToken);
         try
         {
@@ -104,31 +99,5 @@ public sealed class PostgresOnlineStatisticsStore(NpgsqlDataSource dataSource) :
             await transaction.CommitAsync(cancellationToken);
         }
         finally { gate.Release(); }
-    }
-
-    private async Task EnsureCreatedAsync(CancellationToken cancellationToken)
-    {
-        if (initialized) { return; }
-        await initialization.WaitAsync(cancellationToken);
-        try
-        {
-            if (initialized) { return; }
-            await using var command = dataSource.CreateCommand("""
-                CREATE TABLE IF NOT EXISTS online_match_history (
-                    match_id uuid PRIMARY KEY,
-                    completed_at timestamptz NOT NULL,
-                    player_one uuid NOT NULL,
-                    player_two uuid NOT NULL,
-                    result jsonb NOT NULL
-                )
-                ;
-                CREATE TABLE IF NOT EXISTS deleted_players (
-                    player_id uuid PRIMARY KEY
-                )
-                """);
-            await command.ExecuteNonQueryAsync(cancellationToken);
-            initialized = true;
-        }
-        finally { initialization.Release(); }
     }
 }
