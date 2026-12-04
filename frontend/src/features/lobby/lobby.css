@@ -16,6 +16,7 @@
   font-weight: 600;
 }
 .lobby-card input,
+.lobby-card select,
 .lobby-card button {
   font: inherit;
   min-height: var(--control-height);

@@ -16,7 +16,6 @@ async function startParty(page: Page, browser: Browser) {
   await guest.goto(invitation)
   await guest.getByLabel('Your display name').fill('Bob')
   await guest.getByRole('button', { name: 'Join lobby', exact: true }).click()
-  await guest.getByRole('link', { name: 'Open lobby settings' }).click()
   await expect(page.getByText('2 of 4 players')).toBeVisible()
   await page.getByLabel('Total rounds').fill('2')
   await page.getByLabel('medium', { exact: true }).uncheck()
