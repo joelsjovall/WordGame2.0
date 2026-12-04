@@ -32,22 +32,29 @@ DataProtectionKeys (operations.md)        MatchParticipants (existing, F038)
 
 ### Current schema (F067 audit)
 
-Today's real tables (PostgreSQL, raw Npgsql, created at runtime; see [audit.md](audit.md) §4–§7 and the deviations V1–V18):
+Real tables after F068 (PostgreSQL, raw Npgsql, versioned migrations in `backend/WordGame.Infrastructure/Database/Migrations`; see [audit.md](audit.md) §12–§13):
 
 ```
-player_accounts                           online_match_history
+players                                   player_accounts
 ───────────────────────                   ──────────────────────────────
-id uuid PK (account id)                   match_id uuid PK (idempotency key)
-player_id uuid NOT NULL UNIQUE            completed_at timestamptz NOT NULL
-username_normalized text NOT NULL UNIQUE  player_one uuid NOT NULL   (no FK, no index)
-version bigint NOT NULL                   player_two uuid NOT NULL   (no FK, no index)
-data jsonb NOT NULL  (PlayerAccount:      result jsonb NOT NULL  (OnlineMatchHistory)
-  username, password hash, recovery
-  code hashes, avatar, deletion state)    deleted_players
-                                          player_id uuid PK (deletion tombstone)
+id uuid PK                         1 ─ 0..1  id uuid PK (account id)
+display_name text NULL                    player_id uuid NOT NULL UNIQUE (FK → players.id)
+normalized_display_name text NULL         username_normalized text NOT NULL UNIQUE (private login name)
+  (unique where not null)                 version bigint NOT NULL
+display_name_changed_at timestamptz NULL  data jsonb NOT NULL (password hash, recovery code
+created_at timestamptz NOT NULL             hashes, avatar, deletion state)
+version bigint NOT NULL
+                                          online_match_history
+deleted_players                           match_id uuid PK (idempotency key)
+player_id uuid PK (deletion tombstone)    completed_at timestamptz NOT NULL
+                                          player_one / player_two uuid NOT NULL (no FK;
+data_protection_keys                        indexed with completed_at DESC)
+friendly_name text PK, xml, created_at    result jsonb NOT NULL (OnlineMatchHistory)
+
+schema_migrations (version PK, name, applied_at)
 ```
 
-There is no `players`, `AspNetUsers`, session, Party-match, outbox, security-event or Data Protection table. Guest sessions, lobbies and games are held in memory only.
+`players` holds account players only; guests stay transient until F069 decides otherwise. Match players have no FK because guests have no row. Deleting an account keeps its `players` row and clears the public name. Planned later: sessions (F069/F070) and security events (F070). There is no `AspNetUsers` or outbox table (decisions D3, D10).
 
 ### Constraints and delete rules
 - Unique: `AspNetUsers.NormalizedEmail`; `Players.UserId` (filtered: not null); `Players.NormalizedDisplayName` for registered players (filtered: `UserId` not null); `MatchParticipants (MatchId, PlayerId)`.

@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using WordGame.Api.Authentication;
 using WordGame.Api.Endpoints;
@@ -23,6 +25,7 @@ using WordGame.Application.Words;
 using WordGame.Domain;
 using WordGame.Infrastructure.Accounts;
 using WordGame.Infrastructure.Categories;
+using WordGame.Infrastructure.Database;
 using WordGame.Infrastructure.Sessions;
 using WordGame.Infrastructure.Statistics;
 
@@ -49,6 +52,9 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.AddPlayerAuthentication();
+// A fixed application name keeps cookies readable across deploys; keys live in the database when one is configured.
+builder.Services.AddDataProtection().SetApplicationName(
+    builder.Configuration["DataProtection:ApplicationName"] is { Length: > 0 } applicationName ? applicationName : "WordGame");
 // Browser tests use one short-lived server and must not depend on a developer's OS key ring.
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Testing:EphemeralDataProtection"))
 {
@@ -88,6 +94,8 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
         SslMode = SslMode.VerifyFull
     };
     builder.Services.AddSingleton(NpgsqlDataSource.Create(connection.ConnectionString));
+    builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(services => new ConfigureOptions<KeyManagementOptions>(
+        options => options.XmlRepository = new PostgresXmlRepository(services.GetRequiredService<NpgsqlDataSource>())));
     builder.Services.AddSingleton<IOnlineStatisticsStore, PostgresOnlineStatisticsStore>();
     builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
 }
@@ -146,6 +154,27 @@ var app = builder.Build();
 
 // Validate the complete dataset before accepting traffic; later lookups perform no file I/O.
 _ = app.Services.GetRequiredService<ICategoryProvider>();
+if (app.Services.GetService<NpgsqlDataSource>() is { } database)
+{
+    // Schema changes run with the privileged migration connection; the runtime user only needs data access.
+    var migrations = builder.Configuration.GetConnectionString("Migrations");
+    if (!string.IsNullOrWhiteSpace(migrations))
+    {
+        await using var privileged = NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(migrations) { SslMode = SslMode.VerifyFull }.ConnectionString);
+        await SchemaMigrator.ApplyAsync(privileged);
+    }
+    else if (!app.Environment.IsProduction())
+    {
+        await SchemaMigrator.ApplyAsync(database);
+    }
+    var pending = await SchemaMigrator.PendingAsync(database);
+    if (pending.Count > 0)
+    {
+        throw new InvalidOperationException(
+            $"Database migrations {string.Join(", ", pending)} are pending. Configure ConnectionStrings:Migrations to apply them.");
+    }
+}
 
 app.UseExceptionHandler();
 app.UseDefaultFiles();

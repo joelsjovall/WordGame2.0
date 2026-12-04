@@ -14,3 +14,5 @@ services:
         value: Production
       - key: ConnectionStrings__Statistics
         sync: false
+      - key: ConnectionStrings__Migrations
+        sync: false
