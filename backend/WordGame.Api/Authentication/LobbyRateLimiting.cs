@@ -15,6 +15,16 @@ internal static class LobbyRateLimiting
     internal const string Account = "account-auth";
     internal const string Recovery = "account-recovery";
 
+    // security.md §4 policies. IP partitions use the trusted client IP (forwarded headers from known proxies only).
+    internal const string AuthLoginIp = "auth-login-ip";
+    internal const string AuthLoginAccount = "auth-login-account";
+    internal const string AuthRegister = "auth-register";
+    internal const string AuthToken = "auth-token";
+    internal const string AuthLink = "auth-link";
+    internal const string ProfileWrite = "profile-write";
+    internal const string Export = "export";
+    internal const string General = "general";
+
     internal static void AddLobbyRateLimiting(this WebApplicationBuilder builder)
     {
         builder.Services.AddRateLimiter(options =>
@@ -41,6 +51,27 @@ internal static class LobbyRateLimiting
             AddPolicy(Gameplay, "GameplayPermitsPerMinute", 240);
             AddPolicy(Account, "AccountPermitsPerMinute", 300);
             AddPolicy(Recovery, "RecoveryPermitsPerMinute", 120);
+            AddWindow(AuthLoginIp, 20, TimeSpan.FromMinutes(5), byUser: false);
+            AddWindow(AuthLoginAccount, 10, TimeSpan.FromMinutes(15), byUser: true);
+            AddWindow(AuthRegister, 5, TimeSpan.FromHours(1), byUser: false);
+            AddWindow(AuthToken, 10, TimeSpan.FromMinutes(15), byUser: false);
+            AddWindow(AuthLink, 10, TimeSpan.FromHours(1), byUser: true);
+            AddWindow(ProfileWrite, 20, TimeSpan.FromHours(1), byUser: true);
+            AddWindow(Export, 2, TimeSpan.FromDays(1), byUser: true);
+            AddWindow(General, 600, TimeSpan.FromMinutes(1), byUser: true);
+
+            void AddWindow(string policy, int defaultPermits, TimeSpan defaultWindow, bool byUser)
+            {
+                var permits = builder.Configuration.GetValue($"RateLimits:{policy}:PermitLimit", defaultPermits);
+                var window = builder.Configuration.GetValue($"RateLimits:{policy}:Window", defaultWindow);
+                if (permits <= 0 || window <= TimeSpan.Zero)
+                {
+                    throw new InvalidOperationException($"RateLimits:{policy} must have a positive limit and window.");
+                }
+                options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
+                    byUser ? UserOrClient(context) : Client(context),
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window, QueueLimit = 0, AutoReplenishment = true }));
+            }
 
             void AddPolicy(string policy, string setting, int defaultPermits)
             {
@@ -51,7 +82,7 @@ internal static class LobbyRateLimiting
                 }
                 options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
                     // Never partition by a caller-supplied header, cookie, lobby code, or invitation.
-                    context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+                    Client(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = permits,
@@ -62,4 +93,10 @@ internal static class LobbyRateLimiting
             }
         });
     }
+
+    private static string Client(HttpContext context) => "ip:" + (context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown");
+
+    // The authenticated player (from the validated session) or, for anonymous callers, the client IP.
+    private static string UserOrClient(HttpContext context) =>
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value is { } player ? "player:" + player : Client(context);
 }

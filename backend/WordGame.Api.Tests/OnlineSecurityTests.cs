@@ -90,7 +90,7 @@ public sealed class OnlineSecurityTests
         Assert.All(log.Messages, message =>
         {
             Assert.DoesNotContain(marker, message);
-            Assert.DoesNotContain("wordgame.player", message);
+            Assert.DoesNotContain("__Host-wg.auth", message);
             Assert.DoesNotContain("Cookie", message);
         });
     }
@@ -100,7 +100,7 @@ public sealed class OnlineSecurityTests
     {
         using var factory = new WordGameApiFactory();
         using var anonymous = factory.CreateClient(); using var forged = factory.CreateClient();
-        forged.DefaultRequestHeaders.Add("Cookie", "wordgame.player=forged");
+        forged.DefaultRequestHeaders.Add("Cookie", "__Host-wg.auth=forged");
         forged.DefaultRequestHeaders.Add("X-Player-Id", Guid.NewGuid().ToString());
         using var expired = AuthenticatedPlayerClient.Create(factory, Guid.NewGuid(), DateTimeOffset.UtcNow.AddMinutes(-1));
         foreach (var client in new[] { anonymous, forged, expired })

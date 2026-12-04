@@ -52,6 +52,7 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.AddPlayerAuthentication();
+builder.AddWebSecurity();
 // A fixed application name keeps cookies readable across deploys; keys live in the database when one is configured.
 builder.Services.AddDataProtection().SetApplicationName(
     builder.Configuration["DataProtection:ApplicationName"] is { Length: > 0 } applicationName ? applicationName : "WordGame");
@@ -98,7 +99,7 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
         options => options.XmlRepository = new PostgresXmlRepository(services.GetRequiredService<NpgsqlDataSource>())));
     builder.Services.AddSingleton<IOnlineStatisticsStore, PostgresOnlineStatisticsStore>();
     builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
-    builder.Services.AddSingleton<IGuestCredentialRepository, PostgresGuestCredentialRepository>();
+    builder.Services.AddSingleton<IAuthSessionRepository, PostgresAuthSessionRepository>();
 }
 else
 {
@@ -106,7 +107,7 @@ else
         Path.GetFullPath(builder.Configuration["Statistics:Directory"] ?? "Data/OnlineHistory", builder.Environment.ContentRootPath)));
     builder.Services.AddSingleton<IPlayerAccountStore>(_ => new JsonPlayerAccountStore(
         Path.GetFullPath(builder.Configuration["Accounts:File"] ?? "Data/Accounts/accounts.json", builder.Environment.ContentRootPath)));
-    builder.Services.AddSingleton<IGuestCredentialRepository, InMemoryGuestCredentialRepository>();
+    builder.Services.AddSingleton<IAuthSessionRepository, InMemoryAuthSessionRepository>();
 }
 builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();
@@ -138,19 +139,12 @@ builder.Services.AddSingleton<ChallengeService>();
 builder.Services.AddSingleton(_ => new ScoringRules(builder.Configuration.GetValue("Gameplay:Scoring:OutcomeBonus", 50)));
 builder.Services.AddSingleton<GameEngine>();
 builder.Services.AddHostedService<SessionCleanupWorker>();
+builder.Services.AddHostedService<AuthSessionMaintenanceWorker>();
 builder.Services.AddHostedService<GameplayTimeoutWorker>();
 builder.Services.AddSingleton<IWordValidationService, WordValidationService>();
 builder.Services.AddSingleton<ICategoryProvider>(_ => new JsonCategoryProvider(
     Path.GetFullPath(builder.Configuration["Categories:Directory"] ?? "Data/Categories",
         builder.Environment.ContentRootPath)));
-
-if (builder.Environment.IsDevelopment())
-{
-    var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-    builder.Services.AddCors(options =>
-        options.AddDefaultPolicy(policy =>
-            policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
-}
 
 var app = builder.Build();
 
@@ -178,6 +172,12 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
     }
 }
 
+if (WebSecurity.ForwardedHeadersConfigured(app.Configuration))
+{
+    app.UseForwardedHeaders();
+}
+app.UseHttpsPublicOrigin();
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -200,6 +200,7 @@ app.MapCategoryEndpoints();
 app.MapDailyChallengeEndpoints();
 app.MapGameSynchronizationEndpoints();
 app.MapGameActionEndpoints();
+app.MapAntiforgeryEndpoint();
 app.MapGuestEndpoints();
 app.MapAccountEndpoints();
 app.MapPlayerAvatarEndpoints();
@@ -211,11 +212,9 @@ app.MapLobbyHostEndpoints();
 app.MapLobbyPlayerEndpoints();
 app.MapSpectatorEndpoints();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseCors();
-}
+app.UseConfiguredCors();
 app.UseAuthentication();
+app.UseAntiforgeryValidation();
 app.UseAuthorization();
 app.UseRateLimiter();
 

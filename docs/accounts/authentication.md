@@ -111,6 +111,18 @@ Issue a **new** session key, and delete the old one, on: guest → registered, l
 - Long-lived connections re-validate the session at least every 5 minutes and disconnect when it is no longer valid.
 - Joining a match group requires a server-side check that the player participates in that match. A match id alone is never enough.
 
+### Implementation (F070)
+
+Adapted to decisions D3, D10, D12 and the existing SSE transport ([audit.md](audit.md) §12–§13):
+
+- **One cookie for guests and accounts:** `__Host-wg.auth` (`wg.auth` in local HTTP development), HttpOnly, Secure, `SameSite=Lax`, `Path=/`, no `Domain`. It holds a Data Protection-encrypted ticket whose only trusted claim is an opaque 256-bit credential. The server stores only its SHA-256 hash in `auth_sessions` and rebuilds the principal from that row on every request. This gives the same guarantee as an `ITicketStore` (the cookie is an opaque key; revocation is server-side), so no `TicketBlob` is stored.
+- **Lifetimes:** login and registration currently issue a browser-session cookie with a 24 h absolute server lifetime. The store also supports "remember me" (7-day sliding, 30-day absolute); F071 adds the login option. Guests: 90-day sliding.
+- **Security stamp:** not used (no Identity user store). Every request validates the server-side session; password change, recovery, logout-all and deletion revoke all sessions of the player (`revoked_reason` is recorded). `AuthSessionMaintenanceWorker` revalidates cached sessions every 5 minutes and purges ended sessions (guests at expiry or revocation, accounts 30 days after, per [privacy.md](privacy.md)).
+- **Realtime (SSE, no hubs):** streams require the cookie, reject foreign `Origin` headers, check participation server-side, end when the session is revoked (in process) and within 5 minutes when it is revoked or expires elsewhere. Multi-instance plan: revalidation from the database, no Redis (D11).
+- **Policies:** `Player` (default for `RequireAuthorization()`), `Account` (account session, account exists and is not pending deletion) and `RecentAuth` (`Account` plus `auth_time` within 10 minutes; `auth_time` is the session's issue time, so a step-up issues a new session). `VerifiedEmail` is not registered because no email is collected (D10). A guest calling an `Account` endpoint gets `403`.
+- **Antiforgery:** `GET /api/v1/antiforgery` returns `{ token }` (JSON, `no-store`) and sets the HttpOnly `__Host-wg.af` cookie (`SameSite=Strict`). Every POST, PUT, PATCH and DELETE under `/api` must send `X-XSRF-TOKEN`; there are no exemptions. Failures return `400` with the title "Invalid or missing antiforgery token." before the endpoint runs. The token is bound to the signed-in player, so the client fetches a new one after sign-in, sign-out or guest reset and retries a rejected request once.
+- **Rate limits:** the [security.md](security.md) §4 policies are registered (`RateLimits:<policy>:PermitLimit|Window`). Per-player policies apply to profile writes, export, password change, logout-all and deletion. Login and registration keep the F041/F058 limits until forwarded headers are verified on the host, because IP partitions otherwise share Render's proxy address.
+
 ## 6. Authorization
 
 - Identity always comes from the authenticated principal: `User.Id` from the account cookie, or the guest player from the guest scheme. Request bodies, query strings and route values are never proof of identity.
@@ -200,4 +212,5 @@ Responses must never contain `PasswordHash`, `SecurityStamp`, tokens, guest cred
 - Route guards are for UX only. The backend enforces everything.
 - Keep the code split: API client, auth store, form validation, UI components, profile, settings and routing are separate modules. Do not build one large auth component.
 - Forms: correct `type` and `autocomplete` values (`email`, `new-password`, `current-password`, `username` for the email field on login), labels, inline errors, keyboard navigation, and visible focus.
+- Implemented skeleton (F070): `frontend/src/services/api/client.ts` (antiforgery header and single retry) and `frontend/src/services/auth/authStore.ts` (the states above, no screens yet).
 - Visual design: `design/wordgame-pixel-design/` (`SignUp`, `SignUpDesktop`, `LogIn`, `MyProfile`, `Settings`).

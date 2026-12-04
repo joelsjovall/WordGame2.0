@@ -219,3 +219,61 @@ test('invalid successful JSON is a protocol error rather than a fabricated API r
   )
   await assert.rejects(client.request('/api/v1/categories'), SyntaxError)
 })
+
+test('unsafe requests send an antiforgery token fetched once with credentials', async () => {
+  const calls: { url: string; method: string; token: string | null }[] = []
+  const client = createApiClient('', async (input, init) => {
+    const headers = new Headers(init?.headers)
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      token: headers.get('X-XSRF-TOKEN'),
+    })
+    if (String(input) === '/api/v1/antiforgery') {
+      assert.equal(init?.credentials, 'include')
+      assert.equal(init?.cache, 'no-store')
+      return Response.json({ token: 'token-1' })
+    }
+    return Response.json({ ok: true })
+  })
+  await client.request('/api/v1/categories')
+  await client.request('/api/v1/games/id/actions', { method: 'POST', body: {} })
+  await client.request('/api/v1/lobbies/id/ready', { method: 'POST', body: {} })
+  assert.deepEqual(calls, [
+    { url: '/api/v1/categories', method: 'GET', token: null },
+    { url: '/api/v1/antiforgery', method: 'GET', token: null },
+    { url: '/api/v1/games/id/actions', method: 'POST', token: 'token-1' },
+    { url: '/api/v1/lobbies/id/ready', method: 'POST', token: 'token-1' },
+  ])
+})
+
+test('identity changes refresh the token and a rejected token is retried once without loops', async () => {
+  let issued = 0
+  const sent: string[] = []
+  const client = createApiClient('', async (input, init) => {
+    if (String(input) === '/api/v1/antiforgery')
+      return Response.json({ token: `token-${++issued}` })
+    const token = new Headers(init?.headers).get('X-XSRF-TOKEN') ?? ''
+    sent.push(`${String(input)} ${token}`)
+    if (String(input) === '/api/v1/always-rejected' || token === 'token-2')
+      return Response.json(
+        { title: 'Invalid or missing antiforgery token.', status: 400 },
+        { status: 400 },
+      )
+    return Response.json({})
+  })
+  await client.request('/api/v1/guests', { method: 'POST', body: {} })
+  // The guest sign-in invalidated token-1; token-2 is rejected, token-3 succeeds on the single retry.
+  await client.request('/api/v1/lobbies', { method: 'POST', body: {} })
+  await assert.rejects(
+    client.request('/api/v1/always-rejected', { method: 'POST', body: {} }),
+    (failure) => failure instanceof ApiError && failure.status === 400,
+  )
+  assert.deepEqual(sent, [
+    '/api/v1/guests token-1',
+    '/api/v1/lobbies token-2',
+    '/api/v1/lobbies token-3',
+    '/api/v1/always-rejected token-3',
+    '/api/v1/always-rejected token-4',
+  ])
+})

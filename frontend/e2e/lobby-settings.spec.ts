@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { apiWrite } from './support/api.ts'
 import { backendUrl } from './support/environment.ts'
 
 test('host controls synchronize across players and freeze into a valid match', async ({
@@ -43,9 +44,11 @@ test('host controls synchronize across players and freeze into a valid match', a
       `${backendUrl}/api/v1/lobbies/${lobbyId}`,
     )
     const current = (await read.json()) as { version: string }
-    const denied = await guest.request.post(
+    const denied = await apiWrite(
+      guest.request,
+      'post',
       `${backendUrl}/api/v1/lobbies/${lobbyId}/start`,
-      { data: { expectedVersion: current.version } },
+      { expectedVersion: current.version },
     )
     expect(denied.status()).toBe(403)
     await page.getByRole('button', { name: 'Ready', exact: true }).click()

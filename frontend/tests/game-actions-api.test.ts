@@ -5,10 +5,14 @@ import { createLobbiesApi } from '../src/services/api/lobbies.ts'
 
 test('game commands and rematch preserve command versions and use protected cookies', async () => {
   const calls: { url: string; options: RequestInit | undefined }[] = []
-  const client = createApiClient('', async (input, options) => {
-    calls.push({ url: String(input), options })
-    return Response.json({ version: '9' })
-  })
+  const client = createApiClient(
+    '',
+    async (input, options) => {
+      calls.push({ url: String(input), options })
+      return Response.json({ version: '9' })
+    },
+    { antiforgery: false },
+  )
   const command = {
     type: 'placeBid' as const,
     actionId: 'action',

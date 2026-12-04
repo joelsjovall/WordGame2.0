@@ -55,7 +55,7 @@ public sealed class LobbySecurityTests
         var room = await Create(host);
         using var anonymous = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
         using var forged = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        forged.DefaultRequestHeaders.Add("Cookie", $"wordgame.player={room.HostPlayerId}");
+        forged.DefaultRequestHeaders.Add("Cookie", $"__Host-wg.auth={room.HostPlayerId}");
         forged.DefaultRequestHeaders.Add("X-Player-Id", room.HostPlayerId.ToString());
         using var expired = AuthenticatedPlayerClient.Create(factory, room.HostPlayerId, DateTimeOffset.UtcNow.AddMinutes(-5));
         foreach (var client in new[] { anonymous, forged, expired })

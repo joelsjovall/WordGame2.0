@@ -20,7 +20,9 @@ test('reset waits for bootstrap and later bootstraps wait for reset without send
       })
     return Promise.resolve(Response.json({ playerId: 'new' }))
   })
-  const guests = createGuestsApi(createApiClient('', fetcher))
+  const guests = createGuestsApi(
+    createApiClient('', fetcher, { antiforgery: false }),
+  )
   const initial = guests.ensure()
   expect(guests.ensure()).toBe(initial)
   const reset = guests.reset()

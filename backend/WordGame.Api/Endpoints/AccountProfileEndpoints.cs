@@ -14,13 +14,13 @@ internal static class AccountProfileEndpoints
     {
         var group = app.MapGroup("/api/v1/accounts/me").RequireAuthorization().WithTags("Accounts");
         group.MapGet("", GetAsync).WithName("GetPlayerAccount").Produces<AccountResponse>().Produces(401);
-        group.MapPatch("", UpdateAsync).AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("UpdatePlayerAccount")
+        group.MapPatch("", UpdateAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
+            .RequireRateLimiting(LobbyRateLimiting.ProfileWrite).WithName("UpdatePlayerAccount")
             .Produces<AccountResponse>().Produces(400).Produces(401).Produces(409);
-        group.MapGet("/export", ExportAsync).WithName("ExportPlayerAccount")
+        group.MapGet("/export", ExportAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).RequireRateLimiting(LobbyRateLimiting.Export).WithName("ExportPlayerAccount")
             .Produces<AccountExportResponse>().Produces(401);
-        group.MapDelete("", DeleteAsync).AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("DeletePlayerAccount")
+        group.MapDelete("", DeleteAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("DeletePlayerAccount")
             .Produces(204).Produces(400).Produces(401).Produces(409);
     }
 
@@ -85,7 +85,7 @@ internal static class AccountProfileEndpoints
             var pending = account with { DeletionPendingAt = clock.GetUtcNow(), Version = account.Version + 1 };
             if (!await accounts.TryReplaceAsync(pending, account.Version, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Account changed. Please retry deletion."); }
-            await sessions.RevokeAllAsync(account.PlayerId, cancellationToken);
+            await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.AccountDeleted, cancellationToken);
             await deletion.CompleteAsync(pending, cancellationToken);
             await AccountSecurity.SignOutAsync(context, sessions);
             return TypedResults.NoContent();

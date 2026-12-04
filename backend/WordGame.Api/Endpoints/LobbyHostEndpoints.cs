@@ -16,7 +16,7 @@ internal static class LobbyHostEndpoints
     {
         var group = app.MapGroup("/api/v1/lobbies/{lobbyId:guid}").RequireAuthorization().WithTags("Lobbies");
         group.MapGet("", StateAsync).WithName("GetLobby").Produces<LobbyResponse>().Produces(401).Produces(404);
-        group.MapGet("/events", EventsAsync).WithName("WatchLobby").Produces<LobbyResponse>(200, "text/event-stream").Produces(401).Produces(404);
+        group.MapGet("/events", EventsAsync).AddEndpointFilter<SameOriginWriteFilter>().WithName("WatchLobby").Produces<LobbyResponse>(200, "text/event-stream").Produces(401).Produces(404);
         group.MapPost("/settings", ConfigureAsync).AddEndpointFilter<SameOriginWriteFilter>().WithName("ConfigureLobby")
             .Produces<LobbyResponse>().Produces(400).Produces(401).Produces(403).Produces(404).Produces(409);
         group.MapPost("/start", StartAsync).AddEndpointFilter<SameOriginWriteFilter>().WithName("StartLobby")

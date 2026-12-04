@@ -32,7 +32,7 @@ DataProtectionKeys (operations.md)        MatchParticipants (existing, F038)
 
 ### Current schema (F067 audit)
 
-Real tables after F069 (PostgreSQL, raw Npgsql, versioned migrations in `backend/WordGame.Infrastructure/Database/Migrations`; see [audit.md](audit.md) §12–§13):
+Real tables after F070 (PostgreSQL, raw Npgsql, versioned migrations in `backend/WordGame.Infrastructure/Database/Migrations`; see [audit.md](audit.md) §12–§13):
 
 ```
 players                                   player_accounts
@@ -51,9 +51,10 @@ player_id uuid PK (deletion tombstone)    completed_at timestamptz NOT NULL
 data_protection_keys                        indexed with completed_at DESC)
 friendly_name text PK, xml, created_at    result jsonb NOT NULL (OnlineMatchHistory)
 
-guest_credentials (F069)
-id uuid PK, player_id uuid NOT NULL (FK → players.id), secret_hash bytea NOT NULL UNIQUE (SHA-256, 32 bytes),
-created_at, last_used_at, expires_at timestamptz NOT NULL, revoked_at timestamptz NULL
+auth_sessions (F069 guest_credentials, generalized in F070)
+id uuid PK, player_id uuid NOT NULL (FK → players.id), kind 'guest'|'account', persistent bool,
+secret_hash bytea NOT NULL UNIQUE (SHA-256, 32 bytes), created_at, last_seen_at, expires_at timestamptz NOT NULL,
+absolute_expires_at, revoked_at timestamptz NULL, revoked_reason text NULL, device_label text NULL (≤ 64)
 
 schema_migrations (version PK, name, applied_at)
 ```
@@ -95,11 +96,11 @@ The existing guest system (F033, #35) is reused. F069 verifies and, if needed, c
 
 ### Implementation (F069)
 
-- The browser holds one cookie, `wordgame.player` (HttpOnly, `Secure` outside Development, `SameSite=Lax`), containing a Data Protection-encrypted ticket. The only claim trusted from it is the credential: 32 bytes from `RandomNumberGenerator`, base64url. The player and session are resolved from the credential on every request (`PlayerAuthentication.OnValidatePrincipal`); any other claim in the ticket is replaced.
-- `guest_credentials` stores only the SHA-256 hash; lookup is by hash. Expiry is a 90-day sliding window, written at most once an hour; the cookie is reissued when the window moves. Expired and revoked rows are purged (at most hourly, on issue).
+- The browser holds one cookie, `__Host-wg.auth` since F070 (`wg.auth` in local HTTP development; HttpOnly, `Secure` outside Development, `SameSite=Lax`), containing a Data Protection-encrypted ticket. The only claim trusted from it is the credential: 32 bytes from `RandomNumberGenerator`, base64url. The player and session are resolved from the credential on every request (`PlayerAuthentication.OnValidatePrincipal`); any other claim in the ticket is replaced.
+- `auth_sessions` stores only the SHA-256 hash; lookup is by hash. Guest expiry is a 90-day sliding window, written at most once an hour; the cookie is reissued when the window moves. Expired and revoked guest rows are purged hourly by `AuthSessionMaintenanceWorker`.
 - `IGuestSessionStore.RevokeAllAsync(playerId)` is the `RevokeGuestCredential(playerId)` operation. Revocation also ends the player's open SSE streams.
-- Registration revokes every session of the player (including copies of the guest cookie) and issues a new account session. Account sessions remain in memory with a 1-day absolute lifetime until F070.
-- Authenticated sessions are cached in process, which assumes one instance (audit V16).
+- Registration revokes every session of the player (including copies of the guest cookie) and issues a new account session (stored in `auth_sessions` since F070, see [authentication.md](authentication.md) §5).
+- Authenticated sessions are cached in process and revalidated against the database every 5 minutes (F070).
 - Existing guests: before F069 guest sessions lived only in memory and ended at every restart, so no stored credential exists to migrate. A guest whose cookie predates the F069 deploy gets a new guest identity, as after any earlier restart; recorded match history is kept.
 
 ## 4. Guest → account linking (decision D6, D7)

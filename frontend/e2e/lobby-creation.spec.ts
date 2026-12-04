@@ -33,8 +33,6 @@ test('a browser creates a private lobby without an account and replays its reque
   expect(result.created.maximumPlayers).toBe(4)
   const cookies = await context.cookies(backendUrl)
   expect(
-    cookies.some(
-      (cookie) => cookie.name === 'wordgame.player' && cookie.httpOnly,
-    ),
+    cookies.some((cookie) => cookie.name === 'wg.auth' && cookie.httpOnly),
   ).toBe(true)
 })

@@ -20,21 +20,21 @@ internal static class AccountAuthEndpoints
             .Produces<AccountResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
         group.MapPost("/logout", LogoutAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Account).WithName("LogoutPlayerAccount").Produces(204).Produces(401);
-        group.MapPost("/logout-all", LogoutAllAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("LogoutAllPlayerAccountSessions").Produces(204).Produces(401);
+        group.MapPost("/logout-all", LogoutAllAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("LogoutAllPlayerAccountSessions").Produces(204).Produces(401);
         group.MapPost("/recover", RecoverAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("RecoverPlayerAccount").Produces(204).Produces(400).Produces(429);
         group.MapPost("/recovery/start", BeginRecoveryAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
             .AddEndpointFilter<AccountAttemptLimitFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("BeginPlayerAccountRecovery")
             .Produces<BeginRecoveryResponse>().Produces(429);
-        group.MapPost("/recovery/verify", VerifyRecoveryAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
+        group.MapPost("/recovery/verify", VerifyRecoveryAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("VerifyPlayerRecovery").Produces<AccountResponse>().Produces(400).Produces(401);
-        group.MapPost("/recovery/rotate", RotateRecoveryAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
+        group.MapPost("/recovery/rotate", RotateRecoveryAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("RotatePlayerRecoveryCodes")
             .Produces<RecoveryCodesResponse>().Produces(401);
-        group.MapPost("/password", ChangePasswordAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("ChangePlayerAccountPassword")
+        group.MapPost("/password", ChangePasswordAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("ChangePlayerAccountPassword")
             .Produces(204).Produces(400).Produces(401);
     }
 
@@ -62,8 +62,8 @@ internal static class AccountAuthEndpoints
             if (!await accounts.TryCreateAsync(account, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Unable to create account with these details."); }
             // The guest credential (and any copy of it) is revoked and the session rotates to an account session.
-            await sessions.RevokeAllAsync(account.PlayerId, CancellationToken.None);
-            await PlayerAuthentication.SignInAsync(context, sessions, account.PlayerId, PlayerSessionKind.Account);
+            await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.Rotated, CancellationToken.None);
+            await PlayerAuthentication.SignInAsync(context, sessions, account.PlayerId, PlayerSessionKind.Account, persistent: false);
             return TypedResults.Ok(new RegisteredAccountResponse(account.PlayerId, account.Username, account.CreatedAt,
                 false, codes.Plain, null));
         }
@@ -114,7 +114,7 @@ internal static class AccountAuthEndpoints
             var account = await CurrentAsync(context, accounts, cancellationToken);
             if (account is null || request.Password is null || !AccountSecurity.VerifyPassword(account, request.Password))
             { return AccountSecurity.Error(context, 401, "Authentication required."); }
-            await sessions.RevokeAllAsync(account.PlayerId, cancellationToken);
+            await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.Logout, cancellationToken);
             await AccountSecurity.SignOutAsync(context, sessions);
             return TypedResults.NoContent();
         }
@@ -169,7 +169,7 @@ internal static class AccountAuthEndpoints
                     RecoveryVerifiedAt = null,
                     Version = account.Version + 1
                 };
-                if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken)) { await sessions.RevokeAllAsync(account.PlayerId, cancellationToken); }
+                if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken)) { await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.RecoveryCompleted, cancellationToken); }
             }
             else { AccountSecurity.VerifyMissingAccountPassword(request.NewPassword); }
             context.Response.Headers.CacheControl = "no-store";
@@ -225,7 +225,7 @@ internal static class AccountAuthEndpoints
             var next = account with { PasswordHash = AccountSecurity.HashPassword(account, request.NewPassword), Version = account.Version + 1 };
             if (!await accounts.TryReplaceAsync(next, account.Version, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Account changed. Please retry."); }
-            await sessions.RevokeAllAsync(account.PlayerId, cancellationToken);
+            await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.PasswordChanged, cancellationToken);
             await AccountSecurity.SignInAsync(context, sessions, account.PlayerId);
             return TypedResults.NoContent();
         }
