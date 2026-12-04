@@ -2,8 +2,8 @@ using WordGame.Api.Errors;
 
 namespace WordGame.Api.Authentication;
 
-// JSON-only write endpoints also reject explicitly foreign browser origins.
-internal sealed class SameOriginWriteFilter(IHostEnvironment environment, IConfiguration configuration) : IEndpointFilter
+// Rejects explicitly foreign browser origins on writes and on realtime stream connects (defense in depth with antiforgery).
+internal sealed class SameOriginWriteFilter(IConfiguration configuration) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -17,8 +17,7 @@ internal sealed class SameOriginWriteFilter(IHostEnvironment environment, IConfi
         // Render terminates HTTPS before forwarding to Kestrel, so Request.Scheme is HTTP there.
         var sameOrigin = configuration["Public:Origin"] ?? configuration["RENDER_EXTERNAL_URL"]
             ?? $"{request.Scheme}://{request.Host}";
-        var allowed = environment.IsDevelopment()
-            ? configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [] : [];
+        var allowed = WebSecurity.AllowedOrigins(configuration);
         if (origins.Count != 1 || origins[0] is not { } origin ||
             (!StringComparer.OrdinalIgnoreCase.Equals(origin, sameOrigin) && !allowed.Contains(origin, StringComparer.OrdinalIgnoreCase)))
         {

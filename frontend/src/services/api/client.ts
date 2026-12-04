@@ -57,13 +57,63 @@ function readProblem(value: unknown): Partial<ProblemDetails> | undefined {
   return Object.keys(problem).length ? problem : undefined
 }
 
+export const antiforgeryFailure = 'Invalid or missing antiforgery token.'
+const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS'])
+// Signing in, out or resetting changes the identity the antiforgery token is bound to.
+const identityPath = /^\/api\/v1\/(guests|accounts)(\/|$)/
+
 export function createApiClient(
   baseUrl = apiBaseUrl,
   fetchRequest: typeof fetch = globalThis.fetch,
+  { antiforgery = true }: { antiforgery?: boolean } = {},
 ) {
   const origin = baseUrl.trim().replace(/\/+$/, '')
+  let token: Promise<string> | undefined
 
+  function antiforgeryToken(): Promise<string> {
+    token ??= send<{ token: string }>('/api/v1/antiforgery', {
+      credentials: 'include',
+      cache: 'no-store',
+    }).then(
+      (response) => response.token,
+      (failure: unknown) => {
+        token = undefined
+        throw failure
+      },
+    )
+    return token
+  }
+
+  // Unsafe requests carry X-XSRF-TOKEN. A rejected token is refreshed and the request retried once (no loops).
   async function request<T>(
+    path: string,
+    options: JsonRequestOptions = {},
+  ): Promise<T> {
+    const method = (options.method ?? 'GET').toUpperCase()
+    if (!antiforgery || safeMethods.has(method)) return send<T>(path, options)
+    for (let attempt = 0; ; attempt++) {
+      const headers = new Headers(options.headers)
+      headers.set('X-XSRF-TOKEN', await antiforgeryToken())
+      try {
+        return await send<T>(path, { ...options, headers })
+      } catch (failure) {
+        if (
+          attempt === 0 &&
+          failure instanceof ApiError &&
+          failure.status === 400 &&
+          failure.problem?.title === antiforgeryFailure
+        ) {
+          token = undefined
+          continue
+        }
+        throw failure
+      } finally {
+        if (identityPath.test(path)) token = undefined
+      }
+    }
+  }
+
+  async function send<T>(
     path: string,
     options: JsonRequestOptions = {},
   ): Promise<T> {

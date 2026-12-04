@@ -2,14 +2,23 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import type { components } from '../src/services/api/generated.ts'
 import { backendUrl, frontendUrl } from './support/environment.ts'
+import { apiWrite } from './support/api.ts'
 
 async function createRoom(request: APIRequestContext) {
   expect(
-    (await request.post(backendUrl + '/api/v1/guests', { data: {} })).status(),
+    (
+      await apiWrite(request, 'post', backendUrl + '/api/v1/guests', {})
+    ).status(),
   ).toBe(200)
-  const response = await request.post(backendUrl + '/api/v1/lobbies', {
-    data: { requestId: randomUUID(), displayName: 'Host' },
-  })
+  const response = await apiWrite(
+    request,
+    'post',
+    backendUrl + '/api/v1/lobbies',
+    {
+      requestId: randomUUID(),
+      displayName: 'Host',
+    },
+  )
   expect(response.status()).toBe(201)
   return (await response.json()) as components['schemas']['LobbyResponse']
 }

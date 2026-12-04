@@ -52,6 +52,7 @@ builder.Services.AddOpenApi("v1", options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks();
 builder.AddPlayerAuthentication();
+builder.AddWebSecurity();
 // A fixed application name keeps cookies readable across deploys; keys live in the database when one is configured.
 builder.Services.AddDataProtection().SetApplicationName(
     builder.Configuration["DataProtection:ApplicationName"] is { Length: > 0 } applicationName ? applicationName : "WordGame");
@@ -145,14 +146,6 @@ builder.Services.AddSingleton<ICategoryProvider>(_ => new JsonCategoryProvider(
     Path.GetFullPath(builder.Configuration["Categories:Directory"] ?? "Data/Categories",
         builder.Environment.ContentRootPath)));
 
-if (builder.Environment.IsDevelopment())
-{
-    var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-    builder.Services.AddCors(options =>
-        options.AddDefaultPolicy(policy =>
-            policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
-}
-
 var app = builder.Build();
 
 // Validate the complete dataset before accepting traffic; later lookups perform no file I/O.
@@ -179,6 +172,12 @@ if (app.Services.GetService<NpgsqlDataSource>() is { } database)
     }
 }
 
+if (WebSecurity.ForwardedHeadersConfigured(app.Configuration))
+{
+    app.UseForwardedHeaders();
+}
+app.UseHttpsPublicOrigin();
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -201,6 +200,7 @@ app.MapCategoryEndpoints();
 app.MapDailyChallengeEndpoints();
 app.MapGameSynchronizationEndpoints();
 app.MapGameActionEndpoints();
+app.MapAntiforgeryEndpoint();
 app.MapGuestEndpoints();
 app.MapAccountEndpoints();
 app.MapPlayerAvatarEndpoints();
@@ -212,11 +212,9 @@ app.MapLobbyHostEndpoints();
 app.MapLobbyPlayerEndpoints();
 app.MapSpectatorEndpoints();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseCors();
-}
+app.UseConfiguredCors();
 app.UseAuthentication();
+app.UseAntiforgeryValidation();
 app.UseAuthorization();
 app.UseRateLimiter();
 

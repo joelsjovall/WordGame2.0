@@ -38,9 +38,15 @@ The first migration recreates the existing tables only if they are missing, so l
 
 **Known limitation:** the free Render plan has no separate migration step, so the migration credential is present in the web service's environment. You may remove `ConnectionStrings__Migrations` after a successful deploy; a later deploy that adds migrations will not start until it is set again.
 
+## Browser security settings (F070)
+
+- `Cors__AllowedOrigins__0` and so on: leave unset for the same-origin deployment (no CORS). Never use `*`.
+- `ForwardedHeaders__KnownNetworks__0` (CIDR) or `ForwardedHeaders__KnownProxies__0` (IP): optional. Set only after confirming the address Render's proxy connects from; then `X-Forwarded-For` (last hop only) and `X-Forwarded-Proto` are trusted and IP rate limits partition per client. Unset, forwarded headers are ignored.
+- The F070 deploy changes the cookie name to `__Host-wg.auth`, so every browser starts a new guest session once.
+
 ## Updates and recovery
 
-`autoDeployTrigger: off` prevents a merged commit from interrupting an active match. Schedule a quiet window, then use Render **Manual Deploy → Deploy latest commit** after CI passes. Deploys and idle restarts drop lobbies, matchmaking, guest sessions, SSE connections, and active games; players must start new sessions or sign in again. Completed Online records and accounts remain in Neon. Render rollback restores the prior image but does not restore interrupted games; if data needs recovery, use Neon's restore tools within the free plan's available window. Before restoring a database backup, reconcile all account deletions that occurred after its snapshot so deleted data is not reintroduced. Keep a separate backup before risky database changes, and protect it as private account data.
+`autoDeployTrigger: off` prevents a merged commit from interrupting an active match. Schedule a quiet window, then use Render **Manual Deploy → Deploy latest commit** after CI passes. Deploys and idle restarts drop lobbies, matchmaking, SSE connections, and active games. Guest and account sessions are stored in the database (F069/F070) and survive; streams reconnect. Completed Online records and accounts remain in Neon. Render rollback restores the prior image but does not restore interrupted games; if data needs recovery, use Neon's restore tools within the free plan's available window. Before restoring a database backup, reconcile all account deletions that occurred after its snapshot so deleted data is not reintroduced. Keep a separate backup before risky database changes, and protect it as private account data.
 
 The architecture does not support multiple backend instances. Before increasing traffic, measure concurrent games, SSE connections, memory, and free-tier usage. Move active state and event distribution to shared infrastructure only when measured demand requires it. Guest identity persistence and a live end-to-end deployment check remain required before F053 can satisfy every acceptance criterion; optional accounts do not make unlinked guests recoverable.
 

@@ -21,6 +21,8 @@ These requirements apply to every ticket. Each ticket implements and tests the p
 - Otherwise, allow only the explicitly configured origins (`Cors__AllowedOrigins`), with credentials only for those origins. **Never use a wildcard together with credentials.**
 - Keep separate development and production configuration. CORS is not authentication, authorization or CSRF protection.
 
+> **Implementation (F070):** antiforgery, CORS, forwarded headers, security headers and rate-limit policies are described in [authentication.md](authentication.md) §5 "Implementation (F070)". The enforced CSP is `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` (no third-party fonts or scripts). HSTS is `max-age=15552000`. HTTPS redirection is done by Render's edge, not by the app: without trusted forwarded headers an app-level redirect would loop. In Production the app treats requests as HTTPS when the public origin is HTTPS, because Render only serves it over TLS.
+
 ## 4. Rate limiting
 Use ASP.NET Core's rate limiter (or the existing F041 mechanism; reuse it and don't duplicate). Partition by the trusted client IP **and** by account or normalized email where relevant. IP limits are never the only control.
 

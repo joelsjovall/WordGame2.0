@@ -21,7 +21,7 @@ internal static class AccountAuthEndpoints
         group.MapPost("/logout", LogoutAsync).RequireAuthorization().AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Account).WithName("LogoutPlayerAccount").Produces(204).Produces(401);
         group.MapPost("/logout-all", LogoutAllAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("LogoutAllPlayerAccountSessions").Produces(204).Produces(401);
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("LogoutAllPlayerAccountSessions").Produces(204).Produces(401);
         group.MapPost("/recover", RecoverAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("RecoverPlayerAccount").Produces(204).Produces(400).Produces(429);
         group.MapPost("/recovery/start", BeginRecoveryAsync).AllowAnonymous().AddEndpointFilter<SameOriginWriteFilter>()
@@ -34,7 +34,7 @@ internal static class AccountAuthEndpoints
             .RequireRateLimiting(LobbyRateLimiting.Recovery).WithName("RotatePlayerRecoveryCodes")
             .Produces<RecoveryCodesResponse>().Produces(401);
         group.MapPost("/password", ChangePasswordAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("ChangePlayerAccountPassword")
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("ChangePlayerAccountPassword")
             .Produces(204).Produces(400).Produces(401);
     }
 

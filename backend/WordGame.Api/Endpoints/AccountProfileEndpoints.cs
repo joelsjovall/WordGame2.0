@@ -15,12 +15,12 @@ internal static class AccountProfileEndpoints
         var group = app.MapGroup("/api/v1/accounts/me").RequireAuthorization().WithTags("Accounts");
         group.MapGet("", GetAsync).WithName("GetPlayerAccount").Produces<AccountResponse>().Produces(401);
         group.MapPatch("", UpdateAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("UpdatePlayerAccount")
+            .RequireRateLimiting(LobbyRateLimiting.ProfileWrite).WithName("UpdatePlayerAccount")
             .Produces<AccountResponse>().Produces(400).Produces(401).Produces(409);
-        group.MapGet("/export", ExportAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).WithName("ExportPlayerAccount")
+        group.MapGet("/export", ExportAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).RequireRateLimiting(LobbyRateLimiting.Export).WithName("ExportPlayerAccount")
             .Produces<AccountExportResponse>().Produces(401);
         group.MapDelete("", DeleteAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
-            .RequireRateLimiting(LobbyRateLimiting.Account).WithName("DeletePlayerAccount")
+            .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("DeletePlayerAccount")
             .Produces(204).Produces(400).Produces(401).Produces(409);
     }
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type BrowserContext } from '@playwright/test'
+import { apiWrite } from './support/api.ts'
 import { backendUrl, frontendUrl } from './support/environment.ts'
 import { checkAccessibility } from './support/accessibility.ts'
 
@@ -44,9 +45,10 @@ async function clearPendingSearch(context: BrowserContext) {
       searchId: string | null
     }
     const path = `${backendUrl}/api/v1/matchmaking/searches/${state.searchId}`
-    if (state.status === 'searching') await context.request.delete(path)
+    if (state.status === 'searching')
+      await apiWrite(context.request, 'delete', path)
     if (state.status === 'matched')
-      await context.request.post(`${path}/decline`, { data: {} })
+      await apiWrite(context.request, 'post', `${path}/decline`, {})
   } catch {
     /* Do not mask an original browser assertion failure during cleanup. */
   }

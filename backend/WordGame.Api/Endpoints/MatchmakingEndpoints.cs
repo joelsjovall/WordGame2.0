@@ -17,7 +17,7 @@ internal static class MatchmakingEndpoints
             .RequireRateLimiting(LobbyRateLimiting.Matchmaking).WithName("JoinMatchmaking")
             .Produces<MatchmakingResponse>().Produces(400).Produces(401).Produces(403).Produces(409).Produces(429);
         group.MapGet("/status", StatusAsync).WithName("GetMatchmakingStatus").Produces<MatchmakingResponse>().Produces(401).Produces(429);
-        group.MapGet("/events", EventsAsync).WithName("WatchMatchmaking")
+        group.MapGet("/events", EventsAsync).AddEndpointFilter<SameOriginWriteFilter>().WithName("WatchMatchmaking")
             .Produces<MatchmakingResponse>(200, "text/event-stream").Produces(401).Produces(429);
         group.MapGet("/searches/{searchId:guid}", SearchAsync).WithName("GetMatchmakingSearch")
             .Produces<MatchmakingResponse>().Produces(401).Produces(404).Produces(429);

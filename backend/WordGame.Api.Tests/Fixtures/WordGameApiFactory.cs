@@ -7,9 +7,17 @@ using Microsoft.Extensions.DependencyInjection;
 namespace WordGame.Api.Tests.Fixtures;
 
 // Each factory owns a fresh host and its in-memory sessions; no shared production services.
-public sealed class WordGameApiFactory(string environment = "Production") : WebApplicationFactory<Program>
+public sealed class WordGameApiFactory : WebApplicationFactory<Program>
 {
     private readonly string statisticsDirectory = Path.Combine(Path.GetTempPath(), "wordgame-tests", Guid.NewGuid().ToString("N"));
+    private readonly string environment;
+
+    public WordGameApiFactory(string environment = "Production")
+    {
+        this.environment = environment;
+        // Production cookies are Secure; clients default to HTTPS like the real deployment.
+        ClientOptions.BaseAddress = new Uri("https://localhost");
+    }
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
@@ -18,8 +26,15 @@ public sealed class WordGameApiFactory(string environment = "Production") : WebA
             ["Statistics:Directory"] = statisticsDirectory,
             ["Accounts:File"] = Path.Combine(statisticsDirectory, "Accounts", "accounts.json"),
             ["LobbyRateLimits:AccountPermitsPerMinute"] = "1000",
-            ["LobbyRateLimits:RecoveryPermitsPerMinute"] = "1000"
+            ["LobbyRateLimits:RecoveryPermitsPerMinute"] = "1000",
+            ["RateLimits:auth-login-account:PermitLimit"] = "1000",
+            ["RateLimits:profile-write:PermitLimit"] = "1000",
+            ["RateLimits:export:PermitLimit"] = "1000"
         }));
-        builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
+        builder.ConfigureServices(services =>
+        {
+            services.AddDataProtection().UseEphemeralDataProtectionProvider();
+            services.AddTransient<IStartupFilter, TestAntiforgeryStartupFilter>();
+        });
     }
 }

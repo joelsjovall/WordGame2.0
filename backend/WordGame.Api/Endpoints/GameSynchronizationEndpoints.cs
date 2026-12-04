@@ -17,7 +17,7 @@ internal static class GameSynchronizationEndpoints
         var group = app.MapGroup("/api/v1/games/{gameId:guid}").RequireAuthorization().WithTags("Games");
         group.MapGet("/state", StateAsync).WithName("GetGameState")
             .Produces<GameStateResponse>().Produces(401).Produces(404);
-        group.MapGet("/events", EventsAsync).WithName("WatchGameEvents")
+        group.MapGet("/events", EventsAsync).AddEndpointFilter<SameOriginWriteFilter>().WithName("WatchGameEvents")
             .Produces<GameEventResponse>(200, "text/event-stream").Produces(401).Produces(404);
     }
 
