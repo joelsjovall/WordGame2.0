@@ -948,6 +948,8 @@ export interface components {
       id: string
       displayName: null | string
       avatar: components['schemas']['PlayerAvatar']
+      /** Format: int32 */
+      level: number
     }
     AuthStateResponse: {
       state: string
@@ -1444,6 +1446,17 @@ export interface components {
       /** Format: date-time */
       memberSince: null | string
       rank: components['schemas']['PlayerRankResponse']
+      progression: components['schemas']['PlayerProgressionResponse']
+    }
+    PlayerProgressionResponse: {
+      /** Format: int32 */
+      level: number
+      /** Format: int32 */
+      xp: number
+      /** Format: int32 */
+      levelXp: number
+      /** Format: int32 */
+      nextLevelXp: null | number
     }
     PlayerRankResponse: {
       status: string

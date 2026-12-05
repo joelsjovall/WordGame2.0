@@ -60,6 +60,8 @@ Completed Online matches are persisted through `IOnlineStatisticsStore`; statist
 
 Storage implementations must remain separate from gameplay rules.
 
+Player XP and levels (F065) are also derived on read from the recorded Online matches (`PlayerProgression` holds the award rules, anti-farming limits and level thresholds). Nothing extra is stored, so a match can never award XP twice, no migration or backfill is needed, and linking keeps XP with the PlayerId. Party matches award no XP. Levels are progression only and never feed ranking (F040).
+
 ## Optional player accounts (F058)
 
 An account is a recoverable identity layered on the existing guest session system. Registration requires a verified guest cookie and stores a separate server-generated account ID linked to that guest's `PlayerId`. Completed Online matches already refer to the player ID, so linking does not copy, recalculate, or duplicate history. Signing in on another device issues a new one-day session for the same player ID; sessions remain in memory and require login again after a backend restart. Party and casual Online play remain available without an account. There is no Party history store or ranking calculation; the profile displays **Unranked**.

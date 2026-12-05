@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { LevelProgress } from '../features/account/LevelProgress.tsx'
 import { ProfileHistory } from '../features/account/ProfileHistory.tsx'
 import { PixelAvatar } from '../features/avatar/PixelAvatar.tsx'
 import { accountsApi, type OnlineStatistics } from '../services/api/accounts.ts'
@@ -195,6 +196,7 @@ export function ProfilePage() {
                   </span>
                 )}
               </div>
+              <LevelProgress progression={profile.progression} />
             </div>
             {!guest && (
               <Link

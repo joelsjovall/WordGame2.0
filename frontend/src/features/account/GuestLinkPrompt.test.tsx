@@ -19,6 +19,7 @@ const linked = {
       hairStyle: 'short',
       hat: 'none',
     },
+    level: 1,
   },
 }
 

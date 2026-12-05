@@ -33,6 +33,9 @@ test('a guest can keep a profile across devices, recover access, and delete it',
   await page.getByRole('link', { name: 'Open your profile' }).click()
   await expect(page.getByRole('heading', { name: displayName })).toBeVisible()
   await expect(page.getByText('Unranked').first()).toBeVisible()
+  // F065: a new player starts at level 1 with no XP; the level is separate from rank.
+  await expect(page.getByText('Level 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('0 XP · 100 XP to level 2')).toBeVisible()
   await expect(
     page.getByText('Matches played').locator('..').getByText('0'),
   ).toBeVisible()

@@ -172,7 +172,7 @@ The schema has no `Players.UserId`: an account points at its player (`player_acc
 
 - `GET /api/players/me` returns the **private** view (owner only). Public profiles do not exist in v1. If they are introduced, their fields must be defined explicitly and must never include the email address.
 - States to handle: loading, empty (no matches), error, very long names, guests (with the "create an account" prompt), unverified accounts, and deleted opponents (shown as "Deleted player" – [privacy.md](privacy.md)).
-- Visual reference: `design/wordgame-pixel-design/reference/MyProfile.dc.html`. Show Unranked instead of a level until F065 and F040 exist, and hide the Friends tab until F066 exists.
+- Visual reference: `design/wordgame-pixel-design/reference/MyProfile.dc.html`. Show Unranked until F040 exists; the level and XP bar come from F065 and are not a rank, and hide the Friends tab until F066 exists.
 
 ### Implementation (F075)
 

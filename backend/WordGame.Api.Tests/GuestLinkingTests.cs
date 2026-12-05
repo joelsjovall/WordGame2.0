@@ -43,6 +43,7 @@ public sealed class GuestLinkingTests
         await Statistics(factory).RecordAsync(Match(guestPlayer));
         var historyBefore = await History(guest);
         var statisticsBefore = await guest.GetStringAsync("/api/v1/players/me/statistics");
+        var progressionBefore = (await guest.GetFromJsonAsync<PlayerProfileResponse>("/api/v1/players/me"))!.Progression;
         using var guestCopy = Copy(factory, guestCookie);
         var accountAvatar = new PlayerAvatar("#C68642", "#3EE6C1", "#FFD23F", "long", "cap");
         (await otherDevice.PutAsJsonAsync("/api/v1/players/me/avatar", accountAvatar)).EnsureSuccessStatusCode();
@@ -60,6 +61,9 @@ public sealed class GuestLinkingTests
         Assert.Equal(accountAvatar, state.Player.Avatar);
         Assert.Equal(historyBefore, await History(guest));
         Assert.Equal(statisticsBefore, await guest.GetStringAsync("/api/v1/players/me/statistics"));
+        // F065: XP belongs to the kept PlayerId, so linking neither loses nor recounts it.
+        Assert.Equal(progressionBefore, (await guest.GetFromJsonAsync<PlayerProfileResponse>("/api/v1/players/me"))!.Progression);
+        Assert.Equal(progressionBefore.Level, state.Player.Level);
         Assert.Single(await Statistics(factory).GetHistoryAsync(guestPlayer));
         var accounts = factory.Services.GetRequiredService<IPlayerAccountStore>();
         Assert.Equal(guestPlayer, (await accounts.GetByUsernameAsync("LINKLOGIN"))!.PlayerId);

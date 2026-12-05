@@ -27,7 +27,7 @@ public sealed record AuthStateResponse(string State, AuthPlayerResponse? Player,
 // "kept-separate" (Case D, the guest history stays with the guest identity). Case B returns no Link.
 public sealed record GuestLinkResponse(string Outcome, string? IntentId);
 public sealed record LinkGuestRequest(string IntentId, bool Confirm);
-public sealed record AuthPlayerResponse(Guid Id, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar);
+public sealed record AuthPlayerResponse(Guid Id, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar, int Level);
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt);
 // privacy.md §5: the caller's own data only. Opponents appear by display name; no hashes, credentials or other ids.
 public sealed record ExportAccountRequest(string? Password = null);

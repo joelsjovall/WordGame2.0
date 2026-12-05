@@ -30,6 +30,7 @@ const signedIn = {
       hairStyle: 'short',
       hat: 'none',
     },
+    level: 1,
   },
 }
 

@@ -10,6 +10,7 @@ export type PlayerProfile = {
   avatar: components['schemas']['PlayerAvatar']
   memberSince: string | null
   rank: { status: 'unranked' }
+  progression: components['schemas']['PlayerProgressionResponse']
 }
 
 export type MatchMode = 'online' | 'party'
