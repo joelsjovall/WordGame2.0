@@ -115,7 +115,7 @@ internal static class PlayerProfileEndpoints
             last is null ? null : Encode(new OnlineHistoryCursor(last.CompletedAt, last.MatchId))));
     }
 
-    private static PlayerMatchResponse? Item(OnlineMatchHistory match, Guid playerId, string mode)
+    internal static PlayerMatchResponse? Item(OnlineMatchHistory match, Guid playerId, string mode)
     {
         var self = match.Players.FirstOrDefault(player => player.PlayerId == playerId);
         if (self is null) { return null; }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WordGame.Api.Authentication;
 using WordGame.Api.Contracts.V1;
@@ -17,8 +18,10 @@ internal static class AccountProfileEndpoints
         group.MapPatch("", UpdateAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.ProfileWrite).WithName("UpdatePlayerAccount")
             .Produces<AccountResponse>().Produces(400).Produces(401).Produces(409);
-        group.MapGet("/export", ExportAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).RequireRateLimiting(LobbyRateLimiting.Export).WithName("ExportPlayerAccount")
-            .Produces<AccountExportResponse>().Produces(401);
+        // POST: RecentAuth or the current password (privacy.md §5); never cached.
+        group.MapPost("/export", ExportAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
+            .RequireRateLimiting(LobbyRateLimiting.Export).WithName("ExportPlayerAccount")
+            .Produces<AccountExportResponse>().Produces(401).Produces(429);
         group.MapDelete("", DeleteAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("DeletePlayerAccount")
             .Produces(204).Produces(400).Produces(401).Produces(409);
@@ -54,21 +57,38 @@ internal static class AccountProfileEndpoints
         return TypedResults.Ok(AccountSecurity.Response(next));
     }
 
-    private static async Task<IResult> ExportAsync(HttpContext context, IPlayerAccountStore accounts,
-        IOnlineStatisticsStore statistics, IPartyHistoryStore party, CancellationToken cancellationToken)
+    private static async Task<IResult> ExportAsync(ExportAccountRequest request, HttpContext context, IPlayerAccountStore accounts,
+        IOnlineStatisticsStore statistics, IPartyHistoryStore party, IGuestSessionStore sessions, GuestAvatarStore guests,
+        IAuthorizationService authorization, TimeProvider clock, CancellationToken cancellationToken)
     {
         var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
-        if (account is null) { return TypedResults.Unauthorized(); }
-        var history = await statistics.GetHistoryAsync(account.PlayerId, cancellationToken);
+        var recent = (await authorization.AuthorizeAsync(context.User, PlayerAuthentication.RecentAuthPolicy)).Succeeded;
+        if (account is null || (!recent && (request.Password is null || !AccountSecurity.VerifyPassword(account, request.Password))))
+        { return AccountSecurity.Error(context, 401, "Authentication required."); }
+        var current = PlayerAuthentication.Session(context);
+        var online = await statistics.GetHistoryAsync(account.PlayerId, cancellationToken);
         var partyHistory = await party.GetHistoryAsync(account.PlayerId, cancellationToken);
-        var calculated = OnlinePlayerStatistics.Calculate(account.PlayerId, history);
+        var activeSessions = (await sessions.ListAsync(account.PlayerId, cancellationToken))
+            .Where(session => session.Kind == PlayerSessionKind.Account)
+            .Select(session => new AccountSessionResponse(session.Id, session.DeviceLabel, session.CreatedAt, session.LastSeenAt,
+                session.Id == current?.Id)).ToArray();
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new AccountExportResponse(AccountSecurity.Response(account),
-            new OnlineStatisticsResponse(calculated.MatchesPlayed, calculated.Wins, calculated.Losses,
-                calculated.Draws, calculated.WinPercentage, calculated.SuccessfulBluffChallenges,
-                calculated.FailedBluffChallenges), OnlineStatisticsEndpoints.ToResponse(history, 0, history.Count),
-                OnlineStatisticsEndpoints.ToResponse(partyHistory, 0, partyHistory.Count)));
+        SecurityEvents.DataExported(SecurityEvents.Log(context), account.PlayerId);
+        return TypedResults.Ok(new AccountExportResponse(1, clock.GetUtcNow(), AccountSecurity.Response(account),
+            account.Avatar ?? guests.Get(account.PlayerId) ?? PlayerAvatarEndpoints.Default, account.DisplayNameChangedAt,
+            activeSessions, Statistics(account.PlayerId, online), Statistics(account.PlayerId, partyHistory),
+            Matches(online, account.PlayerId, "online"), Matches(partyHistory, account.PlayerId, "party")));
     }
+
+    private static OnlineStatisticsResponse Statistics(Guid playerId, IReadOnlyList<OnlineMatchHistory> history)
+    {
+        var calculated = OnlinePlayerStatistics.Calculate(playerId, history);
+        return new OnlineStatisticsResponse(calculated.MatchesPlayed, calculated.Wins, calculated.Losses, calculated.Draws,
+            calculated.WinPercentage, calculated.SuccessfulBluffChallenges, calculated.FailedBluffChallenges);
+    }
+
+    private static PlayerMatchResponse[] Matches(IReadOnlyList<OnlineMatchHistory> history, Guid playerId, string mode) =>
+        history.Select(match => PlayerProfileEndpoints.Item(match, playerId, mode)).OfType<PlayerMatchResponse>().ToArray();
 
     private static async Task<IResult> DeleteAsync([FromBody] DeleteAccountRequest request, HttpContext context,
         IPlayerAccountStore accounts, AccountDeletionService deletion, IGuestSessionStore sessions, TimeProvider clock,
@@ -90,6 +110,7 @@ internal static class AccountProfileEndpoints
             await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.AccountDeleted, cancellationToken);
             await deletion.CompleteAsync(pending, cancellationToken);
             await AccountSecurity.SignOutAsync(context, sessions);
+            SecurityEvents.AccountDeleted(SecurityEvents.Log(context), account.PlayerId);
             return TypedResults.NoContent();
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }

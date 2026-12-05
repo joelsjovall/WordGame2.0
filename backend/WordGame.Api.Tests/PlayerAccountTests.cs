@@ -256,7 +256,7 @@ public sealed class PlayerAccountTests
         await factory.Services.GetRequiredService<IOnlineStatisticsStore>().RecordAsync(
             Match(aliceId, bobId, "Alice"));
         await factory.Services.GetRequiredService<IPartyHistoryStore>().RecordAsync(Match(aliceId, bobId, "Alice"));
-        Assert.Single((await alice.GetFromJsonAsync<AccountExportResponse>("/api/v1/accounts/me/export", Json))!.PartyHistory.Items);
+        Assert.Single((await Export(alice)).PartyMatches);
 
         using var deleted = await alice.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/v1/accounts/me")
         { Content = JsonContent.Create(new DeleteAccountRequest(Password, "DELETE")) });
@@ -291,9 +291,16 @@ public sealed class PlayerAccountTests
         var last = await client.GetFromJsonAsync<OnlineHistoryResponse>("/api/v1/players/me/history?offset=20&limit=20", Json);
         Assert.Single(last!.Items);
         Assert.Null(last.NextOffset);
-        var export = await client.GetFromJsonAsync<AccountExportResponse>("/api/v1/accounts/me/export", Json);
-        Assert.Equal(21, export!.History.Items.Count);
-        Assert.Equal(21, export.Statistics.MatchesPlayed);
+        var export = await Export(client);
+        Assert.Equal(21, export.OnlineMatches.Count);
+        Assert.Equal(21, export.OnlineStatistics.MatchesPlayed);
+        // PRV-05: own data only. Opponents appear by display name, never by id, and no secrets are included.
+        Assert.All(export.OnlineMatches, match => Assert.Equal("Opponent", Assert.Single(match.Opponents).DisplayName));
+        Assert.Equal(1, export.SchemaVersion);
+        Assert.Single(export.Sessions, session => session.Current);
+        var raw = await (await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest())).Content.ReadAsStringAsync();
+        foreach (var secret in new[] { "PasswordHash", "passwordHash", "RecoveryCodes\"", "recoveryCodes\"", "secretHash", "credential", Password })
+        { Assert.DoesNotContain(secret, raw, StringComparison.Ordinal); }
     }
 
     [Fact]
@@ -310,10 +317,11 @@ public sealed class PlayerAccountTests
         await Register(bob, "BobPrivate");
 
         Assert.Equal(HttpStatusCode.NotFound, (await bob.GetAsync($"/api/v1/accounts/{aliceId}")).StatusCode);
-        var bobExport = await bob.GetFromJsonAsync<AccountExportResponse>("/api/v1/accounts/me/export", Json);
-        Assert.Equal(bobId, bobExport!.Account.PlayerId);
-        Assert.Empty(bobExport.History.Items);
-        Assert.Equal(0, bobExport.Statistics.MatchesPlayed);
+        var bobExport = await Export(bob);
+        Assert.Equal(bobId, bobExport.Account.PlayerId);
+        Assert.Empty(bobExport.OnlineMatches);
+        Assert.Equal(0, bobExport.OnlineStatistics.MatchesPlayed);
+        Assert.DoesNotContain(aliceId.ToString(), JsonSerializer.Serialize(bobExport), StringComparison.OrdinalIgnoreCase);
 
         using var rename = await bob.SendAsync(new HttpRequestMessage(HttpMethod.Patch, "/api/v1/accounts/me")
         { Content = JsonContent.Create(new { username = "BobUpdated", currentPassword = Password, playerId = aliceId }) });
@@ -324,6 +332,44 @@ public sealed class PlayerAccountTests
         Assert.Equal("BobUpdated", (await bob.GetFromJsonAsync<AccountResponse>("/api/v1/accounts/me"))!.Username);
         Assert.Equal("AlicePrivate", (await alice.GetFromJsonAsync<AccountResponse>("/api/v1/accounts/me"))!.Username);
         Assert.Single((await alice.GetFromJsonAsync<OnlineHistoryResponse>("/api/v1/players/me/history", Json))!.Items);
+    }
+
+    [Fact]
+    public async Task ConcurrentAndRepeatedDeletionReachOneConsistentState()
+    {
+        // PRV-01/02/04
+        using var factory = new WordGameApiFactory();
+        using var alice = Client(factory);
+        using var bob = Client(factory);
+        var aliceId = await Guest(alice);
+        await Guest(bob);
+        await Register(alice, "TwiceDeleted");
+        await Register(bob, "Bystander");
+        // The route has no account id: another player's delete only ever removes their own account.
+        using var bystander = await bob.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/v1/accounts/me")
+        { Content = JsonContent.Create(new DeleteAccountRequest(Password, "DELETE")) });
+        Assert.Equal(HttpStatusCode.NoContent, bystander.StatusCode);
+        Assert.NotNull(await factory.Services.GetRequiredService<IPlayerAccountStore>().GetByPlayerIdAsync(aliceId));
+
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => alice.SendAsync(
+            new HttpRequestMessage(HttpMethod.Delete, "/api/v1/accounts/me")
+            { Content = JsonContent.Create(new DeleteAccountRequest(Password, "DELETE")) })));
+        Assert.Single(attempts, response => response.StatusCode == HttpStatusCode.NoContent);
+        Assert.All(attempts.Where(response => response.StatusCode != HttpStatusCode.NoContent),
+            response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+        foreach (var response in attempts) { response.Dispose(); }
+        Assert.Null(await factory.Services.GetRequiredService<IPlayerAccountStore>().GetByPlayerIdAsync(aliceId));
+        using var login = Client(factory);
+        await Guest(login);
+        using var denied = await login.PostAsJsonAsync("/api/v1/accounts/login", new LoginAccountRequest("TwiceDeleted", Password, false));
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+    }
+
+    private static async Task<AccountExportResponse> Export(HttpClient client)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest());
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AccountExportResponse>(Json))!;
     }
 
     private static HttpClient Client(WebApplicationFactory<Program> factory) =>

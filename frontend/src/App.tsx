@@ -6,6 +6,9 @@ import { AudioSettings } from './components/AudioSettings.tsx'
 import { LoadingStatus } from './components/ui.tsx'
 import { authStore } from './services/auth/auth.ts'
 
+const PrivacyPage = lazy(async () => ({
+  default: (await import('./pages/PrivacyPage.tsx')).PrivacyPage,
+}))
 const JoinLobbyPage = lazy(async () => ({
   default: (await import('./pages/JoinLobbyPage.tsx')).JoinLobbyPage,
 }))
@@ -85,6 +88,7 @@ export default function App() {
             />
             <Route path="/account/recover" element={<RecoverAccountPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/account/settings" element={<AccountSettingsPage />} />
             <Route path="/online/games/:gameId" element={<OnlineGamePage />} />
             <Route path="/join" element={<JoinLobbyPage />} />

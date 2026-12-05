@@ -16,3 +16,5 @@ services:
         sync: false
       - key: ConnectionStrings__Migrations
         sync: false
+      - key: VITE_PRIVACY_CONTACT
+        sync: false

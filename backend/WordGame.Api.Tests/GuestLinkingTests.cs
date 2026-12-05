@@ -169,10 +169,13 @@ public sealed class GuestLinkingTests
         var cookie = Cookie(login);
 
         // LNK-06: parallel duplicates from the same session link exactly once. Duplicates still in flight receive the
-        // committed result; ones that arrive after the session rotated are unauthenticated. None fails or links twice.
+        // committed result; ones that arrive after the session rotated are unauthenticated (401), and one that arrives
+        // between the account move and the revocation of the previous player's sessions is forbidden (403), because
+        // that session no longer owns an account. None links twice.
         var copies = Enumerable.Range(0, 4).Select(_ => Copy(factory, cookie)).ToArray();
         var responses = await Task.WhenAll(copies.Select(copy => Link(copy, offer)));
-        Assert.All(responses, response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Unauthorized }));
+        Assert.All(responses, response => Assert.Contains(response.StatusCode,
+            new[] { HttpStatusCode.OK, HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden }));
         Assert.Contains(responses, response => response.StatusCode == HttpStatusCode.OK);
         foreach (var response in responses.Where(response => response.StatusCode == HttpStatusCode.OK))
         { Assert.Equal(guestPlayer, (await response.Content.ReadFromJsonAsync<AuthStateResponse>())!.Player!.Id); }

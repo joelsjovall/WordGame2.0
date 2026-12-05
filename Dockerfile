@@ -4,6 +4,8 @@ COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
 ARG VITE_API_BASE_URL=
+# Public privacy contact shown on /privacy (privacy.md §9). Set in Render; Render passes env vars as Docker build args.
+ARG VITE_PRIVACY_CONTACT=
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS backend-build

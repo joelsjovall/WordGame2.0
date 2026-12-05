@@ -29,5 +29,10 @@ public sealed record GuestLinkResponse(string Outcome, string? IntentId);
 public sealed record LinkGuestRequest(string IntentId, bool Confirm);
 public sealed record AuthPlayerResponse(Guid Id, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar);
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt);
-public sealed record AccountExportResponse(AccountResponse Account, OnlineStatisticsResponse Statistics,
-    OnlineHistoryResponse History, OnlineHistoryResponse PartyHistory);
+// privacy.md §5: the caller's own data only. Opponents appear by display name; no hashes, credentials or other ids.
+public sealed record ExportAccountRequest(string? Password = null);
+public sealed record AccountExportResponse(int SchemaVersion, DateTimeOffset ExportedAt, AccountResponse Account,
+    WordGame.Application.Accounts.PlayerAvatar Avatar, DateTimeOffset? DisplayNameChangedAt,
+    IReadOnlyList<AccountSessionResponse> Sessions, OnlineStatisticsResponse OnlineStatistics,
+    OnlineStatisticsResponse PartyStatistics, IReadOnlyList<PlayerMatchResponse> OnlineMatches,
+    IReadOnlyList<PlayerMatchResponse> PartyMatches);
