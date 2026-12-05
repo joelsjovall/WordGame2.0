@@ -213,6 +213,20 @@ Responses must never contain `PasswordHash`, `SecurityStamp`, tokens, guest cred
 | Sessions list | `GET /api/account/sessions` (device label, created, last seen, current flag). |
 | Data access and deletion | [privacy.md](privacy.md) |
 
+### Implementation (F077, settings part)
+
+- **Display name:** `PATCH /api/v1/players/me { displayName }` (Account policy, antiforgery, `profile-write` limit). The body is an allow-list of one field; strict JSON rejects any other member.
+  - It enforces the naming policy, and conflicts return 409.
+  - Changes within 24 h of registration are free; after that, one change starts a 30-day cooldown (`PlayerAccount.DisplayNameChangedAt`), and an early change returns 409 with the next allowed date.
+  - `TryReplaceAsync` updates `players.display_name` in the same transaction, so the unique index stays the final guard.
+  - It writes the `DisplayNameChanged` security event (7108).
+- **Avatar:** unchanged at `PUT /api/v1/players/me/avatar` (F062 allow-list).
+- **Password change:** `POST /api/v1/accounts/password` (F071). The new password must be 15 characters or more. It revokes every session and issues a new one for the current device.
+- **Sessions:**
+  - `GET /api/v1/accounts/me/sessions` returns `[{ id, deviceLabel, createdAt, lastSeenAt, current }]` for the caller's account sessions only.
+  - `DELETE /api/v1/accounts/me/sessions/{id}` revokes another device immediately (`SessionRevoked`, scope `one`). An id from another player returns 404, and the current session returns 400 (use Log out instead).
+- **Email rows:** email change and verification are not implemented, because the game has no email (decision D10).
+
 ## 11. Frontend authentication state
 
 - On app load, call `GET /api/auth/me` once and keep the result in one auth store. Possible states: `loading` · `guest` · `authenticated` · `authenticatedUnverified` · `expired` (a 401 arrived after having been authenticated).

@@ -37,4 +37,8 @@ internal static partial class SecurityEvents
     [LoggerMessage(EventId = 7107, EventName = "GuestLinkRejected", Level = LogLevel.Warning,
         Message = "GuestLinkRejected for account {AccountId} ({Reason})")]
     internal static partial void GuestLinkRejected(ILogger logger, Guid accountId, string reason);
+
+    [LoggerMessage(EventId = 7108, EventName = "DisplayNameChanged", Level = LogLevel.Information,
+        Message = "DisplayNameChanged for player {PlayerId}")]
+    internal static partial void DisplayNameChanged(ILogger logger, Guid playerId);
 }

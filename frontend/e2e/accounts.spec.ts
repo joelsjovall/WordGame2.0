@@ -55,6 +55,12 @@ test('a guest can keep a profile across devices, recover access, and delete it',
       secondPage.getByRole('heading', { name: displayName }),
     ).toBeVisible()
 
+    await page.reload()
+    await expect(page.getByText('This device', { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Sign out this device' }),
+    ).toHaveCount(1)
+
     await page.goto('/account/recover')
     await page.getByLabel('Username').fill(username)
     await page.getByLabel('Recovery code').fill(codes[1]!)

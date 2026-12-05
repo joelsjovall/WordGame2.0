@@ -211,6 +211,7 @@ app.MapAccountEndpoints();
 app.MapPlayerAvatarEndpoints();
 app.MapOnlineStatisticsEndpoints();
 app.MapPlayerProfileEndpoints();
+app.MapAccountSessionEndpoints();
 app.MapOnlineRematchEndpoints();
 app.MapMatchmakingEndpoints();
 app.MapLobbyEndpoints();

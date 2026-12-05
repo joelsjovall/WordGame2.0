@@ -94,17 +94,39 @@ public sealed class PostgresPlayerAccountStore(NpgsqlDataSource dataSource) : IP
     public async Task<bool> TryReplaceAsync(PlayerAccount account, long expectedVersion, CancellationToken cancellationToken = default)
     {
         if (account.Version != expectedVersion + 1) { return false; }
-        await using var command = dataSource.CreateCommand("""
-            UPDATE player_accounts SET username_normalized = $1, version = $2, data = $3
-            WHERE id = $4 AND version = $5 AND data->>'DeletionPendingAt' IS NULL
-            """);
-        command.Parameters.AddWithValue(account.NormalizedUsername);
-        command.Parameters.AddWithValue(account.Version);
-        command.Parameters.AddWithValue(NpgsqlDbType.Jsonb, JsonSerializer.Serialize(account));
-        command.Parameters.AddWithValue(account.Id);
-        command.Parameters.AddWithValue(expectedVersion);
-        try { return await command.ExecuteNonQueryAsync(cancellationToken) == 1; }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation) { return false; }
+        // The account and its public display name change together; players.normalized_display_name stays the final guard.
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var replaced = await ExecuteAsync(connection, transaction, cancellationToken, """
+                UPDATE player_accounts SET username_normalized = $1, version = $2, data = $3
+                WHERE id = $4 AND version = $5 AND data->>'DeletionPendingAt' IS NULL
+                """, account.NormalizedUsername, account.Version,
+                new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = JsonSerializer.Serialize(account) },
+                account.Id, expectedVersion);
+            if (replaced != 1)
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                return false;
+            }
+            if (account.DisplayName is not null)
+            {
+                await ExecuteAsync(connection, transaction, cancellationToken, """
+                    UPDATE players SET display_name = $2, normalized_display_name = $3,
+                        display_name_changed_at = COALESCE($4, display_name_changed_at), version = version + 1
+                    WHERE id = $1 AND display_name IS DISTINCT FROM $2
+                    """, account.PlayerId, account.DisplayName, DisplayNames.Normalize(account.DisplayName),
+                    new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = (object?)account.DisplayNameChangedAt ?? DBNull.Value });
+            }
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            return false;
+        }
     }
 
     public async Task<bool> TryMovePlayerAsync(PlayerAccount account, Guid previousPlayerId, long expectedVersion,

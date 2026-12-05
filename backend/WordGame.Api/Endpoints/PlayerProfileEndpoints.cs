@@ -15,12 +15,18 @@ internal static class PlayerProfileEndpoints
 {
     internal const int DefaultPageSize = 20;
     internal const int MaximumPageSize = 50;
+    // player-identity.md §2: one change per 30 days; changes within 24 h of registration are free.
+    internal static readonly TimeSpan DisplayNameCooldown = TimeSpan.FromDays(30);
+    internal static readonly TimeSpan DisplayNameGrace = TimeSpan.FromHours(24);
 
     internal static void MapPlayerProfileEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/v1/players/me").WithTags("Players").RequireAuthorization()
             .RequireRateLimiting(LobbyRateLimiting.General);
         group.MapGet("", ProfileAsync).WithName("GetMyPlayerProfile").Produces<PlayerProfileResponse>().Produces(401).Produces(429);
+        group.MapPatch("", UpdateAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy)
+            .AddEndpointFilter<SameOriginWriteFilter>().RequireRateLimiting(LobbyRateLimiting.ProfileWrite)
+            .WithName("UpdateMyPlayerProfile").Produces<PlayerProfileResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
         group.MapGet("/matches", MatchesAsync).WithName("GetMyPlayerMatches")
             .Produces<PlayerMatchesResponse>().Produces(400).Produces(401).Produces(429);
     }
@@ -37,6 +43,50 @@ internal static class PlayerProfileEndpoints
         var avatar = account?.Avatar ?? guests.Get(session.PlayerId) ?? PlayerAvatarEndpoints.Default;
         return TypedResults.Ok(new PlayerProfileResponse(session.PlayerId, account is null ? "guest" : "account",
             account?.DisplayName, avatar, account?.CreatedAt, new PlayerRankResponse("unranked")));
+    }
+
+    private static async Task<IResult> UpdateAsync(UpdatePlayerProfileRequest request, HttpContext context,
+        IPlayerAccountStore accounts, GuestAvatarStore guests, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (!DisplayNames.IsValid(request.DisplayName))
+        { return AccountSecurity.Error(context, 400, "Use a display name of 3–20 letters, numbers, spaces, '_', '-' or '.'. Some names are reserved."); }
+        var displayName = DisplayNames.Clean(request.DisplayName);
+        await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
+            if (account is null) { return TypedResults.Unauthorized(); }
+            var now = clock.GetUtcNow();
+            if (account.DisplayName != displayName)
+            {
+                var free = now < account.CreatedAt + DisplayNameGrace;
+                if (!free && account.DisplayNameChangedAt is { } changed && now < changed + DisplayNameCooldown)
+                {
+                    return AccountSecurity.Error(context, 409,
+                        $"You can change your display name again after {(changed + DisplayNameCooldown):yyyy-MM-dd}.");
+                }
+                var normalized = DisplayNames.Normalize(displayName);
+                // A case-only change keeps the caller's own name, which is not a conflict.
+                if (normalized != (account.DisplayName is null ? null : DisplayNames.Normalize(account.DisplayName)) &&
+                    await accounts.DisplayNameTakenAsync(normalized, cancellationToken))
+                { return AccountSecurity.Error(context, 409, "That display name is taken. Choose another one."); }
+                var next = account with
+                {
+                    DisplayName = displayName,
+                    DisplayNameChangedAt = free ? account.DisplayNameChangedAt : now,
+                    Version = account.Version + 1
+                };
+                if (!await accounts.TryReplaceAsync(next, account.Version, cancellationToken))
+                { return AccountSecurity.Error(context, 409, "That display name is taken. Choose another one."); }
+                SecurityEvents.DisplayNameChanged(SecurityEvents.Log(context), account.PlayerId);
+                account = next;
+            }
+            context.Response.Headers.CacheControl = "no-store";
+            return TypedResults.Ok(new PlayerProfileResponse(account.PlayerId, "account", account.DisplayName,
+                account.Avatar ?? guests.Get(account.PlayerId) ?? PlayerAvatarEndpoints.Default, account.CreatedAt,
+                new PlayerRankResponse("unranked")));
+        }
+        finally { AccountSecurity.AuthMutationGate.Release(); }
     }
 
     // mode=online (default) or mode=party; Party matches are read only through the caller's participant rows.
