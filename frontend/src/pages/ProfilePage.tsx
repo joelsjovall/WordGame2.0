@@ -6,6 +6,7 @@ import { accountsApi, type OnlineStatistics } from '../services/api/accounts.ts'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
 import {
   playersApi,
+  type MatchMode,
   type PlayerMatch,
   type PlayerProfile,
 } from '../services/api/players.ts'
@@ -13,6 +14,7 @@ import { authStore } from '../services/auth/auth.ts'
 import '../features/account/account.css'
 
 const promptKey = 'wordgame-profile-account-prompt-dismissed'
+const modeLabels = { online: 'Online', party: 'Party' } as const
 
 function promptDismissed() {
   try {
@@ -35,6 +37,9 @@ export function ProfilePage() {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [showPrompt, setShowPrompt] = useState(() => !promptDismissed())
+  // Online and Party records are separate (player-identity.md §7); each tab reads its own mode.
+  const [mode, setMode] = useState<MatchMode>('online')
+  const [switching, setSwitching] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -44,14 +49,15 @@ export function ProfilePage() {
       try {
         const me = await playersApi.me(controller.signal)
         const [stats, page, account] = await Promise.all([
-          playersApi.statistics(controller.signal),
-          playersApi.matches(null, controller.signal),
+          playersApi.statistics(controller.signal, 'online'),
+          playersApi.matches(null, controller.signal, 'online'),
           me.kind === 'account'
             ? accountsApi.current(controller.signal)
             : Promise.resolve(null),
         ])
         if (controller.signal.aborted) return
         setProfile(me)
+        setMode('online')
         setStatistics(stats)
         setMatches(page.items)
         setNextCursor(page.nextCursor)
@@ -77,13 +83,33 @@ export function ProfilePage() {
     setLoadingMore(true)
     setError('')
     try {
-      const page = await playersApi.matches(nextCursor)
+      const page = await playersApi.matches(nextCursor, undefined, mode)
       setMatches((previous) => [...previous, ...page.items])
       setNextCursor(page.nextCursor)
     } catch (failure) {
       setError(apiErrorMessage(failure, 'Unable to load more matches.'))
     } finally {
       setLoadingMore(false)
+    }
+  }
+
+  async function selectMode(next: MatchMode) {
+    if (next === mode || switching) return
+    setSwitching(true)
+    setError('')
+    try {
+      const [stats, page] = await Promise.all([
+        playersApi.statistics(undefined, next),
+        playersApi.matches(null, undefined, next),
+      ])
+      setMode(next)
+      setStatistics(stats)
+      setMatches(page.items)
+      setNextCursor(page.nextCursor)
+    } catch (failure) {
+      setError(apiErrorMessage(failure, 'Unable to load these matches.'))
+    } finally {
+      setSwitching(false)
     }
   }
 
@@ -209,8 +235,21 @@ export function ProfilePage() {
               {error}
             </p>
           )}
-          <section aria-labelledby="profile-stats-title">
-            <h2 id="profile-stats-title">Online statistics</h2>
+          <div className="account-actions" role="group" aria-label="Match type">
+            {(['online', 'party'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                disabled={switching}
+                onClick={() => void selectMode(value)}
+              >
+                {modeLabels[value]}
+              </button>
+            ))}
+          </div>
+          <section aria-labelledby="profile-stats-title" aria-busy={switching}>
+            <h2 id="profile-stats-title">{modeLabels[mode]} statistics</h2>
             <dl className="account-stat-grid">
               <div>
                 <dt>Matches played</dt>
@@ -247,21 +286,18 @@ export function ProfilePage() {
             </dl>
           </section>
           <ProfileHistory
+            mode={mode}
             matches={matches}
             hasMore={nextCursor !== null}
             loadingMore={loadingMore}
             loadMore={() => void loadMore()}
           />
-          <section
-            className="wg-card account-card"
-            aria-labelledby="profile-party-title"
-          >
-            <h2 id="profile-party-title">Party history</h2>
-            <p>
-              Party history isn&apos;t saved yet. Only completed Online matches
-              appear in your record.
+          {mode === 'party' && (
+            <p className="account-note">
+              Party matches are visible only to the players who took part and
+              never affect Online statistics or rank.
             </p>
-          </section>
+          )}
         </>
       ) : null}
     </main>

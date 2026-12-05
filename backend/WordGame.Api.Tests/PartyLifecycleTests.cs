@@ -10,6 +10,7 @@ using WordGame.Api.Contracts.V1;
 using WordGame.Api.Tests.Fixtures;
 using WordGame.Application.Lobbies;
 using WordGame.Application.Sessions;
+using WordGame.Application.Statistics;
 
 namespace WordGame.Api.Tests;
 
@@ -258,6 +259,7 @@ public sealed class PartyLifecycleTests
             Assert.Equal(4, completed.LastResult!.CompletedRoundCount);
             Assert.Equal(4, completed.LastResult.Standings.Count);
             Assert.All(completed.LastResult.Standings, standing => Assert.True(standing.Score > 0));
+            await AssertPartyHistory(factory, clients, gameId, room.LobbyCode);
             using var forbidden = await dan.PostAsJsonAsync($"/api/v1/lobbies/{room.Id}/rematch", new StartLobbyRequest(completed.Version));
             Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
             using var rematch = await host.PostAsJsonAsync($"/api/v1/lobbies/{room.Id}/rematch", new StartLobbyRequest(completed.Version));
@@ -275,6 +277,29 @@ public sealed class PartyLifecycleTests
                 stream.Dispose();
             }
         }
+    }
+
+    // F076 (PRF-04, GAM-03, AUZ-02): the engine records the finished match once, every participant sees it under
+    // mode=party only, and Party results never appear in Online history or Online statistics.
+    private static async Task AssertPartyHistory(WebApplicationFactory<Program> factory, HttpClient[] clients, Guid gameId, string lobbyCode)
+    {
+        foreach (var client in clients)
+        {
+            var party = (await client.GetFromJsonAsync<PlayerMatchesResponse>("/api/v1/players/me/matches?mode=party", Json))!;
+            var match = Assert.Single(party.Items);
+            Assert.Equal(gameId, match.MatchId);
+            Assert.Equal("party", match.Mode);
+            Assert.Equal(3, match.Opponents.Count);
+            Assert.Empty((await client.GetFromJsonAsync<PlayerMatchesResponse>("/api/v1/players/me/matches", Json))!.Items);
+            Assert.Equal(1, (await client.GetFromJsonAsync<OnlineStatisticsResponse>("/api/v1/players/me/statistics?mode=party", Json))!.MatchesPlayed);
+            Assert.Equal(0, (await client.GetFromJsonAsync<OnlineStatisticsResponse>("/api/v1/players/me/statistics", Json))!.MatchesPlayed);
+        }
+        var stored = Assert.Single(await factory.Services.GetRequiredService<IPartyHistoryStore>().GetHistoryAsync(
+            (await clients[0].GetFromJsonAsync<PlayerProfileResponse>("/api/v1/players/me", Json))!.Id));
+        Assert.DoesNotContain(lobbyCode, JsonSerializer.Serialize(stored), StringComparison.OrdinalIgnoreCase);
+        // A guest who never joined sees nothing.
+        using var outsider = await Guest(factory);
+        Assert.Empty((await outsider.GetFromJsonAsync<PlayerMatchesResponse>("/api/v1/players/me/matches?mode=party", Json))!.Items);
     }
 
     private static async Task<LobbyResponse> EventState(HttpResponseMessage response, ApiLobbyStatus status, CancellationToken cancellationToken)

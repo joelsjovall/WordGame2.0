@@ -98,6 +98,7 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
     builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(services => new ConfigureOptions<KeyManagementOptions>(
         options => options.XmlRepository = new PostgresXmlRepository(services.GetRequiredService<NpgsqlDataSource>())));
     builder.Services.AddSingleton<IOnlineStatisticsStore, PostgresOnlineStatisticsStore>();
+    builder.Services.AddSingleton<IPartyHistoryStore, PostgresPartyHistoryStore>();
     builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
     builder.Services.AddSingleton<IAuthSessionRepository, PostgresAuthSessionRepository>();
 }
@@ -105,6 +106,8 @@ else
 {
     builder.Services.AddSingleton<IOnlineStatisticsStore>(_ => new JsonOnlineStatisticsStore(
         Path.GetFullPath(builder.Configuration["Statistics:Directory"] ?? "Data/OnlineHistory", builder.Environment.ContentRootPath)));
+    builder.Services.AddSingleton<IPartyHistoryStore>(_ => new JsonOnlineStatisticsStore(
+        Path.GetFullPath(builder.Configuration["Statistics:PartyDirectory"] ?? "Data/PartyHistory", builder.Environment.ContentRootPath)));
     builder.Services.AddSingleton<IPlayerAccountStore>(_ => new JsonPlayerAccountStore(
         Path.GetFullPath(builder.Configuration["Accounts:File"] ?? "Data/Accounts/accounts.json", builder.Environment.ContentRootPath)));
     builder.Services.AddSingleton<IAuthSessionRepository, InMemoryAuthSessionRepository>();

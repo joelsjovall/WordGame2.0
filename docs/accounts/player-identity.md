@@ -173,12 +173,27 @@ The schema has no `Players.UserId`: an account points at its player (`player_acc
 
 - `GET /api/v1/players/me` returns `{ id, kind: guest | account, displayName, avatar, memberSince, rank: { status: "unranked" } }`. `GET /api/v1/players/me/statistics` is the F038 calculation, unchanged. `GET /api/v1/players/me/matches?cursor=&limit=` returns `{ items: [{ matchId, mode, finishedAt, result, score, reason, opponents: [{ displayName, score }] }], nextCursor }`. The page size is 20 by default and at most 50. The opaque cursor encodes `(FinishedAt, MatchId)`, and `IOnlineStatisticsStore.GetHistoryPageAsync` reads one keyset page per request.
 - All three use the `Player` policy and the `general` rate limit. They are `no-store` and resolve the player from the session only; there are no player id parameters. Opponents appear only by display name ("Deleted player" after deletion), never by PlayerId. There is no write route, so clients cannot submit statistics, results or rank.
-- The profile page works for guests and accounts. It shows the display name (never the private username), Unranked, the statistics, incremental history and a "Party history isn't saved yet" section (until F076). Guests get a dismissible account prompt; without a session, the page invites the player to play or sign in. There is no unverified-email banner (D10).
+- The profile page works for guests and accounts. It shows the display name (never the private username), Unranked, the statistics and incremental history; Party history was added in F076 (§7). Guests get a dismissible account prompt; without a session, the page invites the player to play or sign in. There is no unverified-email banner (D10).
 - The older offset-based `/players/me/history` stays for the data export and compatibility.
 
 ## 7. Party history (Phase 10, F076)
 
-Party history is shown **only** if Party matches are actually stored on the backend. F067 records whether they are. If they are not, F076 decides (participants, permissions, privacy, retention) and implements persistence. Until then the profile shows "Party history isn't saved yet." Never infer or fabricate Party matches.
+Party history is shown **only** if Party matches are actually stored on the backend. Never infer or fabricate Party matches.
+
+**Decision (F076, approved by the owner 2026-12-05): store finished Party matches, minimally.**
+
+- **Stored:** match id, finish time, end reason, and for each participant the PlayerId, display name at play time, score, result and bluff-call counts. Lobby codes, invite links, settings, chat and other free text are never stored.
+- **Visibility:** only the players who took part. Every read resolves the player from the session and goes through that player's participant row. There is no public or shared Party history.
+- **Retention:** the same as Online history. Records are kept until the player deletes their account.
+- **Deleted accounts:** the player's participant row is removed and their entry in other players' matches becomes "Deleted player". Other players' results are unchanged. A tombstone covers matches recorded later.
+- **Statistics:** Party results are calculated and shown separately from Online (`mode=party`). They never change Online statistics, rating or rank.
+
+### Implementation (F076)
+
+- Party matches are recorded by `InMemoryGameSessionStore` on the same authoritative completion path as Online, before completion is published, and idempotently by match id. `OnlineMatchHistory.From(session, MatchFormat.Party)` builds the record.
+- Storage uses `IPartyHistoryStore`. Postgres (`0006_party_match_history.sql`, additive) has `party_match_history` with one JSON result per match, plus `party_match_participants (match_id, player_id, completed_at)` for participant-only keyset reads. `online_match_history` keeps its fixed two-player columns, so Party gets its own tables. In development, the JSON store uses a separate directory (`Statistics:PartyDirectory`).
+- `GET /players/me/matches?mode=online|party` and `GET /players/me/statistics?mode=online|party` default to `online`; any other value returns 400. The account export includes `partyHistory`, and account deletion anonymizes both histories.
+- The profile has Online and Party tabs, each with its own statistics and incremental history.
 
 ## 8. Ranking
 
