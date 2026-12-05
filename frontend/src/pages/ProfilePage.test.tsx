@@ -15,6 +15,7 @@ const avatar = {
   hairStyle: 'short',
   hat: 'none',
 }
+const progression = { level: 3, xp: 260, levelXp: 225, nextLevelXp: 375 }
 const statistics = {
   matchesPlayed: 2,
   wins: 1,
@@ -54,6 +55,7 @@ test('an account sees its display name, Unranked, real statistics and paged hist
     avatar,
     memberSince: '2026-11-30T10:00:00Z',
     rank: { status: 'unranked' },
+    progression,
   })
   vi.spyOn(accountsApi, 'current').mockResolvedValue({
     playerId: 'player-1',
@@ -78,6 +80,12 @@ test('an account sees its display name, Unranked, real statistics and paged hist
   expect(screen.queryByText('private_login')).toBeNull()
   expect(screen.getByText(/Member since/)).toBeVisible()
   expect(screen.getAllByText('Unranked').length).toBeGreaterThan(0)
+  // F065: the level and XP come from the server response.
+  expect(screen.getByText('Level 3')).toBeVisible()
+  expect(screen.getByText('260 XP · 115 XP to level 4')).toBeVisible()
+  expect(
+    screen.getByRole('progressbar', { name: 'Progress to level 4' }),
+  ).toHaveAttribute('aria-valuetext', '35 of 150 XP')
   expect(screen.getByText('Recovery verified')).toBeVisible()
   expect(screen.getByText('Against Player Two')).toBeVisible()
   expect(screen.queryByRole('heading', { name: 'Keep this record' })).toBeNull()
@@ -98,6 +106,7 @@ test('the Party tab shows separate Party statistics and history', async () => {
     avatar,
     memberSince: null,
     rank: { status: 'unranked' },
+    progression,
   })
   const stats = vi
     .spyOn(playersApi, 'statistics')
@@ -157,6 +166,7 @@ test('a guest sees its own record, an empty history and a dismissible account pr
     avatar,
     memberSince: null,
     rank: { status: 'unranked' },
+    progression,
   })
   const current = vi.spyOn(accountsApi, 'current')
   vi.spyOn(playersApi, 'statistics').mockResolvedValue({
@@ -205,6 +215,7 @@ test('a failed load can be retried', async () => {
       avatar,
       memberSince: null,
       rank: { status: 'unranked' },
+      progression,
     })
   vi.spyOn(playersApi, 'statistics').mockResolvedValue(statistics)
   vi.spyOn(playersApi, 'matches').mockResolvedValue({

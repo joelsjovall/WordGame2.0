@@ -5,6 +5,7 @@ using WordGame.Api.Authentication;
 using WordGame.Api.Contracts.V1;
 using WordGame.Application.Accounts;
 using WordGame.Application.Sessions;
+using WordGame.Application.Statistics;
 
 namespace WordGame.Api.Endpoints;
 
@@ -227,7 +228,9 @@ internal static class AccountAuthEndpoints
         if (session?.Kind == PlayerSessionKind.Guest)
         {
             return TypedResults.Ok(new AuthStateResponse("guest",
-                new AuthPlayerResponse(session.PlayerId, null, await avatars.GetAsync(session.PlayerId, cancellationToken))));
+                new AuthPlayerResponse(session.PlayerId, null, await avatars.GetAsync(session.PlayerId, cancellationToken),
+                    (await PlayerProfileEndpoints.ProgressionAsync(
+                        context.RequestServices.GetRequiredService<IOnlineStatisticsStore>(), session.PlayerId, cancellationToken)).Level)));
         }
         var account = session is null ? null : await CurrentAsync(context, accounts, cancellationToken);
         return TypedResults.Ok(account is null ? new AuthStateResponse("anonymous", null) : await AuthenticatedStateAsync(context, account));
@@ -235,7 +238,9 @@ internal static class AccountAuthEndpoints
 
     private static async Task<AuthStateResponse> AuthenticatedStateAsync(HttpContext context, PlayerAccount account) =>
         new("authenticated", new AuthPlayerResponse(account.PlayerId, account.DisplayName,
-            await context.RequestServices.GetRequiredService<PlayerAvatarService>().GetAsync(account.PlayerId, context.RequestAborted)));
+            await context.RequestServices.GetRequiredService<PlayerAvatarService>().GetAsync(account.PlayerId, context.RequestAborted),
+            (await PlayerProfileEndpoints.ProgressionAsync(context.RequestServices.GetRequiredService<IOnlineStatisticsStore>(),
+                account.PlayerId, context.RequestAborted)).Level));
 
     private static async Task<IResult> LogoutAsync(HttpContext context, IPlayerAccountStore accounts,
         IGuestSessionStore sessions, CancellationToken cancellationToken)

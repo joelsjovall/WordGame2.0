@@ -58,6 +58,7 @@ export function HomePage() {
               {signedIn ? (player.displayName ?? 'Player') : 'Guest'}
             </span>
             <span className="home-player-detail">
+              {player ? `Level ${player.level} · ` : ''}
               {signedIn ? 'Your profile' : 'Playing as a guest'}
             </span>
           </span>

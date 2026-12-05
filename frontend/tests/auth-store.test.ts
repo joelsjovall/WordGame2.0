@@ -10,7 +10,7 @@ const avatar = {
   hairStyle: 'short',
   hat: 'none',
 }
-const player = { id: 'player-1', displayName: 'Player One', avatar }
+const player = { id: 'player-1', displayName: 'Player One', avatar, level: 1 }
 
 test('the auth store starts loading and mirrors the server state', async () => {
   const anonymous = createAuthStore(async () => ({
