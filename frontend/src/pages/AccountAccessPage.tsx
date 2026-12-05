@@ -142,7 +142,7 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
               <section aria-labelledby="pick-look-title">
                 <h2 id="pick-look-title">Pick your look</h2>
                 <p>You can change everything later in your profile.</p>
-                <AvatarEditor playerId={created.playerId} compact />
+                <AvatarEditor playerId={created.playerId} compact presets />
               </section>
               <Link className="wg-button" data-variant="primary" to={returnUrl}>
                 {returnUrl === '/profile' ? 'Open your profile' : "Let's play"}

@@ -14,6 +14,41 @@ export const defaultAvatar: Avatar = {
   hat: 'none',
 }
 
+// Quick picks for the account creation flow; every value is in the shared allow-list.
+export const avatarPresets: { label: string; avatar: Avatar }[] = [
+  { label: 'Classic', avatar: defaultAvatar },
+  {
+    label: 'Royal',
+    avatar: {
+      skin: '#8D5524',
+      hair: '#1A1A1A',
+      shirt: '#8E7CFF',
+      hairStyle: 'long',
+      hat: 'crown',
+    },
+  },
+  {
+    label: 'Sporty',
+    avatar: {
+      skin: '#FFDBB5',
+      hair: '#E8B53A',
+      shirt: '#4D9DFF',
+      hairStyle: 'short',
+      hat: 'cap',
+    },
+  },
+  {
+    label: 'Punk',
+    avatar: {
+      skin: '#7BD389',
+      hair: '#FF5D8F',
+      shirt: '#2B2B2B',
+      hairStyle: 'mohawk',
+      hat: 'none',
+    },
+  },
+]
+
 function pick(values: readonly string[], random: () => number): string {
   return values[Math.floor(random() * values.length)] ?? values[0] ?? ''
 }

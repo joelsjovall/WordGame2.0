@@ -1,4 +1,5 @@
 import type { Lobby } from '../../services/api/lobbies.ts'
+import { PixelAvatar } from '../avatar/PixelAvatar.tsx'
 import { PlayerAvatar } from '../avatar/PlayerAvatar.tsx'
 import { Button } from '../../components/ui.tsx'
 
@@ -45,7 +46,12 @@ export function LobbyMembers({
                 className="party-player-frame"
                 data-frame={frameColors[seat % frameColors.length]}
               >
-                <PlayerAvatar playerId={player.id} />
+                {/* Your own avatar updates as soon as you save it; others arrive with the next lobby update. */}
+                {player.id === playerId ? (
+                  <PlayerAvatar playerId={player.id} initial={player.avatar} />
+                ) : (
+                  <PixelAvatar avatar={player.avatar} />
+                )}
               </span>
               <div className="party-player-info">
                 <span className="party-player-name">

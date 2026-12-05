@@ -103,6 +103,7 @@ test('a late status read cannot replace a newer match-found event', async () => 
   view.source.send(found)
   finish(searching)
   await vi.waitFor(() => expect(view.snapshot().opponent).toBe('Bob'))
+  expect(view.snapshot().opponentAvatar).toEqual(gameFixture.players[1]!.avatar)
   expect(view.snapshot().state).toEqual(found)
 })
 

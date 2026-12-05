@@ -76,7 +76,7 @@ export function AccountSettingsPage() {
             className="wg-card account-card"
             aria-labelledby="account-avatar-title"
           >
-            <h2 id="account-avatar-title">Your character</h2>
+            <h2 id="account-avatar-title">Your avatar</h2>
             <p>Make a look that follows your account into future lobbies.</p>
             <AvatarEditor playerId={account.playerId} />
           </section>
