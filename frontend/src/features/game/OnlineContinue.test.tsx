@@ -77,7 +77,7 @@ test('opponent can accept or decline and expired requests show clear feedback', 
     await screen.findByText('The rematch request expired.'),
   ).toBeInTheDocument()
 })
-test('Find New Opponent declines negotiation before joining the queue', async () => {
+test('Back to queue declines negotiation before joining the queue', async () => {
   vi.spyOn(rematchesApi, 'get').mockResolvedValue(idle)
   const respond = vi
     .spyOn(rematchesApi, 'respond')
@@ -94,7 +94,7 @@ test('Find New Opponent declines negotiation before joining the queue', async ()
   show()
   await userEvent
     .setup()
-    .click(screen.getByRole('button', { name: 'Find New Opponent' }))
+    .click(screen.getByRole('button', { name: 'Back to queue' }))
   await waitFor(() => expect(join).toHaveBeenCalled())
   expect(respond).toHaveBeenCalledWith(state.id, 'decline')
   expect(await screen.findByText('Queue page')).toBeInTheDocument()
@@ -108,9 +108,7 @@ test('errors retain a retry path without claiming success', async () => {
     'Unable to load rematch options',
   )
   expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
-  expect(
-    screen.getByRole('button', { name: 'Find New Opponent' }),
-  ).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Back to queue' })).toBeEnabled()
   await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
   expect(
     await screen.findByRole('button', { name: 'Request Rematch' }),
@@ -129,7 +127,26 @@ test('a ready rematch wins a race with finding a new opponent', async () => {
   await screen.findByRole('button', { name: 'Request Rematch' })
   await userEvent
     .setup()
-    .click(screen.getByRole('button', { name: 'Find New Opponent' }))
+    .click(screen.getByRole('button', { name: 'Back to queue' }))
   expect(await screen.findByText('Fresh match')).toBeInTheDocument()
   expect(join).not.toHaveBeenCalled()
+})
+
+test('a pending rematch shows each player’s agreement and keeps queue and home exits', async () => {
+  vi.spyOn(rematchesApi, 'get').mockResolvedValue({
+    ...idle,
+    status: 'pending',
+    acceptedPlayerIds: ['host'],
+  })
+  show()
+  const agreement = await screen.findByRole('list', {
+    name: 'Rematch agreement',
+  })
+  expect(agreement).toHaveTextContent('Host: Agreed')
+  expect(agreement).toHaveTextContent('You: Waiting…')
+  expect(screen.getByRole('button', { name: 'Back to queue' })).toBeEnabled()
+  expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+    'href',
+    '/',
+  )
 })

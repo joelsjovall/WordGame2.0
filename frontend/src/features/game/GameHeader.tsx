@@ -1,4 +1,5 @@
 import { Badge } from '../../components/ui.tsx'
+import type { ReactNode } from 'react'
 import type { GameState } from '../../services/api/games.ts'
 
 const phases = {
@@ -8,7 +9,15 @@ const phases = {
   completed: 'Round complete',
   cancelled: 'Round cancelled',
 }
-export function GameHeader({ state }: { state: GameState }) {
+export function GameHeader({
+  state,
+  lobbyCode,
+  actions,
+}: {
+  state: GameState
+  lobbyCode?: string | undefined
+  actions?: ReactNode
+}) {
   const steps = [
     { status: 'categorySelection', label: 'Choose category' },
     { status: 'bidding', label: 'Bid or call' },
@@ -28,6 +37,14 @@ export function GameHeader({ state }: { state: GameState }) {
           : 'Preparing match'
   return (
     <header className="game-header">
+      <div className="game-topbar">
+        {lobbyCode && (
+          <p className="game-code">
+            Lobby <strong>{lobbyCode}</strong>
+          </p>
+        )}
+        {actions}
+      </div>
       <div>
         <p className="eyebrow">
           {state.match.format === 'online'
