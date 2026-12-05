@@ -257,7 +257,8 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
                     your game history – no email address. Save the recovery
                     codes shown next; they are the only way back in if you
                     forget your password. You can export or delete your data in
-                    account settings.
+                    account settings. Read the{' '}
+                    <Link to="/privacy">privacy policy</Link>.
                   </p>
                 </>
               ) : (

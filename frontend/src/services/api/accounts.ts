@@ -157,8 +157,13 @@ export const accountsApi = {
       { ...options, method: 'DELETE' },
     )
   },
-  exportData(): Promise<unknown> {
-    return apiClient.request('/api/v1/accounts/me/export', options)
+  // POST: the server requires a recent sign-in or the current password (privacy.md §5).
+  exportData(password: string): Promise<unknown> {
+    return apiClient.request('/api/v1/accounts/me/export', {
+      ...options,
+      method: 'POST',
+      body: { password },
+    })
   },
   delete(password: string): Promise<void> {
     return apiClient.request('/api/v1/accounts/me', {

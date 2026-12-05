@@ -41,4 +41,12 @@ internal static partial class SecurityEvents
     [LoggerMessage(EventId = 7108, EventName = "DisplayNameChanged", Level = LogLevel.Information,
         Message = "DisplayNameChanged for player {PlayerId}")]
     internal static partial void DisplayNameChanged(ILogger logger, Guid playerId);
+
+    [LoggerMessage(EventId = 7109, EventName = "AccountDeleted", Level = LogLevel.Information,
+        Message = "AccountDeleted for player {PlayerId}")]
+    internal static partial void AccountDeleted(ILogger logger, Guid playerId);
+
+    [LoggerMessage(EventId = 7110, EventName = "DataExported", Level = LogLevel.Information,
+        Message = "DataExported for player {PlayerId}")]
+    internal static partial void DataExported(ILogger logger, Guid playerId);
 }

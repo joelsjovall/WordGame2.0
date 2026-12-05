@@ -186,7 +186,8 @@ export function HomePage() {
         </section>
       )}
       <footer className="home-footer">
-        No downloads. No registration. Just one more round.
+        No downloads. No registration. Just one more round.{' '}
+        <Link to="/privacy">Privacy</Link>
       </footer>
     </main>
   )

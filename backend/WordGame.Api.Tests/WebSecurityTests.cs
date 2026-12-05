@@ -133,12 +133,20 @@ public sealed class WebSecurityTests
         using var client = factory.CreateClient();
         var playerId = (await (await client.PostAsJsonAsync("/api/v1/guests", new CreateGuestRequest()))
             .Content.ReadFromJsonAsync<GuestIdentityResponse>())!.PlayerId;
-        using var guestExport = await client.GetAsync("/api/v1/accounts/me/export");
+        using var guestExport = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest());
         Assert.Equal(HttpStatusCode.Forbidden, guestExport.StatusCode);
         using var register = await client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("PolicyPlayer", "Policy Player", Password, true));
         register.EnsureSuccessStatusCode();
-        using var accountExport = await client.GetAsync("/api/v1/accounts/me/export");
+        using var accountExport = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest());
         Assert.Equal(HttpStatusCode.OK, accountExport.StatusCode);
+        // AUZ-05: after RecentAuth lapses the export needs the current password.
+        clock.Advance(TimeSpan.FromMinutes(11));
+        using var stale = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest());
+        Assert.Equal(HttpStatusCode.Unauthorized, stale.StatusCode);
+        using var wrong = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest("not the password at all"));
+        Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+        using var withPassword = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest(Password));
+        Assert.Equal(HttpStatusCode.OK, withPassword.StatusCode);
 
         var authorization = factory.Services.GetRequiredService<IAuthorizationService>();
         Assert.True((await authorization.AuthorizeAsync(Account(playerId, clock.GetUtcNow()), "RecentAuth")).Succeeded);
@@ -157,9 +165,9 @@ public sealed class WebSecurityTests
         using var bootstrap = await client.PostAsJsonAsync("/api/v1/guests", new CreateGuestRequest());
         using var register = await client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LimitedPlayer", "Limited Player", Password, true));
         register.EnsureSuccessStatusCode();
-        using var first = await client.GetAsync("/api/v1/accounts/me/export");
+        using var first = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest());
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        using var limited = await client.GetAsync("/api/v1/accounts/me/export");
+        using var limited = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest());
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         Assert.True(int.Parse(limited.Headers.GetValues("Retry-After").Single(), CultureInfo.InvariantCulture) > 0);
     }

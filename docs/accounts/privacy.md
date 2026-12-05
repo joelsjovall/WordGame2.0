@@ -4,6 +4,8 @@ WordGame is developed and launched from Sweden, so the GDPR applies and the supe
 
 ## 1. Data inventory
 
+> **Implementation (F077, decision D10/D12):** there is no email. Ignore the email, verification and outbox rows below. The private username, public display name, recovery-code hashes and avatar are stored instead. The live policy at `/privacy` (`frontend/src/pages/PrivacyPage.tsx`) is the player-facing version of this section and must stay consistent with it.
+
 | Data | Purpose | Legal basis (Art. 6) | Retention | Stored in / processor |
 |---|---|---|---|---|
 | Email address | Login, verification, recovery, security notices | Contract (b) | Until account deletion | DB; email provider (as recipient) |
@@ -54,6 +56,13 @@ Steps, in one transaction where possible:
 
 **Anonymization vs pseudonymization:** after step 3 the remaining participation rows are linked to a player id with no name, account or contact data. Because other participants may still remember who they played, this is treated as **pseudonymized** data, kept under legitimate interest (the integrity of other players' history) with minimal content. Do not call it "anonymous" in the policy unless further measures make re-identification impossible.
 
+**Implementation (F068/F077):**
+- `DELETE /api/v1/accounts/me` requires the current password and the typed confirmation `DELETE`.
+- It stores `DeletionPendingAt`, revokes every session, anonymizes Online and Party history ("Deleted player", `deleted_players` tombstone), removes the account row and avatar, and clears the public display name.
+- It writes the `AccountDeleted` (7109) security event.
+- Repeated or concurrent requests reach one state: the first returns 204, the rest return 401.
+- Steps 1 (outbox) and 7 (confirmation email) do not apply because there is no email (D10).
+
 **Soft delete is not deletion.** A `PendingDeletion` state is only allowed as a short, documented grace period (at most 7 days, with the account unusable during it), followed by the steps above.
 
 ## 5. Data export
@@ -61,6 +70,19 @@ Steps, in one transaction where possible:
 A JSON file (UTF-8, documented schema) containing the account (email, created date, verification state), the player profile, the session list (device labels and timestamps), the full match history with own results, statistics, and the player's own security events. It **never** contains password hashes, security stamps, tokens, guest credentials, or other players' private data (opponents appear by display name only).
 
 Generate it asynchronously, deliver it through an authenticated, short-lived download, and rate limit it (`export`).
+
+**Implementation (F077):**
+- `POST /api/v1/accounts/me/export { password? }` requires the Account policy, antiforgery, and RecentAuth or the current password. It is limited to 2 per user per day and returns `no-store` JSON (schema version 1).
+- Contents:
+  - the account (username, created date, recovery state, display name);
+  - avatar and `displayNameChangedAt`;
+  - the active account sessions;
+  - Online and Party statistics;
+  - Online and Party matches, with opponents by display name and score only.
+- Deviations:
+  - The export is built synchronously in the request and never stored, so there is no file to expire (§1 "Data exports" does not apply).
+  - Security events exist only as log entries with the host and are not included.
+- It writes the `DataExported` (7110) security event.
 
 ## 6. Backups
 
@@ -70,10 +92,20 @@ Use rolling backups with **30-day** retention, encrypted at rest and access-rest
 
 Delete unverified accounts **with no completed matches** 30 days after registration. For other accounts, decide an inactivity policy before launch (suggested: notify after 24 months of inactivity, delete after 36 months), and document the final decision here.
 
+**Status (F077): pending an owner decision.** There is no email, so there is no unverified state and no way to notify before deletion. No inactivity job runs, and accounts are kept until the player deletes them. Implemented retention:
+- `AuthSessionMaintenanceWorker` purges guest credentials at expiry and account sessions 30 days after they end.
+- Exports are never stored.
+- Security events and application logs are kept by the host's log retention.
+
 ## 8. Personal data incidents
 
 Detect them through security events and alerts, then contain the problem (rotate secrets, revoke sessions), assess the risk, and **report to IMY within 72 hours** if required. Notify affected players when the risk is high. Keep an internal incident log.
 
 ## 9. Privacy policy page
+
+**Implementation (F077):**
+- The policy is served at `/privacy`, linked from sign-up, account settings, the data-export panel and the home footer.
+- The contact address comes from the build-time `VITE_PRIVACY_CONTACT` variable (Render environment). When it is unset, the page says a contact address will be published before launch.
+- The policy has not been legally reviewed yet.
 
 The policy states: what is collected and why, the legal basis, retention periods, processors, cookies, how to access, correct, export and delete data, the contact address, and the right to complain to IMY. Link it from the sign-up page, the settings and the site footer. Keep it consistent with this document.

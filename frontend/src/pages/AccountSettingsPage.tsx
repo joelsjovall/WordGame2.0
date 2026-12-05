@@ -154,7 +154,10 @@ export function AccountSettingsPage() {
               hashes, signed-in sessions, and completed Online and Party match
               records to keep your progress.
             </p>
-            <p>Download your data or permanently delete this account below.</p>
+            <p>
+              Download your data or permanently delete this account below. Read
+              the <Link to="/privacy">privacy policy</Link>.
+            </p>
             <AccountDataSettings
               onDeleted={() => void navigate('/', { replace: true })}
             />
