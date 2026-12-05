@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import type { useMatchmaking } from './useMatchmaking.ts'
 import { SearchTimer } from './SearchTimer.tsx'
-import { MatchFound } from './MatchFound.tsx'
+import { MatchFound, SearchRadar } from './MatchFound.tsx'
 import { TextField, Button } from '../../components/ui.tsx'
+import { Panel } from '../../components/pixel.tsx'
+
+type Outcome = 'opponent-declined' | 'accept-expired' | null
 
 export function MatchmakingPanel({
   matchmaking,
@@ -10,9 +13,26 @@ export function MatchmakingPanel({
   matchmaking: ReturnType<typeof useMatchmaking>
 }) {
   const [name, setName] = useState('')
-  const { state, connection, busy, opponent, join, cancel, respond } =
+  const { state, connection, busy, opponent, playerId, join, cancel, respond } =
     matchmaking
   const disabled = busy || connection !== 'connected'
+  // Explain how a pending match ended: the server reports only the new status.
+  const [declined, setDeclined] = useState(false)
+  const [previous, setPrevious] = useState(state?.status)
+  const [outcome, setOutcome] = useState<Outcome>(null)
+  if (state?.status !== previous) {
+    setPrevious(state?.status)
+    setOutcome(
+      previous !== 'matched'
+        ? null
+        : state?.status === 'cancelled' && !declined
+          ? 'opponent-declined'
+          : state?.status === 'expired'
+            ? 'accept-expired'
+            : null,
+    )
+    if (state?.status !== 'matched') setDeclined(false)
+  }
   if (!state)
     return (
       <section className="online-card" aria-busy={connection !== 'stopped'}>
@@ -35,33 +55,44 @@ export function MatchmakingPanel({
           state={state}
           opponent={opponent}
           disabled={disabled}
+          playerId={playerId}
           respond={(action) => {
+            if (action === 'decline') setDeclined(true)
             void respond(action)
           }}
         />
       ) : state.status === 'searching' ? (
         <>
-          <div className="online-search-animation" aria-hidden="true">
-            <span>W</span>
-          </div>
-          <h2>Finding your next rival</h2>
-          <p>
-            Looking for another player. You can cancel while you wait. Both
-            players must accept before the match starts.
-          </p>
+          <SearchRadar playerId={playerId} />
+          <h2>
+            Finding your next rival
+            <span className="wg-dots" aria-hidden="true">
+              <span>.</span>
+              <span>.</span>
+              <span>.</span>
+            </span>
+          </h2>
           {state.createdAt && (
             <p className="online-clock">
               Search time: <SearchTimer timestamp={state.createdAt} />
             </p>
           )}
-          <button
+          <Panel className="online-tip">
+            <p className="online-tag">Tip</p>
+            <p>
+              Both players must accept before the match starts. You can cancel
+              while you wait.
+            </p>
+          </Panel>
+          <Button
+            variant="secondary"
             disabled={disabled}
             onClick={() => {
               void cancel()
             }}
           >
             Cancel Search
-          </button>
+          </Button>
         </>
       ) : state.status === 'ready' ? (
         <>
@@ -76,12 +107,16 @@ export function MatchmakingPanel({
           <h2>Find your match</h2>
           {state.status === 'expired' && (
             <p role="status" aria-label="Matchmaking feedback">
-              Your search or match invitation expired. You can search again.
+              {outcome === 'accept-expired'
+                ? 'The match invitation expired before both players accepted. You can search again.'
+                : 'Your search or match invitation expired. You can search again.'}
             </p>
           )}
           {state.status === 'cancelled' && (
             <p role="status" aria-label="Matchmaking feedback">
-              Matchmaking cancelled. Play again whenever you’re ready.
+              {outcome === 'opponent-declined'
+                ? 'Matchmaking cancelled: your opponent declined the match. Search again to get back in the queue.'
+                : 'Matchmaking cancelled. Play again whenever you’re ready.'}
             </p>
           )}
           {state.status === 'failed' && (
@@ -107,6 +142,7 @@ export function MatchmakingPanel({
             />
             <Button
               type="submit"
+              variant="pink"
               busy={busy}
               className="online-primary"
               disabled={disabled || !name.trim()}

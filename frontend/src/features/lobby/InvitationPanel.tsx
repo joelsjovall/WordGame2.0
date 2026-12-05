@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { lobbyInvitationUrl, type InvitationLobby } from './invitations.ts'
+import { Button } from '../../components/ui.tsx'
+import { PixelIcon } from '../../components/pixel.tsx'
 
 export function InvitationPanel({ lobby }: { lobby: InvitationLobby }) {
   const url = lobbyInvitationUrl(lobby)
@@ -64,9 +66,10 @@ export function InvitationPanel({ lobby }: { lobby: InvitationLobby }) {
           readOnly
           onFocus={(event) => event.currentTarget.select()}
         />
-        <button type="button" onClick={() => void copyCode()}>
+        <Button variant="white" onClick={() => void copyCode()}>
+          <PixelIcon name="copy" />
           Copy code
-        </button>
+        </Button>
       </div>
       <label htmlFor="invitation-link">Invitation link</label>
       <input
@@ -76,13 +79,17 @@ export function InvitationPanel({ lobby }: { lobby: InvitationLobby }) {
         onFocus={(event) => event.currentTarget.select()}
       />
       <div className="lobby-actions">
-        <button type="button" onClick={() => void copy()}>
+        <Button variant="pink" onClick={() => void copy()}>
           Copy invitation link
-        </button>
+        </Button>
         {typeof navigator.share === 'function' && (
-          <button type="button" disabled={sharing} onClick={() => void share()}>
+          <Button
+            variant="pink"
+            disabled={sharing}
+            onClick={() => void share()}
+          >
             Share invitation
-          </button>
+          </Button>
         )}
       </div>
       <label htmlFor="spectator-link">Spectator link</label>
@@ -96,9 +103,9 @@ export function InvitationPanel({ lobby }: { lobby: InvitationLobby }) {
         Share this link with friends who want to watch without taking a player
         slot.
       </p>
-      <button type="button" onClick={() => void copySpectatorLink()}>
+      <Button variant="secondary" onClick={() => void copySpectatorLink()}>
         Copy spectator link
-      </button>
+      </Button>
       <p role="status">{status}</p>
     </section>
   )

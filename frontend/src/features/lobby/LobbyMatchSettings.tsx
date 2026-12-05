@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { LobbySettingsForm } from './LobbySettingsForm.tsx'
+import { Button } from '../../components/ui.tsx'
+import { PixelIcon } from '../../components/pixel.tsx'
 import type { Lobby, LobbySettings } from '../../services/api/lobbies.ts'
 
 export function LobbyMatchSettings({
@@ -65,13 +67,15 @@ export function LobbyMatchSettings({
         <p>Tournament in progress. Settings are locked until it ends.</p>
       )}
       <div className="party-start-area">
-        <button
+        <Button
           className="lobby-start"
+          variant="pink"
           disabled={busy || !lobby.canStart || dirty}
           onClick={start}
         >
           Start match
-        </button>
+          <PixelIcon name="arrow" />
+        </Button>
         <p className="party-note">
           {dirty
             ? 'Save your settings before starting.'

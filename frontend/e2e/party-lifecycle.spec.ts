@@ -71,8 +71,8 @@ for (const playerCount of [2, 3, 4]) {
             guest
               .getByLabel('Lobby players')
               .getByRole('listitem')
-              .filter({ hasText: 'Host (host)' }),
-          ).toContainText('Connected; Ready')
+              .filter({ hasText: 'Host · ' }),
+          ).toContainText('Ready')
           for (const participant of guests) {
             await expect(
               participant.getByRole('button', { name: 'Ready', exact: true }),
@@ -89,7 +89,7 @@ for (const playerCount of [2, 3, 4]) {
                 .getByLabel('Lobby players')
                 .getByRole('listitem')
                 .filter({ hasText: identity }),
-            ).toContainText('Connected; Ready')
+            ).toContainText('Ready')
           }
           await page.getByRole('button', { name: 'Start match' }).click()
           await expect(page.getByText(/Match starts in/)).toBeVisible()

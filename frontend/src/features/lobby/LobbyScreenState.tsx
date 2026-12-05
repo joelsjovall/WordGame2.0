@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
+import { PixelIcon } from '../../components/pixel.tsx'
 
 export function LobbyScreenState({ error }: { error: string }) {
   return (
     <main className="page party-lobby party-state" aria-busy={!error}>
-      <Link to="/" className="party-back">
-        ← WordGame
+      <Link to="/" className="wg-button party-back" data-variant="secondary">
+        <PixelIcon name="back" />
+        WordGame
       </Link>
       <p className="party-eyebrow">Party Mode</p>
       <h1>Private lobby</h1>

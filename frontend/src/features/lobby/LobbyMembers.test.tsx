@@ -23,12 +23,15 @@ test('members show authoritative names, host, presence and readiness; only host 
       remove={remove}
     />,
   )
-  expect(screen.getByLabelText('Lobby players')).toHaveTextContent(
-    'Host (host) — Connected; Ready',
-  )
-  expect(screen.getByLabelText('Lobby players')).toHaveTextContent(
-    'Bob — Reconnecting; Not ready',
-  )
+  const [hostCard, bobCard, ...openSeats] = screen.getAllByRole('listitem', {
+    hidden: true,
+  })
+  expect(hostCard).toHaveTextContent('Host (you)Host · Ready')
+  expect(bobCard).toHaveTextContent('BobReconnecting…')
+  // Open seats are decorative; the player count announces free seats.
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(openSeats.length).toBe(lobby.maximumPlayers - 2)
+  for (const seat of openSeats) expect(seat).toHaveTextContent('+ Invite')
   expect(
     screen.queryByRole('button', { name: 'Remove Host' }),
   ).not.toBeInTheDocument()
