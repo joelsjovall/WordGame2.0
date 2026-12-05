@@ -31,6 +31,8 @@ test('spectators see match progress without gameplay controls or a player identi
   expect(screen.getByLabelText('Match scores')).toHaveTextContent(
     'Host: 0 points',
   )
-  expect(screen.queryByRole('button', { name: 'Place bid' })).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: /^(Bid|Raise to) \d+$/ }),
+  ).toBeNull()
   expect(get).toHaveBeenCalledWith('lobby', 'ABC234', expect.any(AbortSignal))
 })

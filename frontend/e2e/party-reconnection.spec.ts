@@ -62,10 +62,10 @@ test('refresh and a network interruption restore the same identity, score, round
   try {
     await page.getByRole('button', { name: /European Capitals.*easy/i }).click()
     await page.getByLabel('Your bid').fill('1')
-    await page.getByRole('button', { name: 'Place bid', exact: true }).click()
-    await guest.getByRole('button', { name: 'Call bluff', exact: true }).click()
+    await page.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }).click()
+    await guest.getByRole('button', { name: 'Call the bluff!' }).click()
     await page.getByLabel('Your word').fill('Stockholm')
-    await page.getByRole('button', { name: 'Submit word', exact: true }).click()
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(
       guest.getByRole('button', { name: /European Capitals.*easy/i }),
     ).toBeVisible()
@@ -94,10 +94,10 @@ test('refresh and a network interruption restore the same identity, score, round
       .getByRole('button', { name: /European Capitals.*easy/i })
       .click()
     await guest.getByLabel('Your bid').fill('1')
-    await guest.getByRole('button', { name: 'Place bid', exact: true }).click()
+    await guest.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }).click()
     await page.context().setOffline(false)
     await expect(
-      page.getByRole('button', { name: 'Call bluff', exact: true }),
+      page.getByRole('button', { name: 'Call the bluff!' }),
     ).toBeEnabled({ timeout: 15000 })
     const after = await state(page, lobby.gameId)
     expect(after.round?.id).toBe(before.round?.id)
@@ -114,11 +114,9 @@ test('refresh and a network interruption restore the same identity, score, round
         (player) => player.id,
       ),
     ).toEqual(lobby.players.map((player) => player.id))
-    await page.getByRole('button', { name: 'Call bluff', exact: true }).click()
+    await page.getByRole('button', { name: 'Call the bluff!' }).click()
     await guest.getByLabel('Your word').fill('Stockholm')
-    await guest
-      .getByRole('button', { name: 'Submit word', exact: true })
-      .click()
+    await guest.getByRole('button', { name: 'Send', exact: true }).click()
     await expect(
       page.getByRole('heading', { name: 'Match results', exact: true }),
     ).toBeVisible()
@@ -145,7 +143,9 @@ test('an expired guest cookie cannot reclaim a private match or leave controls a
     await expect(page.getByRole('button', { name: 'Leave match' })).toHaveCount(
       0,
     )
-    await expect(page.getByRole('button', { name: 'Place bid' })).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }),
+    ).toHaveCount(0)
     await expect(page.getByText('Loading lobby…', { exact: true })).toHaveCount(
       0,
     )

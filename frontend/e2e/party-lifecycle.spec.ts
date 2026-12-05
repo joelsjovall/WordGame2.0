@@ -127,15 +127,11 @@ for (const playerCount of [2, 3, 4]) {
             .click()
           await page.getByLabel('Your bid').fill('1')
           await page
-            .getByRole('button', { name: 'Place bid', exact: true })
+            .getByRole('button', { name: /^(Bid|Raise to) \d+$/ })
             .click()
-          await guest
-            .getByRole('button', { name: 'Call bluff', exact: true })
-            .click()
+          await guest.getByRole('button', { name: 'Call the bluff!' }).click()
           await page.getByLabel('Your word').fill('Stockholm')
-          await page
-            .getByRole('button', { name: 'Submit word', exact: true })
-            .click()
+          await page.getByRole('button', { name: 'Send', exact: true }).click()
           await expect(
             page.getByRole('heading', { name: 'Match results', exact: true }),
           ).toBeVisible()

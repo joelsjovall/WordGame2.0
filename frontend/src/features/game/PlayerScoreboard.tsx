@@ -19,7 +19,11 @@ export function PlayerScoreboard({
           state.round?.activePlayerId === player.id &&
           !player.hasLeft
         return (
-          <li key={player.id} data-active={active}>
+          <li
+            key={player.id}
+            data-active={active}
+            data-connected={player.isConnected && !player.hasLeft}
+          >
             <span className="game-avatar" aria-hidden="true">
               {Array.from(player.displayName)[0]?.toUpperCase()}
             </span>
