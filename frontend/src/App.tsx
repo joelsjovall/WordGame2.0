@@ -5,7 +5,11 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { AudioSettings } from './components/AudioSettings.tsx'
 import { LoadingStatus } from './components/ui.tsx'
 import { authStore } from './services/auth/auth.ts'
+import { preferences } from './services/preferences.ts'
 
+const SettingsPage = lazy(async () => ({
+  default: (await import('./pages/SettingsPage.tsx')).SettingsPage,
+}))
 const PrivacyPage = lazy(async () => ({
   default: (await import('./pages/PrivacyPage.tsx')).PrivacyPage,
 }))
@@ -66,6 +70,16 @@ export default function App() {
     if (pathname !== '/' && authStore.getState() === 'loading')
       void authStore.load().catch(() => undefined)
   }, [pathname])
+  // F064: registered players' preferences sync after sign-in; guests keep theirs on the device.
+  useEffect(() => {
+    const follow = (state: string) => {
+      if (state === 'authenticated')
+        void preferences.signedIn().catch(() => undefined)
+      else preferences.signedOut()
+    }
+    follow(authStore.getState())
+    return authStore.subscribe(follow)
+  }, [])
   useEffect(() => {
     if (previousPath.current !== pathname) content.current?.focus()
     previousPath.current = pathname
@@ -102,6 +116,7 @@ export default function App() {
               element={<MatchDetailPage />}
             />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             {DesignSystemPage && (
               <Route path="/dev/design-system" element={<DesignSystemPage />} />
             )}
@@ -123,7 +138,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </div>
-      <AudioSettings />
+      {pathname !== '/settings' && <AudioSettings />}
     </>
   )
 }

@@ -514,6 +514,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/accounts/me/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['GetAccountPreferences']
+    put: operations['SaveAccountPreferences']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/players/me': {
     parameters: {
       query?: never
@@ -852,6 +868,10 @@ export interface components {
       partyStatistics: components['schemas']['OnlineStatisticsResponse']
       onlineMatches: components['schemas']['PlayerMatchResponse'][]
       partyMatches: components['schemas']['PlayerMatchResponse'][]
+      preferences?: null | components['schemas']['PreferencesResponse']
+    }
+    AccountPreferencesResponse: {
+      preferences: null | components['schemas']['PreferencesResponse']
     }
     AccountResponse: {
       /** Format: uuid */
@@ -1428,6 +1448,14 @@ export interface components {
     PlayerRankResponse: {
       status: string
     }
+    PreferencesResponse: {
+      soundEffects: boolean
+      vibration: boolean
+      lowTimeWarning: boolean
+      matchFoundNotification: boolean
+      /** Format: date-time */
+      updatedAt: string
+    }
     ReauthenticateRequest: {
       password: string
     }
@@ -1533,6 +1561,12 @@ export interface components {
     }
     UpdatePlayerProfileRequest: {
       displayName: string
+    }
+    UpdatePreferencesRequest: {
+      soundEffects: null | boolean
+      vibration: null | boolean
+      lowTimeWarning: null | boolean
+      matchFoundNotification: null | boolean
     }
     VerifyRecoveryRequest: {
       code: string
@@ -2872,6 +2906,85 @@ export interface operations {
       }
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  GetAccountPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountPreferencesResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  SaveAccountPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdatePreferencesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountPreferencesResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

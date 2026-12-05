@@ -46,6 +46,11 @@ export function PrivacyPage() {
             real name, phone number, address or date of birth.
           </li>
           <li>
+            <strong>Settings:</strong> your sound, vibration and notification
+            choices. Guests keep them only in this browser; accounts also store
+            them with the account so they follow you to other devices.
+          </li>
+          <li>
             <strong>Sessions:</strong> for each signed-in device, a short device
             label (for example &ldquo;Firefox on Windows&rdquo;), when it signed
             in and when it was last active, so you can see and sign out your

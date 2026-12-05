@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { useMatchmaking } from './useMatchmaking.ts'
 import { SearchTimer } from './SearchTimer.tsx'
 import { MatchFound, SearchRadar } from './MatchFound.tsx'
 import { TextField, Button } from '../../components/ui.tsx'
 import { Panel } from '../../components/pixel.tsx'
+import { notifyMatchFound } from '../../services/preferences.ts'
 
 type Outcome = 'opponent-declined' | 'accept-expired' | null
 
@@ -42,6 +43,9 @@ export function MatchmakingPanel({
     )
     if (state?.status !== 'matched') setDeclined(false)
   }
+  useEffect(() => {
+    if (state?.status === 'matched') notifyMatchFound()
+  }, [state?.status, state?.matchId])
   if (!state)
     return (
       <section className="online-card" aria-busy={connection !== 'stopped'}>

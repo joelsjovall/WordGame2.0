@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useServerRemaining } from './useServerRemaining.ts'
 import { gameAudio } from '../../services/gameAudio.ts'
 import { gameHaptics } from '../../services/gameHaptics.ts'
+import { preferences } from '../../services/preferences.ts'
 
 export function ServerCountdown({
   deadline,
@@ -17,6 +18,8 @@ export function ServerCountdown({
   const remaining = useServerRemaining(deadline, serverTime)
   const seconds = Math.ceil(remaining / 1000)
   useEffect(() => {
+    // The spoken countdown below always stays; the low-time preference only covers sound and vibration.
+    if (!preferences.getSnapshot().lowTimeWarning) return
     if (soundId && seconds > 0 && seconds <= 5)
       gameAudio.play(`${soundId}/warning`, 'warning')
     if (soundId && seconds === 5) gameHaptics.play('warning')

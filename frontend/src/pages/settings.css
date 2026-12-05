@@ -1,0 +1,50 @@
+.settings-page {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.settings-header h1 {
+  margin: 0;
+}
+.settings-group h2 {
+  margin: 0 0 var(--space-2);
+  font: var(--text-label) / 1.4 var(--font-display);
+  text-transform: uppercase;
+}
+.settings-panel {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.settings-panel .wg-toggle {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+}
+.settings-range {
+  display: grid;
+  gap: var(--space-2);
+}
+.settings-note,
+.settings-feedback {
+  margin: 0;
+}
+.settings-links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-links a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.settings-footer {
+  text-align: center;
+}
