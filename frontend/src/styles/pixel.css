@@ -1,0 +1,265 @@
+/* Pixel components (DESIGN.md §2). React wrappers live in src/components/pixel.tsx. */
+.wg-panel {
+  background: var(--color-surface);
+  border: var(--border-pixel);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+  min-width: 0;
+}
+.wg-display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+.wg-hero-number {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  line-height: 1.2;
+  color: var(--px-text);
+  text-shadow: 4px 4px 0 var(--px-pink);
+}
+
+/* Icon-only buttons: square, 48px, with an accessible name supplied by the caller. */
+:root .wg-icon-button {
+  width: 3rem;
+  min-width: 3rem;
+  height: 3rem;
+  min-height: 3rem;
+  padding: 0;
+}
+
+/* Letter tile */
+.wg-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--px-text);
+  color: var(--px-ink);
+  border: var(--border-pixel-small);
+  box-shadow:
+    inset -3px -3px 0 var(--px-tile-bevel),
+    var(--shadow-small);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+.wg-tile[data-state='highlight'] {
+  background: var(--px-yellow);
+  box-shadow:
+    inset -3px -3px 0 var(--px-tile-bevel-highlight),
+    var(--shadow-small);
+}
+.wg-tile[data-state='empty'] {
+  background: var(--px-bg-deep);
+  color: var(--px-muted);
+  border: 3px dashed var(--px-dashed);
+  box-shadow: none;
+}
+
+/* Chips: aria-pressed toggles (single or multi-select groups). */
+:root .wg-chip {
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: var(--border-pixel-small);
+  background: var(--px-bg-deep);
+  color: var(--px-text);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  text-transform: none;
+}
+:root .wg-chip[aria-pressed='true'] {
+  background: var(--px-mint);
+  color: var(--px-ink);
+}
+.wg-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Segmented timer bar and progress slots */
+.wg-segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  min-height: 1rem;
+  padding: 3px;
+  background: var(--px-ink);
+  border: var(--border-pixel-small);
+}
+.wg-segments > span {
+  min-height: 0.75rem;
+  background: var(--px-bg-deep);
+}
+.wg-segments > span[data-filled='true'] {
+  background: var(--px-yellow);
+}
+.wg-segments[data-low='true'] > span[data-filled='true'] {
+  background: var(--px-pink);
+}
+.wg-slots > span[data-filled='true'] {
+  background: var(--px-mint);
+}
+
+/* Player card */
+.wg-player-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.wg-player-card[data-current='true'] {
+  border-color: var(--px-yellow);
+}
+.wg-player-frame {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border: var(--border-pixel-small);
+  background: var(--frame, var(--px-mint));
+  color: var(--px-ink);
+  font-family: var(--font-display);
+}
+.wg-player-name {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.wg-player-status {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-label);
+  text-transform: uppercase;
+  color: var(--px-muted);
+}
+.wg-player-status[data-status='host'] {
+  color: var(--px-yellow);
+}
+.wg-player-status[data-status='ready'] {
+  color: var(--px-mint);
+}
+
+/* Status banner: a yellow panel with ink text (info) or pink (warning). */
+.wg-banner {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-pixel);
+  box-shadow: var(--shadow-card);
+  background: var(--px-yellow);
+  color: var(--px-ink);
+  font-weight: 600;
+}
+.wg-banner[data-tone='warning'] {
+  background: var(--px-pink);
+}
+
+/* Toggle switch: a native checkbox with role="switch". */
+.wg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.wg-toggle input {
+  appearance: none;
+  position: relative;
+  width: 3.5rem;
+  min-width: 3.5rem;
+  height: 2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: var(--border-pixel-small);
+  background: var(--px-bg-deep);
+  box-shadow: var(--shadow-small);
+  cursor: pointer;
+}
+.wg-toggle input::after {
+  content: '';
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: 1.25rem;
+  background: var(--px-muted);
+}
+.wg-toggle input:checked {
+  background: var(--px-mint);
+}
+.wg-toggle input:checked::after {
+  inset-inline-start: auto;
+  inset-inline-end: 3px;
+  background: var(--px-ink);
+}
+
+/* Loading, empty and error states */
+.wg-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  border: 3px dashed var(--px-dashed);
+  background: var(--px-bg-deep);
+}
+.wg-state[data-tone='error'] {
+  border-style: solid;
+  border-color: var(--px-error);
+}
+.wg-state-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-button);
+  text-transform: uppercase;
+}
+.wg-dots > span {
+  animation: wg-blink 1s steps(1, end) infinite;
+}
+.wg-dots > span:nth-child(2) {
+  animation-delay: 0.33s;
+}
+.wg-dots > span:nth-child(3) {
+  animation-delay: 0.66s;
+}
+@keyframes wg-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Pixel icons: filled blocky paths, never anti-aliased. */
+.wg-pixel-icon {
+  width: 1.5em;
+  height: 1.5em;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+  flex-shrink: 0;
+}
+
+/* Development showcase layout (pages/DesignSystemPage.tsx). */
+.design-system-page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: var(--content-width);
+}
+.design-system-page .wg-card {
+  display: grid;
+  gap: var(--space-4);
+}
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}

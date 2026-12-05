@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { checkAccessibility } from './support/accessibility.ts'
 
 for (const width of [360, 768, 1280]) {
   test(`shared visual system stays readable and usable at ${width}px`, async ({
@@ -106,3 +107,48 @@ test('native dialog supports keyboard dismissal and shared motion respects prefe
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
 })
+
+for (const width of [360, 1280]) {
+  test(`pixel component showcase is accessible and blocky at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/dev/design-system')
+    await expect(
+      page.getByRole('heading', { name: 'Pixel components' }),
+    ).toBeVisible()
+    // Self-hosted pixel fonts load under the CSP (font-src 'self').
+    expect(
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        return [
+          document.fonts.check('16px "Press Start 2P"'),
+          document.fonts.check('16px "Pixelify Sans"'),
+        ]
+      }),
+    ).toEqual([true, true])
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+    for (const control of await page
+      .locator('.wg-button, .wg-chip, .wg-toggle')
+      .all()) {
+      const box = (await control.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      await expect(control).toHaveCSS('border-radius', '0px')
+    }
+    await page.getByRole('button', { name: 'online' }).click()
+    await expect(page.getByRole('button', { name: 'online' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await page.screenshot({
+      path: testInfo.outputPath(`pixel-components-${width}.png`),
+      fullPage: true,
+    })
+    await checkAccessibility(page)
+  })
+}

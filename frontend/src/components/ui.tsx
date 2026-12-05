@@ -8,6 +8,9 @@ export function LoadingStatus({ children }: { children: ReactNode }) {
   )
 }
 
+export type ButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'pink' | 'mint' | 'white'
+
 export function Button({
   variant = 'primary',
   busy = false,
@@ -17,7 +20,8 @@ export function Button({
   type = 'button',
   ...props
 }: ComponentProps<'button'> & {
-  variant?: 'primary' | 'secondary' | 'danger'
+  // primary = yellow; pink, mint and white are the other DESIGN.md fills; secondary = panel (Cancel, Leave).
+  variant?: ButtonVariant
   busy?: boolean
 }) {
   return (
@@ -32,6 +36,30 @@ export function Button({
       {busy && <span className="wg-spinner" aria-hidden="true" />}
       {children}
     </button>
+  )
+}
+
+// Icon-only square button. `label` is required so the control always has an accessible name.
+export function IconButton({
+  label,
+  variant = 'secondary',
+  className = '',
+  children,
+  ...props
+}: Omit<ComponentProps<'button'>, 'aria-label'> & {
+  label: string
+  variant?: ButtonVariant
+}) {
+  return (
+    <Button
+      {...props}
+      variant={variant}
+      aria-label={label}
+      title={label}
+      className={`wg-icon-button ${className}`}
+    >
+      {children}
+    </Button>
   )
 }
 
@@ -54,14 +82,30 @@ export function Badge({
 export function TextField({
   label,
   id,
+  error,
   ...props
-}: ComponentProps<'input'> & { label: string }) {
+}: ComponentProps<'input'> & { label: string; error?: string }) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
+  const errorId = `${fieldId}-error`
   return (
     <>
       <label htmlFor={fieldId}>{label}</label>
-      <input {...props} id={fieldId} />
+      <input
+        {...props}
+        id={fieldId}
+        aria-invalid={error ? true : props['aria-invalid']}
+        aria-describedby={
+          error
+            ? [props['aria-describedby'], errorId].filter(Boolean).join(' ')
+            : props['aria-describedby']
+        }
+      />
+      {error && (
+        <p id={errorId} className="wg-field-error">
+          {error}
+        </p>
+      )}
     </>
   )
 }

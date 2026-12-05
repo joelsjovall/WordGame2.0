@@ -37,14 +37,15 @@
 .account-hero {
   max-width: none;
   padding: clamp(var(--space-5), 5vw, var(--space-7));
-  border-radius: var(--radius-card);
-  background: linear-gradient(120deg, var(--color-primary), #153c34);
-  color: var(--color-on-primary);
+  border: var(--border-pixel);
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-ink);
   box-shadow: var(--shadow-raised);
 }
 .account-hero .eyebrow,
 .account-hero p {
-  color: #e0f0e5;
+  color: var(--color-muted);
 }
 .account-hero .wg-badge {
   margin-top: var(--space-2);

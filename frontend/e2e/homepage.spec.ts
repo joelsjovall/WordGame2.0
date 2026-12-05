@@ -9,7 +9,10 @@ for (const width of [360, 768, 1280]) {
     page.on('request', (request) => {
       if (
         new URL(request.url()).pathname.startsWith('/api/') ||
-        ['image', 'font'].includes(request.resourceType())
+        request.resourceType() === 'image' ||
+        // The self-hosted pixel fonts (F059) are the only same-origin assets allowed.
+        (request.resourceType() === 'font' &&
+          new URL(request.url()).origin !== new URL(page.url()).origin)
       )
         homeRequests.push(request.url())
     })

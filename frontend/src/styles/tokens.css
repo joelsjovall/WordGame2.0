@@ -1,31 +1,56 @@
 :root {
-  color-scheme: light;
-  --color-ink: #193e36;
-  --color-muted: #456056;
-  --color-page: #f8f6ef;
-  --color-surface: #fffefa;
-  --color-subtle: #edf3ea;
-  --color-line: #72877c;
-  --color-primary: #205f4e;
-  --color-primary-hover: #164535;
-  --color-on-primary: #ffffff;
-  --color-secondary: #f5ca67;
-  --color-on-secondary: #49330d;
-  --color-success: #216149;
-  --color-success-soft: #e8f3eb;
-  --color-warning: #795323;
-  --color-warning-soft: #fff3da;
-  --color-error: #9b2927;
-  --color-error-soft: #fff0ea;
-  --color-focus: #205f4e;
-  --color-backdrop: #102b25b3;
-  --font-body: ui-rounded, 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Trebuchet MS', ui-rounded, system-ui, sans-serif;
-  --font-mono: ui-monospace, monospace;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
+  color-scheme: dark;
+
+  /* Pixel palette (design/wordgame-pixel-design/DESIGN.md §1). Features use the semantic tokens below. */
+  --px-bg: #1b1b3a;
+  --px-bg-grid: #212147;
+  --px-bg-deep: #14142b;
+  --px-panel: #25254d;
+  --px-ink: #0d0d1f;
+  --px-text: #f4f1ff;
+  --px-muted: #a9a6d6;
+  --px-yellow: #ffd23f;
+  --px-pink: #ff5d8f;
+  --px-mint: #3ee6c1;
+  --px-purple: #8e7cff;
+  --px-error: #ff6b6b;
+  --px-dashed: #4a4a85;
+  --px-tile-bevel: #c9c4ee;
+  --px-tile-bevel-highlight: #d9a91a;
+
+  /* Semantic roles. `--color-ink` is the main text color; `--px-ink` is the border and shadow ink. */
+  --color-ink: var(--px-text);
+  --color-muted: var(--px-muted);
+  --color-page: var(--px-bg);
+  --color-surface: var(--px-panel);
+  --color-subtle: var(--px-bg-deep);
+  --color-line: var(--px-muted);
+  --color-primary: var(--px-yellow);
+  --color-primary-hover: #ffe07a;
+  --color-on-primary: var(--px-ink);
+  --color-secondary: var(--px-pink);
+  --color-on-secondary: var(--px-ink);
+  --color-success: var(--px-mint);
+  --color-success-soft: #10302b;
+  --color-warning: var(--px-yellow);
+  --color-warning-soft: #332d12;
+  --color-error: var(--px-error);
+  --color-error-soft: #3a1a24;
+  --color-focus: var(--px-yellow);
+  --color-backdrop: #0d0d1fcc;
+
+  --font-body: 'Pixelify Sans', ui-rounded, system-ui, sans-serif;
+  --font-display: 'Press Start 2P', ui-monospace, monospace;
+  --font-mono: 'Press Start 2P', ui-monospace, monospace;
+  --text-label: 0.625rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.125rem;
   --text-lg: 1.25rem;
-  --text-title: clamp(2rem, 7vw, 4.5rem);
+  --text-button: 0.75rem;
+  --text-heading: clamp(0.875rem, 3vw, 1.25rem);
+  --text-title: clamp(1.375rem, 5vw, 2.5rem);
+  --text-hero: clamp(2rem, 9vw, 3rem);
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -33,14 +58,23 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --radius-control: 0.65rem;
-  --radius-card: 1.25rem;
-  --radius-pill: 999px;
-  --shadow-card: 0 6px 24px #193e360d;
-  --shadow-raised: 0 10px 30px #193e361a;
-  --duration-fast: 140ms;
-  --duration-normal: 220ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --control-height: 3rem;
+
+  /* Pixel shape rules: no radius, ink borders, hard offset shadows without blur. */
+  --radius-control: 0;
+  --radius-card: 0;
+  --radius-pill: 0;
+  --border-pixel: 4px solid var(--px-ink);
+  --border-pixel-small: 3px solid var(--px-ink);
+  --shadow-card: 4px 4px 0 var(--px-ink);
+  --shadow-raised: 4px 4px 0 var(--px-ink);
+  --shadow-small: 3px 3px 0 var(--px-ink);
+  --bevel: inset -4px -4px 0 rgb(0 0 0 / 22%);
+  --press-offset: 4px;
+
+  /* Motion is stepped (DESIGN.md §1); reduced motion removes it entirely. */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --ease-standard: steps(2, end);
+  --control-height: 3.25rem;
   --content-width: 68rem;
 }
