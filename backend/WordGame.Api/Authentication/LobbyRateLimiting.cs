@@ -37,9 +37,8 @@ internal static class LobbyRateLimiting
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, cancellationToken) =>
             {
-                context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("WordGame.Security")
-                    .LogWarning("Rate limit exceeded for endpoint {EndpointName}",
-                        context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IEndpointNameMetadata>()?.EndpointName ?? "unknown");
+                SecurityEvents.RateLimited(SecurityEvents.Log(context.HttpContext),
+                    AuditingAuthorizationResultHandler.EndpointName(context.HttpContext));
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
                 {
                     context.HttpContext.Response.Headers.RetryAfter =

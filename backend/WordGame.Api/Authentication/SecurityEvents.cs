@@ -49,4 +49,33 @@ internal static partial class SecurityEvents
     [LoggerMessage(EventId = 7110, EventName = "DataExported", Level = LogLevel.Information,
         Message = "DataExported for player {PlayerId}")]
     internal static partial void DataExported(ILogger logger, Guid playerId);
+
+    [LoggerMessage(EventId = 7111, EventName = "RateLimited", Level = LogLevel.Warning,
+        Message = "RateLimited on {Endpoint}")]
+    internal static partial void RateLimited(ILogger logger, string endpoint);
+
+    // Only authenticated callers that a policy forbids (403); anonymous challenges are routine and not logged.
+    [LoggerMessage(EventId = 7112, EventName = "AuthorizationFailed", Level = LogLevel.Warning,
+        Message = "AuthorizationFailed for player {PlayerId} on {Endpoint}")]
+    internal static partial void AuthorizationFailed(ILogger logger, Guid? playerId, string endpoint);
+}
+
+// security.md §9: records AuthorizationFailed, then keeps the framework's default 401/403 behaviour.
+internal sealed class AuditingAuthorizationResultHandler : Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler
+{
+    private readonly Microsoft.AspNetCore.Authorization.Policy.AuthorizationMiddlewareResultHandler fallback = new();
+
+    public Task HandleAsync(RequestDelegate next, HttpContext context, Microsoft.AspNetCore.Authorization.AuthorizationPolicy policy,
+        Microsoft.AspNetCore.Authorization.Policy.PolicyAuthorizationResult authorizeResult)
+    {
+        if (authorizeResult.Forbidden)
+        {
+            Guid? playerId = Guid.TryParse(context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+            SecurityEvents.AuthorizationFailed(SecurityEvents.Log(context), playerId, EndpointName(context));
+        }
+        return fallback.HandleAsync(next, context, policy, authorizeResult);
+    }
+
+    internal static string EndpointName(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IEndpointNameMetadata>()?.EndpointName ?? "unknown";
 }

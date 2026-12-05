@@ -92,6 +92,7 @@ internal static class PlayerAuthentication
                 return Task.CompletedTask;
             };
         });
+        builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, AuditingAuthorizationResultHandler>();
         builder.Services.AddAuthorizationBuilder()
             // Gameplay: an authenticated guest or account session resolved to exactly one player.
             .AddPolicy(PlayerPolicy, policy => policy.RequireAuthenticatedUser().RequireClaim(SessionClaim).RequireClaim(ClaimTypes.NameIdentifier))
