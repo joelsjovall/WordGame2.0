@@ -1,30 +1,65 @@
 # WordGame visual system
 
-Direction: a friendly tabletop word game, with warm paper surfaces, evergreen ink/actions, restrained amber accents, and rounded letter-tile shapes. Prioritize readable game state over decoration. No external fonts, icon package, or CSS framework is required.
+Direction (F059): the pixel look from `design/wordgame-pixel-design/DESIGN.md` §1–2. Dark grid background, chunky ink borders, hard offset shadows, square corners and two pixel fonts. Prioritize readable game state over decoration. No CSS framework or icon package.
 
-`frontend/src/styles/tokens.css` owns the palette and scales; `controls.css` owns shared controls/states. Existing feature CSS handles layout and consumes those tokens. Shared React `Button`, `Card`, `Badge`, and labelled `TextField` live in `src/components/ui.tsx`; native `dialog` uses the same surface tokens. Do not add a second theme or hard-code replacement palettes in features.
+`frontend/src/styles/tokens.css` owns the palette and scales, `controls.css` the shared controls and states, and `pixel.css` the pixel-specific components. The semantic tokens (`--color-*`) map onto the raw palette (`--px-*`), so existing feature CSS picks up the pixel look without changes. Features use semantic tokens, never raw hex values, and there is only one (dark) theme.
 
 | Role | Tokens / use |
 | --- | --- |
-| Primary | `--color-primary`, `--color-on-primary`: evergreen actions with white text |
-| Secondary | `--color-secondary`, `--color-on-secondary`: amber actions with dark text |
-| State feedback | `--color-success`, `--color-warning`, `--color-error`, each with a `-soft` surface; always include explanatory text |
-| Surfaces / text | `--color-page`, `--color-surface`, `--color-subtle`, `--color-ink`, `--color-muted`, `--color-line` |
-| Typography | System rounded body; locally available Trebuchet display headings; monospace codes. Body 1rem/1.5, small text .875rem, section headings 1.25rem+, fluid main titles |
-| Spacing | `--space-1` through `--space-7`: .25, .5, .75, 1, 1.5, 2, 3rem. Fluid padding may interpolate between scale values |
-| Shape / depth | `--radius-control`, `--radius-card`, `--radius-pill`; `--shadow-card` for surfaces, `--shadow-raised` for hover |
+| Palette | `--px-bg` `#1b1b3a`, `--px-bg-grid`, `--px-bg-deep`, `--px-panel`, `--px-ink` (borders and shadows), `--px-text`, `--px-muted`, `--px-yellow`, `--px-pink`, `--px-mint`, `--px-purple`, `--px-error`, `--px-dashed` |
+| Primary | `--color-primary` yellow with `--color-on-primary` ink |
+| Secondary | `--color-secondary` pink with `--color-on-secondary` ink |
+| State feedback | `--color-success` mint, `--color-warning` yellow and `--color-error`, each with a dark `-soft` surface. Always include explanatory text |
+| Surfaces / text | `--color-page` (bg), `--color-surface` (panel), `--color-subtle` (deep), `--color-ink` (light text), `--color-muted`, `--color-line` |
+| Typography | `--font-display` Press Start 2P for headings, labels, buttons and numbers (uppercase, weight 400). `--font-body` Pixelify Sans for body text. Both are self-hosted through `@fontsource` (latin subset) because the CSP allows fonts only from `'self'`. Sizes: `--text-label`, `--text-button`, `--text-heading`, `--text-title`, `--text-hero` |
+| Spacing | `--space-1` through `--space-7`: .25, .5, .75, 1, 1.5, 2, 3rem |
+| Shape / depth | No border radius (all `--radius-*` are 0). `--border-pixel` 4px ink, `--border-pixel-small` 3px. `--shadow-card`, `--shadow-small`: hard offsets, no blur. `--bevel`: inset bevel on buttons. Motion uses stepped easing (`--ease-standard: steps(2, end)`) |
 
-Buttons have primary/secondary/danger variants, explicit disabled treatment, visible pressed/hover movement, and a 3px keyboard-focus outline. `busy` disables activation, retains the accessible name, exposes `aria-busy`, and adds a decorative spinner; use visible progress wording too. Form errors need text linked with `aria-describedby` and `aria-invalid`; placeholder text is not a label. Badges supplement text rather than conveying meaning by color alone.
+Purple text on a panel is 4.47:1, so purple is used only as a fill with ink text. Every other text pair is at least 4.5:1, and input boundaries and focus are at least 3:1.
+
+**Components.** `src/components/ui.tsx` has:
+
+- `Button`: variants primary (yellow), secondary (panel), pink, danger, mint and white. Press moves it 4px into its shadow. `busy` disables activation, keeps the accessible name, exposes `aria-busy` and adds a stepped spinner.
+- `IconButton`: a 48px square that requires a `label`, which becomes its accessible name and tooltip.
+- `Card` and `Badge`.
+- `TextField`: its `error` text is linked with `aria-describedby` and sets `aria-invalid`.
+
+`src/components/pixel.tsx` has:
+
+- `Panel` and `HeroNumber`.
+- `LetterTile`: default, highlight or empty. An empty tile shows "?" and is announced as an unknown letter.
+- `Chip` (`aria-pressed`) inside `ChipGroup` (a fieldset with a legend).
+- `TimerBar`: a segmented progressbar that turns pink when time is low.
+- `ProgressSlots`: mint slots.
+- `PlayerCard`: the frame colour rotates by seat; the status is shown as text and the current player gets "(you)".
+- `StatusBanner`: role status, or alert for warnings.
+- `Toggle`: a native checkbox with `role="switch"`.
+- `LoadingState`, `EmptyState` and `ErrorState` (with a Retry button).
+- `PixelIcon`: blocky 10×10 SVG icons for arrow, back, menu, home, profile, settings, rules and copy.
+
+Badges, colours and icons supplement text; they never carry meaning alone. Placeholder text is not a label. In development builds, `/dev/design-system` shows every component; production bundles leave that route out.
 
 Use native `dialog.showModal()` for modal focus containment/inert background and Escape behavior. Supply an accessible heading/name, an explicit close button, and restore focus to the invoker. Never replace native dialog with a visually positioned div. How to Play uses this pattern on the homepage and during gameplay.
 
-Layouts start at 320px, remain single-column on phones, and may use two columns from 48rem (tablet). Use 64rem for additional desktop space only where needed; the existing 24rem rule handles very narrow invitation rows. CSS custom properties cannot be substituted into media-query conditions, so keep these documented values literal. Test at 360, 768, and 1280px with long names, zoom/reflow, and keyboard navigation.
+Layouts start at 320px, remain single-column on phones, and may use two columns from 48rem (tablet). Use 64rem for additional desktop space only where needed. CSS custom properties cannot be used in media-query conditions, so keep these documented values literal. Test at 360, 768 and 1280px with long names, zoom/reflow and keyboard navigation. Headings use `overflow-wrap: anywhere` because the wide pixel display font would otherwise overflow at 320px with 200% text.
 
-Use at least 44px interaction targets (shared controls default to 48px). Semantic text pairs target WCAG AA 4.5:1 and control boundaries/focus indicators 3:1. Disabled controls are visibly inactive rather than a substitute for explaining unavailable actions. Honor `prefers-reduced-motion`: remove decorative animation/transitions, keep visible loading/status text, and never gate actions on animation completion. Transitions use 140–220ms with the shared easing; avoid flashing or screen-wide motion.
+Use at least 44px interaction targets (shared controls default to 52px; icon buttons are 48px and chips 44px). Focus is a 3px yellow outline. Disabled controls look inactive, but that never replaces explaining why an action is unavailable. Honor `prefers-reduced-motion`: remove decorative animation and transitions, keep visible loading and status text, and never gate actions on animation completion.
 
-Icons use inline SVG, a 24-unit view box, 2-unit rounded strokes, `currentColor`, and `.wg-icon`; decorative icons use `aria-hidden`, while icon-only controls require a name. Keep icons paired with text for important game actions. The homepage arrow is the initial reference.
+Line icons (`.wg-icon`) use inline SVG with square caps and `currentColor`; `PixelIcon` provides blocky alternatives. Decorative icons use `aria-hidden`, and icon-only controls need a name. Pair important game actions with text.
 
-Browser checks cover responsive layouts, contrast pairs, keyboard focus, native dialog dismissal, touch size, and reduced motion. Component tests cover busy-action guarding and labelled error descriptions. Later UI issues can extend screens using this foundation.
+Browser checks (`design-system.spec.ts`) cover:
+
+- responsive layouts, contrast pairs, keyboard focus, native dialog dismissal, touch size and reduced motion;
+- the component showcase: self-hosted fonts load, there is no overflow, every control is at least 44px with no border radius, and axe passes.
+
+Component tests (`ui.test.tsx`, `pixel.test.tsx`) cover:
+
+- busy-action guarding and linked error descriptions;
+- tile labels, chip and toggle keyboard state;
+- clamped progress values;
+- player status text and announcements.
+
+F060/F061 restyle the screens themselves on top of these tokens.
 
 Gameplay feedback follows authoritative state: phase/round entry, bids, bluff calls, word results, changed scores, and final winners use short transform effects. Text stays fully opaque throughout entry animations to preserve contrast. The challenge countdown briefly emphasizes each of its final ten seconds; the warning color and underline remain without motion. Winner stars animate once for 440ms; other effects take 140–220ms. Existing loading and matchmaking indicators are reused. No action or server timer waits for an animation, and reduced motion removes all effects while preserving text/status feedback. Mobile browser checks include reduced motion and Chromium CPU throttling; physical-device smoothness remains part of release validation.
 

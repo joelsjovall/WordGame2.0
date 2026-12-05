@@ -9,6 +9,12 @@ import { authStore } from './services/auth/auth.ts'
 const PrivacyPage = lazy(async () => ({
   default: (await import('./pages/PrivacyPage.tsx')).PrivacyPage,
 }))
+// Component demo for the design system; only built into development bundles.
+const DesignSystemPage = import.meta.env.DEV
+  ? lazy(async () => ({
+      default: (await import('./pages/DesignSystemPage.tsx')).DesignSystemPage,
+    }))
+  : null
 const JoinLobbyPage = lazy(async () => ({
   default: (await import('./pages/JoinLobbyPage.tsx')).JoinLobbyPage,
 }))
@@ -89,6 +95,9 @@ export default function App() {
             <Route path="/account/recover" element={<RecoverAccountPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            {DesignSystemPage && (
+              <Route path="/dev/design-system" element={<DesignSystemPage />} />
+            )}
             <Route path="/account/settings" element={<AccountSettingsPage />} />
             <Route path="/online/games/:gameId" element={<OnlineGamePage />} />
             <Route path="/join" element={<JoinLobbyPage />} />
