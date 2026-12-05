@@ -56,8 +56,8 @@ test('host controls synchronize across players and freeze into a valid match', a
       guest
         .getByLabel('Lobby players')
         .getByRole('listitem')
-        .filter({ hasText: 'Host (host)' }),
-    ).toContainText('Connected; Ready')
+        .filter({ hasText: 'Host · ' }),
+    ).toContainText('Ready')
     await guest.getByRole('button', { name: 'Ready', exact: true }).click()
     await page.getByRole('button', { name: 'Start match' }).click()
     await expect(

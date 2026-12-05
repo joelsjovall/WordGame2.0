@@ -44,13 +44,11 @@ test('readiness, removal, and host departure synchronize across three guests', a
   const carol = await join(browser, page, invitation, 'Carol')
   try {
     await expect(page.getByText('3 of 4 players')).toBeVisible()
-    await expect(member(page, 'Carol')).toContainText('Connected')
+    await expect(member(page, 'Carol')).toContainText('Waiting…')
     await page.getByRole('button', { name: 'Ready', exact: true }).click()
-    await expect(member(bob.page, 'Host (host)')).toContainText(
-      'Connected; Ready',
-    )
+    await expect(member(bob.page, 'Host · ')).toContainText('Ready')
     await bob.page.getByRole('button', { name: 'Ready', exact: true }).click()
-    await expect(member(carol.page, 'Bob')).toContainText('Connected; Ready')
+    await expect(member(carol.page, 'Bob')).toContainText('Ready')
     await carol.page.getByRole('button', { name: 'Ready', exact: true }).click()
     await expect(
       page.getByRole('button', { name: 'Start match' }),
@@ -81,7 +79,7 @@ test('readiness, removal, and host departure synchronize across three guests', a
     await expect(
       page.getByRole('heading', { name: 'WordGame 2.0', exact: true }),
     ).toBeVisible()
-    await expect(member(carol.page, 'Carol (host)')).toBeVisible()
+    await expect(member(carol.page, 'Carol')).toContainText('Host · ')
     await expect(
       carol.page.getByRole('button', { name: 'Save settings' }),
     ).toBeVisible()
@@ -123,9 +121,7 @@ test('multiple tabs preserve one slot and reconnecting guests retain their ident
     ).toBeEnabled()
     await expect(page.getByText('2 of 4 players')).toBeVisible()
     await page.getByRole('button', { name: 'Ready', exact: true }).click()
-    await expect(member(bob.page, 'Host (host)')).toContainText(
-      'Connected; Ready',
-    )
+    await expect(member(bob.page, 'Host · ')).toContainText('Ready')
     await bob.page.getByRole('button', { name: 'Ready', exact: true }).click()
     await expect(
       page.getByRole('button', { name: 'Start match' }),
@@ -135,7 +131,7 @@ test('multiple tabs preserve one slot and reconnecting guests retain their ident
       anotherTab.getByRole('button', { name: 'Not Ready', exact: true }),
     ).toBeVisible()
     await anotherTab.close()
-    await expect(member(page, 'Bob')).toContainText('Reconnecting; Not ready')
+    await expect(member(page, 'Bob')).toContainText('Reconnecting…')
     await expect(
       page.getByRole('button', { name: 'Start match' }),
     ).toBeDisabled()
@@ -144,7 +140,7 @@ test('multiple tabs preserve one slot and reconnecting guests retain their ident
     await expect(
       recovered.getByRole('button', { name: 'Ready', exact: true }),
     ).toBeEnabled()
-    await expect(member(page, 'Bob')).toContainText('Connected; Not ready')
+    await expect(member(page, 'Bob')).toContainText('Waiting…')
     const response = await recovered.request.get(
       `${backendUrl}/api/v1/lobbies/${roomId}`,
     )

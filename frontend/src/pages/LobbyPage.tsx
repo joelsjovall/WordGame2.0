@@ -9,6 +9,8 @@ import { LobbyMatchSettings } from '../features/lobby/LobbyMatchSettings.tsx'
 import { LobbyScreenState } from '../features/lobby/LobbyScreenState.tsx'
 import { ServerCountdown } from '../features/game/ServerCountdown.tsx'
 import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
+import { Button } from '../components/ui.tsx'
+import { PixelIcon } from '../components/pixel.tsx'
 import '../features/lobby/lobby.css'
 import '../features/lobby/party-lobby.css'
 
@@ -43,16 +45,14 @@ function LobbyRoom({ id }: { id: string }) {
   return (
     <main className="page party-lobby">
       <header className="party-heading">
-        <Link to="/" className="party-back">
-          ← WordGame
+        <Link to="/" className="wg-button party-back" data-variant="secondary">
+          <PixelIcon name="back" />
+          WordGame
         </Link>
         <div className="party-title-row">
           <div>
             <p className="party-eyebrow">Party Mode · Private room</p>
             <h1>Private lobby</h1>
-            <p className="party-subtitle">
-              Good company. A little bluffing. Let’s play.
-            </p>
           </div>
           <p
             className={`party-connection ${connection === 'Live' ? 'is-live' : ''}`}
@@ -122,9 +122,9 @@ function LobbyRoom({ id }: { id: string }) {
                     : 'All set? Let the room know you’re ready.'}
                 </p>
                 <div className="lobby-actions">
-                  <button
-                    className={`party-ready ${self.isReady ? 'is-ready' : ''}`}
-                    type="button"
+                  <Button
+                    className="party-ready"
+                    variant={self.isReady ? 'mint' : 'white'}
                     aria-pressed={self.isReady}
                     disabled={blocked || !self.isConnected}
                     onClick={() =>
@@ -134,10 +134,10 @@ function LobbyRoom({ id }: { id: string }) {
                     }
                   >
                     {self.isReady ? 'Not Ready' : 'Ready'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     className="party-leave"
-                    type="button"
+                    variant="secondary"
                     disabled={busy}
                     onClick={() =>
                       void act(
@@ -149,7 +149,7 @@ function LobbyRoom({ id }: { id: string }) {
                     }
                   >
                     Leave lobby
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

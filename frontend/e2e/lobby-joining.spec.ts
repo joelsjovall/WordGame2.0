@@ -38,7 +38,7 @@ test('a new guest joins by code from the homepage on desktop or mobile', async (
     page.getByRole('heading', { name: 'Private lobby' }),
   ).toBeVisible()
   await expect(page.getByText('2 of 4 players')).toBeVisible()
-  await expect(page.getByLabel('Lobby players')).toContainText('Host (host)')
+  await expect(page.getByLabel('Lobby players')).toContainText('Host · ')
   await expect(
     page.getByRole('button', { name: 'Ready', exact: true }),
   ).toBeVisible()

@@ -177,3 +177,42 @@ test('search timer uses elapsed time and clamps expired countdowns to zero', () 
   view.rerender(<SearchTimer timestamp={start.toISOString()} countdown />)
   expect(screen.getByText('00:00')).toBeVisible()
 })
+
+test('match found shows both players, accept status and the accept countdown', () => {
+  vi.spyOn(matchmakingHook, 'useMatchmaking').mockReturnValue(
+    model({ state: found, opponent: 'Bob' }),
+  )
+  render(<Page />)
+  const players = screen.getByRole('list', { name: 'Players' })
+  expect(players).toHaveTextContent('You')
+  expect(players).toHaveTextContent('Bob')
+  expect(players).toHaveTextContent('Deciding…')
+  expect(
+    screen.getByRole('progressbar', { name: 'Time left to accept' }),
+  ).toBeVisible()
+})
+
+test.each([
+  ['cancelled', false, 'your opponent declined'],
+  ['cancelled', true, 'Play again whenever you’re ready'],
+  ['expired', false, 'expired before both players accepted'],
+] as const)(
+  'a pending match that becomes %s (declined by me: %s) explains why',
+  async (status, declinedByMe, message) => {
+    const pending = model({ state: found, opponent: 'Bob' })
+    const hook = vi
+      .spyOn(matchmakingHook, 'useMatchmaking')
+      .mockReturnValue(pending)
+    const view = render(<Page />)
+    if (declinedByMe)
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Decline match' }))
+    hook.mockReturnValue(model({ state: { ...found, status } }))
+    view.rerender(<Page />)
+    expect(
+      screen.getByRole('status', { name: 'Matchmaking feedback' }),
+    ).toHaveTextContent(message)
+    expect(screen.getByLabelText('Your display name')).toBeVisible()
+  },
+)

@@ -1,6 +1,10 @@
 import type { Lobby } from '../../services/api/lobbies.ts'
 import { PlayerAvatar } from '../avatar/PlayerAvatar.tsx'
+import { Button } from '../../components/ui.tsx'
 
+const frameColors = ['mint', 'pink', 'purple', 'yellow']
+
+// Player cards (DESIGN.md §2): status is always written out, never shown by color alone.
 export function LobbyMembers({
   lobby,
   playerId,
@@ -13,40 +17,74 @@ export function LobbyMembers({
   remove: (target: string) => void
 }) {
   const host = playerId === lobby.hostPlayerId && lobby.status === 'waiting'
+  const openSeats =
+    lobby.status === 'waiting'
+      ? Math.max(0, lobby.maximumPlayers - lobby.players.length)
+      : 0
   return (
     <>
       <ul
         className="lobby-players party-player-list"
         aria-label="Lobby players"
       >
-        {lobby.players.map((player) => (
-          <li key={player.id}>
-            <PlayerAvatar playerId={player.id} />
-            <div className="party-player-info">
-              <span className="party-player-name">
-                {player.displayName}
-                {player.id === lobby.hostPlayerId && (
-                  <span className="party-host-badge"> (host)</span>
-                )}
-              </span>
+        {lobby.players.map((player, seat) => {
+          const isHost = player.id === lobby.hostPlayerId
+          const status = !player.isConnected
+            ? 'reconnecting'
+            : player.isReady
+              ? 'ready'
+              : 'waiting'
+          return (
+            <li
+              key={player.id}
+              className="wg-panel party-player"
+              data-current={player.id === playerId}
+              data-connected={player.isConnected}
+            >
               <span
-                className={`party-player-status ${player.isReady ? 'is-ready' : ''}`}
+                className="party-player-frame"
+                data-frame={frameColors[seat % frameColors.length]}
               >
-                {' '}
-                — {player.isConnected ? 'Connected' : 'Reconnecting'};{' '}
-                {player.isReady ? 'Ready' : 'Not ready'}
+                <PlayerAvatar playerId={player.id} />
               </span>
-            </div>
-            {host && player.id !== playerId && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => remove(player.id)}
-                aria-label={`Remove ${player.displayName}`}
-              >
-                Remove
-              </button>
-            )}
+              <div className="party-player-info">
+                <span className="party-player-name">
+                  {player.displayName}
+                  {player.id === playerId && (
+                    <span className="sr-only"> (you)</span>
+                  )}
+                </span>
+                <span className="party-player-status" data-status={status}>
+                  {isHost && <span className="party-host-badge">Host · </span>}
+                  {status === 'reconnecting'
+                    ? 'Reconnecting…'
+                    : status === 'ready'
+                      ? 'Ready'
+                      : 'Waiting…'}
+                </span>
+              </div>
+              {host && player.id !== playerId && (
+                <Button
+                  variant="secondary"
+                  className="party-remove"
+                  disabled={busy}
+                  onClick={() => remove(player.id)}
+                  aria-label={`Remove ${player.displayName}`}
+                >
+                  Remove
+                </Button>
+              )}
+            </li>
+          )
+        })}
+        {Array.from({ length: openSeats }, (_, index) => (
+          // Decorative: the player count already tells assistive technology how many seats are free.
+          <li
+            key={`open-${index}`}
+            className="party-open-seat"
+            aria-hidden="true"
+          >
+            + Invite
           </li>
         ))}
       </ul>

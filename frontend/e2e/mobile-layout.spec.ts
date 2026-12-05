@@ -80,14 +80,14 @@ test('word entry keeps timer and submit reachable when the visible viewport shri
         .getByLabel('Lobby players')
         .getByRole('listitem')
         .filter({ hasText: 'Bob' }),
-    ).toContainText('Connected; Not ready')
+    ).toContainText('Waiting…')
     await page.getByRole('button', { name: 'Ready', exact: true }).click()
     await expect(
       guest
         .getByLabel('Lobby players')
         .getByRole('listitem')
         .filter({ hasText: 'Host with a long display name' }),
-    ).toContainText('Connected; Ready')
+    ).toContainText('Ready')
     await guest.getByRole('button', { name: 'Ready', exact: true }).click()
     await page.getByRole('button', { name: 'Start match', exact: true }).click()
     await expect(

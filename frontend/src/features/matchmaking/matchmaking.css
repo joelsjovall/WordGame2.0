@@ -1,205 +1,197 @@
+/* Online matchmaking (F060, references Sok.dc.html and MatchHittad.dc.html): F059 tokens and components only. */
 .online-page {
-  --online-ink: var(--color-ink);
-  --online-green: var(--color-primary);
-  max-width: var(--content-width);
-  color: var(--online-ink);
-  padding-top: 1.25rem;
+  max-width: 64rem;
+  padding: var(--space-5) clamp(var(--space-4), 4vw, var(--space-6));
 }
 .online-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  color: inherit;
-  font-weight: 650;
+  min-height: 3rem;
+  margin-bottom: var(--space-4);
 }
 .online-heading {
-  max-width: 44rem;
-  margin: 2rem 0;
+  margin-block: var(--space-4) var(--space-5);
 }
 .online-heading h1 {
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
-  letter-spacing: -0.045em;
-  margin: 0.65rem 0;
+  margin: 0 0 var(--space-3);
 }
-.online-heading .eyebrow,
-.online-tag {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
-  font-weight: 750;
+.online-heading > p:last-child {
+  margin: 0;
+  color: var(--color-muted);
+}
+.online-error {
+  padding: var(--space-4);
+  background: var(--color-error-soft);
+  border: var(--border-pixel);
+  border-color: var(--color-error);
+  color: var(--color-error);
+  overflow-wrap: anywhere;
 }
 .online-layout {
   display: grid;
   gap: var(--space-5);
   align-items: start;
 }
-.online-card {
-  padding: clamp(1.3rem, 4vw, 2.5rem);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+.online-layout > * {
   min-width: 0;
+}
+.online-card {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: stretch;
+  padding: clamp(var(--space-4), 4vw, var(--space-6));
+  background: var(--color-surface);
+  border: var(--border-pixel);
   box-shadow: var(--shadow-card);
+  text-align: center;
 }
-.online-card h2 {
-  font-size: clamp(1.5rem, 4vw, 2rem);
-  line-height: 1.2;
-  margin: 0.7rem 0 1rem;
-}
+.online-card h2,
 .online-card p {
-  color: var(--color-muted);
+  margin: 0;
 }
 .online-card form {
   display: grid;
-  gap: 0.85rem;
+  gap: var(--space-3);
+  text-align: left;
 }
-.online-card label {
-  font-weight: 700;
+.online-tag {
+  color: var(--color-muted);
+  font: var(--text-label) / 1.5 var(--font-display);
+  text-transform: uppercase;
 }
-.online-card input {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: 0.85rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  font: inherit;
-  background: var(--color-surface);
-  color: inherit;
+.online-clock {
+  font: var(--text-button) var(--font-display);
+  color: var(--color-primary);
 }
-.online-card button {
-  min-height: var(--control-height);
-  padding: 0.85rem 1.1rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
-  background: transparent;
-  color: inherit;
+.online-note {
+  color: var(--color-muted);
 }
-.online-card button.online-primary {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
-}
-.online-page :focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 4px;
-}
-.online-card .online-note {
-  font-size: 0.85rem;
-  margin-bottom: 0;
-}
-.online-guide {
-  border-radius: var(--radius-card);
+.online-tip {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
   background: var(--color-subtle);
-  padding: 1.5rem;
+  text-align: left;
+}
+
+/* Searching: nested dashed squares pulse outward around the player's avatar. */
+.online-radar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 12rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.online-radar > span:not(.online-radar-avatar) {
+  position: absolute;
+  border: 4px dashed var(--px-dashed);
+  animation: online-radar 1.2s steps(3, end) infinite;
+}
+.online-radar > span:nth-child(1) {
+  inset: 0;
+}
+.online-radar > span:nth-child(2) {
+  inset: 18%;
+  animation-delay: 0.4s;
+}
+.online-radar > span:nth-child(3) {
+  inset: 34%;
+  border-color: var(--px-mint);
+  animation-delay: 0.8s;
+}
+.online-radar-avatar {
+  position: relative;
+  display: grid;
+  padding: var(--space-1);
+  background: var(--px-mint);
+  border: var(--border-pixel-small);
+}
+.online-radar-avatar .avatar-face {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+@keyframes online-radar {
+  50% {
+    border-color: var(--px-mint);
+  }
+}
+
+/* Match found: two players with VS between them and their accept status. */
+.online-found-title {
+  color: var(--color-primary);
+  font-size: var(--text-title);
+}
+.online-versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.online-versus-player {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
   min-width: 0;
 }
-.online-guide h2 {
-  font-size: 1.7rem;
-  line-height: 1.25;
+.online-versus-player strong {
+  overflow-wrap: anywhere;
+}
+.online-versus-avatar {
+  display: grid;
+  padding: var(--space-1);
+  background: var(--px-mint);
+  border: var(--border-pixel);
+}
+.online-versus-avatar[data-frame='pink'] {
+  background: var(--px-pink);
+}
+.online-versus-avatar .avatar-face {
+  width: clamp(3.5rem, 18vw, 5.5rem);
+  height: clamp(3.5rem, 18vw, 5.5rem);
+}
+.online-versus-vs {
+  font: var(--text-heading) var(--font-display);
+  color: var(--color-secondary);
+}
+.online-accept-status {
+  color: var(--color-muted);
+  font: var(--text-label) / 1.5 var(--font-display);
+  text-transform: uppercase;
+}
+.online-accept-status[data-accepted='true'] {
+  color: var(--color-success);
+}
+.online-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.online-guide {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-subtle);
+  border: 4px dashed var(--px-dashed);
 }
 .online-guide ol {
-  padding-left: 1.25rem;
-}
-.online-guide li {
-  margin: 1.25rem 0;
-  padding-left: 0.35rem;
-}
-.online-guide li span {
-  display: block;
-  line-height: 1.6;
-  margin-top: 0.25rem;
-  color: var(--color-muted);
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: var(--space-5);
 }
 .online-guide a {
   display: inline-flex;
-  min-height: var(--control-height);
   align-items: center;
-  color: inherit;
-  font-weight: 600;
-  line-height: 1.5;
+  min-height: 2.75rem;
 }
-.online-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.online-actions button {
-  flex: 1 1 9rem;
-}
-.online-clock {
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-}
-.online-opponent {
-  display: grid;
-  justify-items: center;
-  gap: 0.65rem;
-  text-align: center;
-  background: var(--color-subtle);
-  padding: 1.5rem;
-  border-radius: var(--radius-card);
-}
-.online-opponent strong {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 1.4rem;
-}
-.online-opponent > span:last-child {
-  font-size: 0.85rem;
-}
-.online-avatar {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 700;
-  font-size: 1.5rem;
-}
-.online-search-animation {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  margin: 1rem auto 2rem;
-  position: relative;
-  font-weight: 800;
-  font-size: 1.4rem;
-}
-.online-search-animation::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 3px solid var(--color-line);
-  border-top-color: var(--color-primary);
-  border-radius: var(--radius-pill);
-  animation: online-search 1.5s linear infinite;
-}
-.online-error {
-  color: var(--color-error);
-  background: var(--color-error-soft);
-  padding: 1rem;
-  border-radius: var(--radius-control);
-  overflow-wrap: anywhere;
-}
-@keyframes online-search {
-  to {
-    transform: rotate(360deg);
-  }
-}
+
 @media (min-width: 48rem) {
   .online-layout {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 1fr);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .online-search-animation::before {
-    animation: none;
+  .online-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
