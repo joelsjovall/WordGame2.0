@@ -1,0 +1,54 @@
+import { apiClient } from './client.ts'
+import type { OnlineStatistics } from './accounts.ts'
+
+// GET /api/v1/players/me*: always the caller's own data, resolved from the session (no player id parameters).
+export type PlayerProfile = {
+  id: string
+  kind: 'guest' | 'account'
+  displayName: string | null
+  avatar: { color: string; eyes: string; hair: string; mouth: string }
+  memberSince: string | null
+  rank: { status: 'unranked' }
+}
+
+export type PlayerMatch = {
+  matchId: string
+  mode: 'online'
+  finishedAt: string
+  result: 'win' | 'loss' | 'draw'
+  score: number
+  reason: string
+  opponents: { displayName: string; score: number }[]
+}
+
+export type PlayerMatchesPage = {
+  items: PlayerMatch[]
+  nextCursor: string | null
+}
+
+const options = { credentials: 'include' as const, cache: 'no-store' as const }
+
+export const playersApi = {
+  me(signal?: AbortSignal): Promise<PlayerProfile> {
+    return apiClient.request('/api/v1/players/me', {
+      ...options,
+      ...(signal ? { signal } : {}),
+    })
+  },
+  statistics(signal?: AbortSignal): Promise<OnlineStatistics> {
+    return apiClient.request('/api/v1/players/me/statistics', {
+      ...options,
+      ...(signal ? { signal } : {}),
+    })
+  },
+  matches(
+    cursor: string | null,
+    signal?: AbortSignal,
+  ): Promise<PlayerMatchesPage> {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+    return apiClient.request(`/api/v1/players/me/matches${query}`, {
+      ...options,
+      ...(signal ? { signal } : {}),
+    })
+  },
+}

@@ -8,10 +8,12 @@ test('a guest can keep a profile across devices, recover access, and delete it',
   const username = `Player${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
   const password = 'Wordgame-test-password-27'
   const replacement = 'Wordgame-test-password-28'
+  // The profile shows the public display name; the username stays private.
+  const displayName = `Name ${username.slice(-8)}`
 
   await page.goto('/account/register')
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Display name').fill(`Name ${username.slice(-8)}`)
+  await page.getByLabel('Display name').fill(displayName)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await expect(
     page.getByRole('checkbox', { name: /Keep my guest progress/ }),
@@ -29,8 +31,8 @@ test('a guest can keep a profile across devices, recover access, and delete it',
   await page.getByLabel('One saved recovery code').fill(codes[0]!)
   await page.getByRole('button', { name: 'Verify recovery code' }).click()
   await page.getByRole('link', { name: 'Open your profile' }).click()
-  await expect(page.getByRole('heading', { name: username })).toBeVisible()
-  await expect(page.getByText('Unranked')).toBeVisible()
+  await expect(page.getByRole('heading', { name: displayName })).toBeVisible()
+  await expect(page.getByText('Unranked').first()).toBeVisible()
   await expect(
     page.getByText('Matches played').locator('..').getByText('0'),
   ).toBeVisible()
@@ -50,7 +52,7 @@ test('a guest can keep a profile across devices, recover access, and delete it',
       .getByRole('button', { name: 'Log in', exact: true })
       .click()
     await expect(
-      secondPage.getByRole('heading', { name: username }),
+      secondPage.getByRole('heading', { name: displayName }),
     ).toBeVisible()
 
     await page.goto('/account/recover')
@@ -69,7 +71,7 @@ test('a guest can keep a profile across devices, recover access, and delete it',
     await page.getByLabel('Username').fill(username)
     await page.getByLabel('Password', { exact: true }).fill(replacement)
     await page.getByRole('button', { name: 'Log in', exact: true }).click()
-    await expect(page.getByRole('heading', { name: username })).toBeVisible()
+    await expect(page.getByRole('heading', { name: displayName })).toBeVisible()
 
     await page.getByRole('link', { name: 'Account settings' }).click()
     await page.getByText('Delete account permanently').click()

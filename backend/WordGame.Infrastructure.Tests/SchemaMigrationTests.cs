@@ -3,8 +3,11 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using WordGame.Application.Accounts;
+using WordGame.Application.Statistics;
+using WordGame.Domain;
 using WordGame.Infrastructure.Accounts;
 using WordGame.Infrastructure.Database;
+using WordGame.Infrastructure.Statistics;
 
 namespace WordGame.Infrastructure.Tests;
 
@@ -126,6 +129,39 @@ public sealed class SchemaMigrationTests
         Assert.False(await store.TryMovePlayerAsync(moved with { PlayerId = other.PlayerId, Version = 2 }, guestPlayer, 1));
         Assert.Equal(guestPlayer, (await store.GetByPlayerIdAsync(guestPlayer))?.PlayerId);
         Assert.Equal(1, await database.CountAsync($"players WHERE id = '{guestPlayer}' AND normalized_display_name = 'ADA LOVELACE'"));
+    }
+
+    [PostgresFact]
+    public async Task HistoryPagesFollowTheKeysetWithoutGapsOrDuplicates()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresOnlineStatisticsStore(database.DataSource);
+        var player = Guid.NewGuid();
+        var start = DateTimeOffset.UtcNow.AddDays(-1);
+        var ids = new List<Guid>();
+        for (var index = 0; index < 7; index++)
+        {
+            var match = new OnlineMatchHistory(Guid.NewGuid(), start.AddMinutes(index / 2), MatchEndReason.Completed,
+                [new OnlinePlayerResult(player, "Me", 1, true, false, 0, 0), new OnlinePlayerResult(Guid.NewGuid(), "Other", 0, false, false, 0, 0)]);
+            ids.Add(match.MatchId);
+            await store.RecordAsync(match);
+        }
+        await store.RecordAsync(new OnlineMatchHistory(Guid.NewGuid(), start, MatchEndReason.Completed,
+            [new OnlinePlayerResult(Guid.NewGuid(), "A", 1, true, false, 0, 0), new OnlinePlayerResult(Guid.NewGuid(), "B", 0, false, false, 0, 0)]));
+
+        var seen = new List<OnlineMatchHistory>();
+        OnlineHistoryCursor? cursor = null;
+        while (true)
+        {
+            var page = await store.GetHistoryPageAsync(player, cursor, 3);
+            seen.AddRange(page);
+            if (page.Count < 3) { break; }
+            cursor = new OnlineHistoryCursor(page[^1].CompletedAt, page[^1].MatchId);
+        }
+        Assert.Equal(ids.Order(), seen.Select(match => match.MatchId).Order());
+        Assert.Equal(seen.Count, seen.Select(match => match.MatchId).Distinct().Count());
+        Assert.Equal(seen.Select(match => match.CompletedAt).OrderDescending(), seen.Select(match => match.CompletedAt));
     }
 
     [PostgresFact]

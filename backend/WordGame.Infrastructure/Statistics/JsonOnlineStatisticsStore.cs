@@ -59,6 +59,14 @@ public sealed class JsonOnlineStatisticsStore(string directory) : IOnlineStatist
         finally { gate.Release(); }
     }
 
+    public async Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryPageAsync(Guid playerId, OnlineHistoryCursor? before, int limit,
+        CancellationToken cancellationToken = default) =>
+        (await GetHistoryAsync(playerId, cancellationToken))
+            .OrderByDescending(match => match.CompletedAt).ThenByDescending(match => match.MatchId)
+            .Where(match => before is not { } cursor || match.CompletedAt < cursor.CompletedAt ||
+                (match.CompletedAt == cursor.CompletedAt && match.MatchId.CompareTo(cursor.MatchId) < 0))
+            .Take(limit).ToArray();
+
     public async Task AnonymizePlayerAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken);
