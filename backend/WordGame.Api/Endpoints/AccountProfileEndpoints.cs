@@ -42,7 +42,8 @@ internal static class AccountProfileEndpoints
     }
 
     internal static PreferencesResponse? Preferences(PlayerAccount account) => account.Preferences is { } value
-        ? new(value.SoundEffects, value.Vibration, value.LowTimeWarning, value.MatchFoundNotification, value.UpdatedAt) : null;
+        ? new(value.SoundEffects, value.Vibration, value.LowTimeWarning, value.MatchFoundNotification, value.UpdatedAt,
+            value.FriendInvites) : null;
 
     private static async Task<IResult> PreferencesAsync(HttpContext context, IPlayerAccountStore accounts,
         CancellationToken cancellationToken)
@@ -70,7 +71,8 @@ internal static class AccountProfileEndpoints
             if (account is null) { return TypedResults.Unauthorized(); }
             var next = account with
             {
-                Preferences = new PlayerPreferences(sound, vibration, warning, notification, clock.GetUtcNow()),
+                Preferences = new PlayerPreferences(sound, vibration, warning, notification, clock.GetUtcNow(),
+                    request.FriendInvites ?? account.Preferences?.FriendInvites ?? true),
                 Version = account.Version + 1
             };
             if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken))
@@ -105,7 +107,7 @@ internal static class AccountProfileEndpoints
 
     private static async Task<IResult> ExportAsync(ExportAccountRequest request, HttpContext context, IPlayerAccountStore accounts,
         IOnlineStatisticsStore statistics, IPartyHistoryStore party, IGuestSessionStore sessions, PlayerAvatarService avatars,
-        IAuthorizationService authorization, TimeProvider clock, CancellationToken cancellationToken)
+        IAuthorizationService authorization, Friends.FriendService friends, TimeProvider clock, CancellationToken cancellationToken)
     {
         var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
         var recent = (await authorization.AuthorizeAsync(context.User, PlayerAuthentication.RecentAuthPolicy)).Succeeded;
@@ -123,7 +125,8 @@ internal static class AccountProfileEndpoints
         return TypedResults.Ok(new AccountExportResponse(1, clock.GetUtcNow(), AccountSecurity.Response(account),
             await avatars.GetAsync(account.PlayerId, cancellationToken), account.DisplayNameChangedAt,
             activeSessions, Statistics(account.PlayerId, online), Statistics(account.PlayerId, partyHistory),
-            Matches(online, account.PlayerId, "online"), Matches(partyHistory, account.PlayerId, "party"), Preferences(account)));
+            Matches(online, account.PlayerId, "online"), Matches(partyHistory, account.PlayerId, "party"), Preferences(account),
+            await friends.ExportAsync(account.PlayerId, cancellationToken)));
     }
 
     private static OnlineStatisticsResponse Statistics(Guid playerId, IReadOnlyList<OnlineMatchHistory> history)

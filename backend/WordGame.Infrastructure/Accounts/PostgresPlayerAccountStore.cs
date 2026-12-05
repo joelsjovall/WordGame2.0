@@ -35,6 +35,14 @@ public sealed class PostgresPlayerAccountStore(NpgsqlDataSource dataSource) : IP
         return accounts;
     }
 
+    public async Task<PlayerAccount?> GetByDisplayNameAsync(string normalizedDisplayName, CancellationToken cancellationToken = default)
+    {
+        await using var command = dataSource.CreateCommand(
+            "SELECT a.data::text FROM player_accounts a JOIN players p ON p.id = a.player_id WHERE p.normalized_display_name = $1");
+        command.Parameters.AddWithValue(normalizedDisplayName);
+        return await ReadAsync(command, cancellationToken);
+    }
+
     public async Task<bool> DisplayNameTakenAsync(string normalizedDisplayName, CancellationToken cancellationToken = default)
     {
         await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM players WHERE normalized_display_name = $1)");

@@ -37,6 +37,13 @@ public sealed class JsonPlayerAccountStore(string path) : IPlayerAccountStore
         finally { gate.Release(); }
     }
 
+    public async Task<PlayerAccount?> GetByDisplayNameAsync(string normalizedDisplayName, CancellationToken cancellationToken = default)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try { return (await ReadAsync(cancellationToken)).FirstOrDefault(account => Taken(account, normalizedDisplayName)); }
+        finally { gate.Release(); }
+    }
+
     private static bool Taken(PlayerAccount account, string? normalizedDisplayName) =>
         normalizedDisplayName is not null && account.DisplayName is not null &&
         DisplayNames.Normalize(account.DisplayName) == normalizedDisplayName;

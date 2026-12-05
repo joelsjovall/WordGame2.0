@@ -79,14 +79,17 @@ public sealed class ApiContractTests
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var paths = document.RootElement.GetProperty("paths");
-        Assert.Equal(53, paths.EnumerateObject().Count());
+        Assert.Equal(63, paths.EnumerateObject().Count());
         Assert.True(paths.TryGetProperty("/api/v1/antiforgery", out _));
         foreach (var path in new[] { "/api/v1/accounts/register", "/api/v1/accounts/login",
             "/api/v1/accounts/logout", "/api/v1/accounts/logout-all", "/api/v1/accounts/recovery/start",
             "/api/v1/accounts/recover", "/api/v1/accounts/recovery/verify", "/api/v1/accounts/recovery/rotate",
             "/api/v1/accounts/password", "/api/v1/accounts/me", "/api/v1/accounts/me/export", "/api/v1/accounts/reauthenticate",
             "/api/v1/accounts/link-guest", "/api/v1/players/me", "/api/v1/players/me/matches", "/api/v1/players/me/matches/{matchId}", "/api/v1/accounts/me/preferences",
-            "/api/v1/accounts/me/sessions", "/api/v1/accounts/me/sessions/{sessionId}", "/api/v1/auth/me" })
+            "/api/v1/accounts/me/sessions", "/api/v1/accounts/me/sessions/{sessionId}", "/api/v1/auth/me",
+            "/api/v1/friends", "/api/v1/friends/invites", "/api/v1/friends/requests", "/api/v1/friends/requests/{playerId}/accept",
+            "/api/v1/friends/requests/{playerId}", "/api/v1/friends/{playerId}", "/api/v1/friends/blocks/{playerId}",
+            "/api/v1/friends/{playerId}/invites", "/api/v1/friends/invites/{inviteId}/accept", "/api/v1/friends/invites/{inviteId}" })
         { Assert.True(paths.TryGetProperty(path, out _), path); }
         Assert.True(paths.TryGetProperty("/api/v1/daily", out _));
         Assert.True(paths.TryGetProperty("/api/v1/daily/start", out _));

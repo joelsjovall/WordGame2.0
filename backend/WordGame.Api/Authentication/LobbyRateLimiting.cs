@@ -24,6 +24,8 @@ internal static class LobbyRateLimiting
     internal const string ProfileWrite = "profile-write";
     internal const string Export = "export";
     internal const string General = "general";
+    internal const string FriendRequest = "friend-request";
+    internal const string FriendInvite = "friend-invite";
 
     internal static void AddLobbyRateLimiting(this WebApplicationBuilder builder)
     {
@@ -63,6 +65,8 @@ internal static class LobbyRateLimiting
             AddWindow(ProfileWrite, 20, TimeSpan.FromHours(1), byUser: true);
             AddWindow(Export, 2, TimeSpan.FromDays(1), byUser: true);
             AddWindow(General, 600, TimeSpan.FromMinutes(1), byUser: true);
+            AddWindow(FriendRequest, 20, TimeSpan.FromHours(1), byUser: true);
+            AddWindow(FriendInvite, 60, TimeSpan.FromHours(1), byUser: true);
 
             void AddWindow(string policy, int defaultPermits, TimeSpan defaultWindow, bool byUser)
             {
