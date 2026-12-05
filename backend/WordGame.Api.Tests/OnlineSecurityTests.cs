@@ -186,7 +186,8 @@ public sealed class OnlineSecurityTests
     private sealed class SecurityLog : ILoggerProvider, ILogger
     {
         internal readonly ConcurrentBag<string> Messages = [];
-        public ILogger CreateLogger(string categoryName) => categoryName == "WordGame.Security" ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        public ILogger CreateLogger(string categoryName) => categoryName is "WordGame.Security" or "WordGame.SecurityEvents"
+            ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Messages.Add(formatter(state, exception));

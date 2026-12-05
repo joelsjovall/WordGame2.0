@@ -220,6 +220,7 @@ app.MapLobbyPlayerEndpoints();
 app.MapSpectatorEndpoints();
 
 app.UseConfiguredCors();
+app.UseAuthBodyLimit();
 app.UseAuthentication();
 app.UseAntiforgeryValidation();
 app.UseAuthorization();

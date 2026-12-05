@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using WordGame.Api.Contracts.V1;
 using WordGame.Api.Errors;
@@ -113,6 +114,30 @@ internal static class WebSecurity
                 }
                 return Task.CompletedTask;
             });
+            await next(context);
+        });
+    }
+
+    // security.md §11: account and auth requests are small JSON documents. Larger bodies are refused before model binding.
+    internal const long AuthBodyLimit = 16 * 1024;
+
+    internal static void UseAuthBodyLimit(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            if (path.StartsWithSegments("/api/v1/accounts") || path.StartsWithSegments("/api/v1/auth") ||
+                path.StartsWithSegments("/api/v1/players/me"))
+            {
+                if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+                { limit.MaxRequestBodySize = AuthBodyLimit; }
+                if (context.Request.ContentLength > AuthBodyLimit)
+                {
+                    await ApiProblems.WriteAsync(context, ApiProblems.Create(context, StatusCodes.Status413PayloadTooLarge,
+                        "The request is too large."), context.RequestAborted);
+                    return;
+                }
+            }
             await next(context);
         });
     }

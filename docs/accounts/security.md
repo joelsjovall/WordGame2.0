@@ -86,6 +86,8 @@ See [authentication.md](authentication.md) §5. Requirements in short: HttpOnly,
 
 ## 12. Threat model
 
+The F078 review results, with evidence for each threat, are in [security-review.md](security-review.md).
+
 | # | Threat | Example | Mitigations | Ticket(s) | Tested in |
 |---|---|---|---|---|---|
 | T1 | Credential stuffing / brute force | Bots try leaked passwords | Lockout, rate limits per IP and account, breached-password check, generic errors | F071, F070 | testing.md §Login |
