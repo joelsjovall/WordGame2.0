@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Button, IconButton, TextField } from '../components/ui.tsx'
+import { Button, TextField } from '../components/ui.tsx'
 import { LetterTile, PixelIcon } from '../components/pixel.tsx'
 import { HowToPlay } from '../components/HowToPlay.tsx'
 import { PixelAvatar } from '../features/avatar/PixelAvatar.tsx'
@@ -46,12 +46,6 @@ export function HomePage() {
     void navigate(`/join?code=${encodeURIComponent(normalized)}`)
   }
 
-  function openSettings() {
-    const settings = document.getElementById('game-settings')
-    settings?.scrollIntoView({ block: 'nearest' })
-    settings?.focus()
-  }
-
   return (
     <main className="page home-page">
       <header className="home-bar">
@@ -79,9 +73,15 @@ export function HomePage() {
           </Link>
           <HowToPlay label="Rules" icon={<PixelIcon name="rules" />} />
         </nav>
-        <IconButton label="Settings" onClick={openSettings}>
+        <Link
+          to="/settings"
+          className="wg-button wg-icon-button"
+          data-variant="secondary"
+          aria-label="Settings"
+          title="Settings"
+        >
           <PixelIcon name="settings" />
-        </IconButton>
+        </Link>
       </header>
 
       <section className="home-hero" aria-labelledby="home-title">

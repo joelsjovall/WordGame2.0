@@ -9,7 +9,11 @@ public sealed record PlayerAccount(Guid Id, Guid PlayerId, string Username, stri
     string PasswordHash, DateTimeOffset CreatedAt, IReadOnlyList<RecoveryCodeHash> RecoveryCodes,
     DateTimeOffset? RecoveryVerifiedAt, long Version, DateTimeOffset? DeletionPendingAt = null,
     string? DisplayName = null, int FailedLogins = 0, DateTimeOffset? LockedUntil = null,
-    DateTimeOffset? DisplayNameChangedAt = null);
+    DateTimeOffset? DisplayNameChangedAt = null, PlayerPreferences? Preferences = null);
+
+// F064: app preferences synced for registered players (guests keep them on the device). UpdatedAt is server time.
+public sealed record PlayerPreferences(bool SoundEffects, bool Vibration, bool LowTimeWarning, bool MatchFoundNotification,
+    DateTimeOffset UpdatedAt);
 
 public interface IPlayerAccountStore
 {

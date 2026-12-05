@@ -22,6 +22,11 @@ internal static class AccountProfileEndpoints
         group.MapPost("/export", ExportAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.Export).WithName("ExportPlayerAccount")
             .Produces<AccountExportResponse>().Produces(401).Produces(429);
+        group.MapGet("/preferences", PreferencesAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy)
+            .WithName("GetAccountPreferences").Produces<AccountPreferencesResponse>().Produces(401);
+        group.MapPut("/preferences", SavePreferencesAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy)
+            .AddEndpointFilter<SameOriginWriteFilter>().RequireRateLimiting(LobbyRateLimiting.Account)
+            .WithName("SaveAccountPreferences").Produces<AccountPreferencesResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
         group.MapDelete("", DeleteAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy).AddEndpointFilter<SameOriginWriteFilter>()
             .RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount).WithName("DeletePlayerAccount")
             .Produces(204).Produces(400).Produces(401).Produces(409);
@@ -34,6 +39,44 @@ internal static class AccountProfileEndpoints
         if (account is null) { return TypedResults.NotFound(); }
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(AccountSecurity.Response(account));
+    }
+
+    internal static PreferencesResponse? Preferences(PlayerAccount account) => account.Preferences is { } value
+        ? new(value.SoundEffects, value.Vibration, value.LowTimeWarning, value.MatchFoundNotification, value.UpdatedAt) : null;
+
+    private static async Task<IResult> PreferencesAsync(HttpContext context, IPlayerAccountStore accounts,
+        CancellationToken cancellationToken)
+    {
+        var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
+        if (account is null) { return TypedResults.Unauthorized(); }
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new AccountPreferencesResponse(Preferences(account)));
+    }
+
+    // The whole set is replaced; the server stamps the time used for the login merge.
+    private static async Task<IResult> SavePreferencesAsync(UpdatePreferencesRequest request, HttpContext context,
+        IPlayerAccountStore accounts, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (request is not { SoundEffects: { } sound, Vibration: { } vibration, LowTimeWarning: { } warning,
+            MatchFoundNotification: { } notification })
+        { return AccountSecurity.Error(context, 400, "Send every preference as true or false."); }
+        // A concurrent account change (for example a login counter) only needs a fresh read, not a client retry.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
+            if (account is null) { return TypedResults.Unauthorized(); }
+            var next = account with
+            {
+                Preferences = new PlayerPreferences(sound, vibration, warning, notification, clock.GetUtcNow()),
+                Version = account.Version + 1
+            };
+            if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken))
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                return TypedResults.Ok(new AccountPreferencesResponse(Preferences(next)));
+            }
+        }
+        return AccountSecurity.Error(context, 409, "Your preferences changed at the same time. Try again.");
     }
 
     private static async Task<IResult> UpdateAsync(UpdateAccountRequest request, HttpContext context,
@@ -77,7 +120,7 @@ internal static class AccountProfileEndpoints
         return TypedResults.Ok(new AccountExportResponse(1, clock.GetUtcNow(), AccountSecurity.Response(account),
             await avatars.GetAsync(account.PlayerId, cancellationToken), account.DisplayNameChangedAt,
             activeSessions, Statistics(account.PlayerId, online), Statistics(account.PlayerId, partyHistory),
-            Matches(online, account.PlayerId, "online"), Matches(partyHistory, account.PlayerId, "party")));
+            Matches(online, account.PlayerId, "online"), Matches(partyHistory, account.PlayerId, "party"), Preferences(account)));
     }
 
     private static OnlineStatisticsResponse Statistics(Guid playerId, IReadOnlyList<OnlineMatchHistory> history)

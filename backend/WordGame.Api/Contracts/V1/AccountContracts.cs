@@ -35,4 +35,10 @@ public sealed record AccountExportResponse(int SchemaVersion, DateTimeOffset Exp
     WordGame.Application.Accounts.PlayerAvatar Avatar, DateTimeOffset? DisplayNameChangedAt,
     IReadOnlyList<AccountSessionResponse> Sessions, OnlineStatisticsResponse OnlineStatistics,
     OnlineStatisticsResponse PartyStatistics, IReadOnlyList<PlayerMatchResponse> OnlineMatches,
-    IReadOnlyList<PlayerMatchResponse> PartyMatches);
+    IReadOnlyList<PlayerMatchResponse> PartyMatches, PreferencesResponse? Preferences = null);
+// F064: every field is required; a missing value is rejected instead of silently becoming false.
+public sealed record UpdatePreferencesRequest(bool? SoundEffects, bool? Vibration, bool? LowTimeWarning, bool? MatchFoundNotification);
+public sealed record PreferencesResponse(bool SoundEffects, bool Vibration, bool LowTimeWarning, bool MatchFoundNotification,
+    DateTimeOffset UpdatedAt);
+// Preferences is null until the player saves them for the first time.
+public sealed record AccountPreferencesResponse(PreferencesResponse? Preferences);

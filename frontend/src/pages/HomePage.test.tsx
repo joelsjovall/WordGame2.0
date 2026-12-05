@@ -56,7 +56,10 @@ test('mode buttons describe each mode and guests see the guest state', () => {
     '/profile',
   )
   expect(screen.getByRole('link', { name: 'Sign up' })).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Settings' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+    'href',
+    '/settings',
+  )
   expect(screen.getByRole('navigation', { name: 'Main' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Rules' })).toBeVisible()
 })
