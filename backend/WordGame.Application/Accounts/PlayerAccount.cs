@@ -20,6 +20,10 @@ public interface IPlayerAccountStore
     // Uniqueness among registered players; the store's create is the final guard under concurrency.
     Task<bool> DisplayNameTakenAsync(string normalizedDisplayName, CancellationToken cancellationToken = default);
     Task<bool> TryCreateAsync(PlayerAccount account, CancellationToken cancellationToken = default);
+    // Guest linking Case C: the account moves to the guest's player (with its display name) atomically.
+    // account.PlayerId is the new player; previousPlayerId stays as an unlinked player row.
+    Task<bool> TryMovePlayerAsync(PlayerAccount account, Guid previousPlayerId, long expectedVersion,
+        CancellationToken cancellationToken = default);
     Task<bool> TryReplaceAsync(PlayerAccount account, long expectedVersion, CancellationToken cancellationToken = default);
     Task<bool> TryDeleteAsync(Guid accountId, long expectedVersion, CancellationToken cancellationToken = default);
 }

@@ -107,6 +107,59 @@ public sealed class PostgresPlayerAccountStore(NpgsqlDataSource dataSource) : IP
         catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation) { return false; }
     }
 
+    public async Task<bool> TryMovePlayerAsync(PlayerAccount account, Guid previousPlayerId, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        // One transaction: the display name leaves the previous player, the guest player takes it, and the account
+        // points at the guest player. The version check and unique player_id reject concurrent or repeated moves.
+        if (account.Version != expectedVersion + 1) { return false; }
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await ExecuteAsync(connection, transaction, cancellationToken,
+                "INSERT INTO players (id, created_at) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
+                account.PlayerId, account.CreatedAt);
+            await ExecuteAsync(connection, transaction, cancellationToken, """
+                UPDATE players SET display_name = NULL, normalized_display_name = NULL, display_name_changed_at = NULL,
+                    version = version + 1
+                WHERE id = $1
+                """, previousPlayerId);
+            if (account.DisplayName is not null)
+            {
+                await ExecuteAsync(connection, transaction, cancellationToken, """
+                    UPDATE players SET display_name = $2, normalized_display_name = $3, version = version + 1 WHERE id = $1
+                    """, account.PlayerId, account.DisplayName, DisplayNames.Normalize(account.DisplayName));
+            }
+            var moved = await ExecuteAsync(connection, transaction, cancellationToken, """
+                UPDATE player_accounts SET player_id = $1, version = $2, data = $3
+                WHERE id = $4 AND version = $5 AND player_id = $6 AND data->>'DeletionPendingAt' IS NULL
+                """, account.PlayerId, account.Version, new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = JsonSerializer.Serialize(account) },
+                account.Id, expectedVersion, previousPlayerId);
+            if (moved != 1)
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                return false;
+            }
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            return false;
+        }
+    }
+
+    private static async Task<int> ExecuteAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        CancellationToken cancellationToken, string sql, params object[] values)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var value in values)
+        { command.Parameters.Add(value as NpgsqlParameter ?? new NpgsqlParameter { Value = value }); }
+        return await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<bool> TryDeleteAsync(Guid accountId, long expectedVersion, CancellationToken cancellationToken = default)
     {
         // The player row stays for retained match references; its public name is removed with the account.

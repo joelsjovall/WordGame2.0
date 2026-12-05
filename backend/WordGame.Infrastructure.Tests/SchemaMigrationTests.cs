@@ -103,6 +103,32 @@ public sealed class SchemaMigrationTests
     }
 
     [PostgresFact]
+    public async Task AccountStoreMovesToTheGuestPlayerWithItsDisplayNameOnceAndAtomically()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresPlayerAccountStore(database.DataSource);
+        var account = Account() with { DisplayName = "Ada Lovelace" };
+        var other = Account() with { Username = "Other", NormalizedUsername = "OTHER", DisplayName = "Other Name" };
+        Assert.True(await store.TryCreateAsync(account));
+        Assert.True(await store.TryCreateAsync(other));
+        var guestPlayer = Guid.NewGuid();
+
+        var moved = account with { PlayerId = guestPlayer, Version = 1 };
+        Assert.True(await store.TryMovePlayerAsync(moved, account.PlayerId, 0));
+        Assert.Equal(account.Id, (await store.GetByPlayerIdAsync(guestPlayer))?.Id);
+        Assert.Null(await store.GetByPlayerIdAsync(account.PlayerId));
+        Assert.Equal(1, await database.CountAsync($"players WHERE id = '{guestPlayer}' AND normalized_display_name = 'ADA LOVELACE'"));
+        Assert.Equal(1, await database.CountAsync($"players WHERE id = '{account.PlayerId}' AND display_name IS NULL"));
+
+        // A repeated or stale move, or a move onto a player that belongs to another account, changes nothing.
+        Assert.False(await store.TryMovePlayerAsync(moved with { Version = 2 }, account.PlayerId, 1));
+        Assert.False(await store.TryMovePlayerAsync(moved with { PlayerId = other.PlayerId, Version = 2 }, guestPlayer, 1));
+        Assert.Equal(guestPlayer, (await store.GetByPlayerIdAsync(guestPlayer))?.PlayerId);
+        Assert.Equal(1, await database.CountAsync($"players WHERE id = '{guestPlayer}' AND normalized_display_name = 'ADA LOVELACE'"));
+    }
+
+    [PostgresFact]
     public async Task AccountStoreCreatesThePlayerAndDeletionKeepsItWithoutAPublicName()
     {
         await using var database = await PostgresDatabase.CreateAsync();

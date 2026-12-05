@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { GuestLinkPrompt } from '../features/account/GuestLinkPrompt.tsx'
 import { PasswordField } from '../features/account/PasswordField.tsx'
 import { RecoveryCodes } from '../features/account/RecoveryCodes.tsx'
 import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
@@ -10,6 +11,7 @@ import {
 } from '../services/api/accounts.ts'
 import { guestsApi } from '../services/api/guests.ts'
 import { authStore } from '../services/auth/auth.ts'
+import type { GuestLinkOffer } from '../services/auth/authStore.ts'
 import { safeReturnUrl } from '../services/auth/returnUrl.ts'
 import '../features/account/account.css'
 
@@ -24,6 +26,7 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [created, setCreated] = useState<AccountRegistration | null>(null)
+  const [linkOffer, setLinkOffer] = useState<GuestLinkOffer | null>(null)
   const [verificationCode, setVerificationCode] = useState('')
   const [confirmGuestLink, setConfirmGuestLink] = useState(true)
   const [guestHistoryConflict, setGuestHistoryConflict] = useState(false)
@@ -48,15 +51,16 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
         setPassword('')
         void authStore.load().catch(() => undefined)
       } else {
-        authStore.signedIn(
-          await accountsApi.login({
-            username: username.trim(),
-            password,
-            rememberMe,
-            confirmDiscardGuestHistory: confirmGuestHistory,
-          }),
-        )
-        void navigate(returnUrl, { replace: true })
+        const state = await accountsApi.login({
+          username: username.trim(),
+          password,
+          rememberMe,
+          confirmDiscardGuestHistory: confirmGuestHistory,
+        })
+        authStore.signedIn(state)
+        setPassword('')
+        if (state.link) setLinkOffer(state.link)
+        else void navigate(returnUrl, { replace: true })
       }
     } catch (failure) {
       if (!register && failure instanceof ApiError && failure.status === 409)
@@ -100,18 +104,25 @@ export function AccountAccessPage({ mode }: { mode: 'register' | 'login' }) {
       <div className="account-heading">
         <p className="eyebrow">Your game, your progress</p>
         <h1>
-          {created
-            ? 'Account created'
-            : register
-              ? 'Create your account'
-              : 'Log in'}
+          {linkOffer
+            ? "You're logged in"
+            : created
+              ? 'Account created'
+              : register
+                ? 'Create your account'
+                : 'Log in'}
         </h1>
         <p>
           Keep your Online match history and statistics across devices. An
           account is optional; you can always play as a guest.
         </p>
       </div>
-      {created ? (
+      {linkOffer ? (
+        <GuestLinkPrompt
+          offer={linkOffer}
+          onDone={() => void navigate(returnUrl, { replace: true })}
+        />
+      ) : created ? (
         <div className="wg-card account-card">
           <p>
             Welcome, {created.displayName}. Your guest matches and stats now

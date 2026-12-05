@@ -202,3 +202,33 @@ test('server validation errors are announced', async () => {
     'That display name is taken.',
   )
 })
+
+test('a login with guest progress asks before linking instead of navigating away', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(accountsApi, 'login').mockResolvedValue({
+    ...signedIn,
+    link: { outcome: 'offer', intentId: 'intent-1' },
+  })
+  render(
+    <MemoryRouter initialEntries={['/account/login']}>
+      <Routes>
+        <Route
+          path="/account/login"
+          element={<AccountAccessPage mode="login" />}
+        />
+        <Route path="/profile" element={<h1>Signed in profile</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Username' }), 'player_1')
+  await user.type(screen.getByLabelText('Password'), 'secure-password-123')
+  await user.click(screen.getByRole('button', { name: 'Log in' }))
+  expect(
+    await screen.findByRole('heading', { name: 'Keep your guest progress?' }),
+  ).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Not now' }))
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  expect(
+    await screen.findByRole('heading', { name: 'Signed in profile' }),
+  ).toBeVisible()
+})

@@ -27,6 +27,10 @@ internal static class AccountAuthEndpoints
         group.MapPost("/reauthenticate", ReauthenticateAsync).RequireAuthorization(PlayerAuthentication.AccountPolicy)
             .AddEndpointFilter<SameOriginWriteFilter>().RequireRateLimiting(LobbyRateLimiting.AuthLoginAccount)
             .WithName("ReauthenticatePlayerAccount").Produces<AuthStateResponse>().Produces(401).Produces(403).Produces(429);
+        group.MapPost("/link-guest", LinkGuestAsync).RequireAuthorization(PlayerAuthentication.RecentAuthPolicy)
+            .AddEndpointFilter<SameOriginWriteFilter>().RequireRateLimiting(LobbyRateLimiting.AuthLink)
+            .WithName("LinkGuestToPlayerAccount").Produces<AuthStateResponse>().Produces(400).Produces(401).Produces(403)
+            .Produces(404).Produces(409).Produces(429);
         // The frontend's single source of authentication state (authentication.md §11); never 401.
         app.MapGet("/api/v1/auth/me", AuthStateAsync).AllowAnonymous().RequireRateLimiting(LobbyRateLimiting.General)
             .WithTags("Accounts").WithName("GetAuthState").Produces<AuthStateResponse>().Produces(429);
@@ -48,7 +52,7 @@ internal static class AccountAuthEndpoints
 
     private static async Task<IResult> RegisterAsync(RegisterAccountRequest request, HttpContext context,
         IPlayerAccountStore accounts, GuestAvatarStore guests, IGuestSessionStore sessions, IBreachedPasswordCheck breached,
-        TimeProvider clock, CancellationToken cancellationToken)
+        PlayerLinkService links, TimeProvider clock, CancellationToken cancellationToken)
     {
         // authentication.md §3, adapted to D12: the account takes over the caller's verified guest player (Case A).
         // Validation happens before anything is written, so a failed registration leaves the guest untouched.
@@ -80,12 +84,13 @@ internal static class AccountAuthEndpoints
                 AccountSecurity.Normalize(request.Username), "", now, codes.Hashed, null, 0,
                 Avatar: guests.Get(current.PlayerId), DisplayName: displayName);
             account = account with { PasswordHash = AccountSecurity.HashPassword(account, request.Password) };
-            if (!await accounts.TryCreateAsync(account, cancellationToken))
+            // Case A: created on the guest player; after commit every copy of the guest credential is revoked.
+            if (!await links.RegisterAsync(account, cancellationToken))
             { return AccountSecurity.Error(context, 409, "Unable to create an account with these details. Try another username or display name."); }
-            // After commit: the guest credential (and any copy of it) is revoked and the session rotates.
-            await sessions.RevokeAllAsync(account.PlayerId, SessionRevocationReason.Rotated, CancellationToken.None);
             await PlayerAuthentication.SignInAsync(context, sessions, account.PlayerId, PlayerSessionKind.Account, persistent: false);
-            SecurityEvents.AccountRegistered(SecurityEvents.Log(context), account.PlayerId);
+            var events = SecurityEvents.Log(context);
+            SecurityEvents.AccountRegistered(events, account.PlayerId);
+            SecurityEvents.GuestLinked(events, account.Id, account.PlayerId, "A");
             return TypedResults.Json(new RegisteredAccountResponse(account.PlayerId, account.Username, account.CreatedAt,
                 false, codes.Plain, null, displayName), statusCode: StatusCodes.Status201Created);
         }
@@ -93,7 +98,7 @@ internal static class AccountAuthEndpoints
     }
 
     private static async Task<IResult> LoginAsync(LoginAccountRequest request, HttpContext context,
-        IPlayerAccountStore accounts, IGuestSessionStore sessions, GuestAvatarStore guests, TimeProvider clock,
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, PlayerLinkService links, TimeProvider clock,
         CancellationToken cancellationToken)
     {
         // authentication.md §4: unknown, wrong, locked and deleted all return the same 401 after one hash verification.
@@ -112,13 +117,60 @@ internal static class AccountAuthEndpoints
             }
             var failure = await VerifyWithLockoutAsync(account, password, accounts, clock, events, cancellationToken);
             if (failure is not null) { return failure(context); }
-            var guest = PlayerAuthentication.Session(context);
-            if (guest is not null && guest.PlayerId != account.PlayerId && !request.ConfirmDiscardGuestHistory)
-            { return AccountSecurity.Error(context, 409, "Switching accounts ends this guest session and does not link its games. Confirm to continue."); }
+            // Guest linking (player-identity.md §4): this request proves control of both the guest and the account.
+            var current = PlayerAuthentication.Session(context);
+            var guest = current?.Kind == PlayerSessionKind.Guest && current.PlayerId != account.PlayerId ? current : null;
+            var linkCase = guest is null ? (GuestLinkCase?)null
+                : await links.ClassifyAsync(guest.PlayerId, account, cancellationToken);
+            if (linkCase == GuestLinkCase.E)
+            {
+                SecurityEvents.GuestLinkRejected(events, account.Id, "guest-already-linked");
+                return AccountSecurity.Error(context, 409, "Unable to log in from this session. Reload and try again.");
+            }
+            if (linkCase == GuestLinkCase.D && !request.ConfirmDiscardGuestHistory)
+            { return AccountSecurity.Error(context, 409, "This account already has match history, so this guest session's games cannot be linked to it. Confirm to continue."); }
             // Every successful login rotates the session, including a repeat login on the same device.
-            await AccountSecurity.SignInAsync(context, sessions, account.PlayerId, request.RememberMe);
+            var session = await AccountSecurity.SignInAsync(context, sessions, account.PlayerId, request.RememberMe);
             SecurityEvents.LoginSucceeded(events, account.PlayerId, request.RememberMe ? "password+remember" : "password");
-            return TypedResults.Ok(AuthState(account));
+            var link = linkCase switch
+            {
+                GuestLinkCase.C => new GuestLinkResponse("offer", links.Offer(account, guest!.PlayerId, session.Id)),
+                GuestLinkCase.D => new GuestLinkResponse("kept-separate", null),
+                _ => null
+            };
+            return TypedResults.Ok(AuthState(account) with { Link = link });
+        }
+        finally { AccountSecurity.AuthMutationGate.Release(); }
+    }
+
+    private static async Task<IResult> LinkGuestAsync(LinkGuestRequest request, HttpContext context,
+        IPlayerAccountStore accounts, IGuestSessionStore sessions, PlayerLinkService links, CancellationToken cancellationToken)
+    {
+        // Case C: explicit confirmation, RecentAuth (policy) and the server-issued intent from the login that proved the guest.
+        if (!request.Confirm) { return AccountSecurity.Error(context, 400, "Confirm keeping your guest progress."); }
+        await AccountSecurity.AuthMutationGate.WaitAsync(cancellationToken);
+        try
+        {
+            var account = await CurrentAsync(context, accounts, cancellationToken);
+            var session = PlayerAuthentication.Session(context);
+            if (session is not null && links.CompletedFor(request.IntentId, session.Id) is { } linkedPlayer &&
+                await accounts.GetByPlayerIdAsync(linkedPlayer, cancellationToken) is { DeletionPendingAt: null } linkedAccount)
+            { return TypedResults.Ok(AuthState(linkedAccount)); }
+            if (account is null || session is null) { return AccountSecurity.Error(context, 401, "Authentication required."); }
+            var events = SecurityEvents.Log(context);
+            var result = await links.LinkAsync(request.IntentId, account, session, cancellationToken);
+            if (result.Account is null)
+            {
+                SecurityEvents.GuestLinkRejected(events, account.Id, result.Status == 404 ? "intent" : "case");
+                return AccountSecurity.Error(context, result.Status, result.Problem!);
+            }
+            if (result.Account.PlayerId != session.PlayerId)
+            {
+                var persistent = (await context.AuthenticateAsync()).Properties?.IsPersistent ?? false;
+                await PlayerAuthentication.SignInAsync(context, sessions, result.Account.PlayerId, PlayerSessionKind.Account, persistent);
+                SecurityEvents.GuestLinked(events, account.Id, result.Account.PlayerId, "C");
+            }
+            return TypedResults.Ok(AuthState(result.Account));
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }
     }

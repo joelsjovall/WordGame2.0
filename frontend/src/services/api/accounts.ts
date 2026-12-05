@@ -62,6 +62,14 @@ export const accountsApi = {
       ...(signal ? { signal } : {}),
     })
   },
+  // Case C: confirms the server-issued offer from the login that proved control of the guest.
+  linkGuest(intentId: string): Promise<AuthStateResponse> {
+    return apiClient.request('/api/v1/accounts/link-guest', {
+      ...options,
+      method: 'POST',
+      body: { intentId, confirm: true },
+    })
+  },
   reauthenticate(password: string): Promise<AuthStateResponse> {
     return apiClient.request('/api/v1/accounts/reauthenticate', {
       ...options,

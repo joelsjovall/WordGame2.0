@@ -226,6 +226,9 @@ public sealed class PlayerAccountTests
         using var guestClient = Client(factory);
         var accountId = await Guest(accountClient);
         await Register(accountClient, "ExistingPlayer");
+        // Both players have matches (Case D), so the guest history cannot be linked and needs confirmation.
+        await factory.Services.GetRequiredService<IOnlineStatisticsStore>().RecordAsync(
+            Match(accountId, Guid.NewGuid(), "Account"));
         var guestId = await Guest(guestClient);
         await factory.Services.GetRequiredService<IOnlineStatisticsStore>().RecordAsync(
             Match(guestId, Guid.NewGuid(), "Guest"));
@@ -237,7 +240,7 @@ public sealed class PlayerAccountTests
             new LoginAccountRequest("ExistingPlayer", Password, true));
         confirmed.EnsureSuccessStatusCode();
         Assert.Equal(accountId, (await confirmed.Content.ReadFromJsonAsync<AuthStateResponse>())!.Player!.Id);
-        Assert.Empty((await guestClient.GetFromJsonAsync<OnlineHistoryResponse>("/api/v1/players/me/history", Json))!.Items);
+        Assert.Single((await guestClient.GetFromJsonAsync<OnlineHistoryResponse>("/api/v1/players/me/history", Json))!.Items);
         Assert.Single(await factory.Services.GetRequiredService<IOnlineStatisticsStore>().GetHistoryAsync(guestId));
     }
 
