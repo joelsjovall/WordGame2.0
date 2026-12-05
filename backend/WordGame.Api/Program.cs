@@ -9,12 +9,14 @@ using Npgsql;
 using WordGame.Api.Authentication;
 using WordGame.Api.Endpoints;
 using WordGame.Api.Errors;
+using WordGame.Api.Friends;
 using WordGame.Api.OpenApi;
 using WordGame.Api.Sessions;
 using WordGame.Application.Accounts;
 using WordGame.Application.Categories;
 using WordGame.Application.Challenges;
 using WordGame.Application.Daily;
+using WordGame.Application.Friends;
 using WordGame.Application.Games;
 using WordGame.Application.Lobbies;
 using WordGame.Application.Matchmaking;
@@ -26,6 +28,7 @@ using WordGame.Domain;
 using WordGame.Infrastructure.Accounts;
 using WordGame.Infrastructure.Categories;
 using WordGame.Infrastructure.Database;
+using WordGame.Infrastructure.Friends;
 using WordGame.Infrastructure.Players;
 using WordGame.Infrastructure.Sessions;
 using WordGame.Infrastructure.Statistics;
@@ -103,6 +106,7 @@ if (!string.IsNullOrWhiteSpace(statisticsConnection))
     builder.Services.AddSingleton<IPlayerAccountStore, PostgresPlayerAccountStore>();
     builder.Services.AddSingleton<IAuthSessionRepository, PostgresAuthSessionRepository>();
     builder.Services.AddSingleton<IPlayerAvatarStore, PostgresPlayerAvatarStore>();
+    builder.Services.AddSingleton<IFriendStore, PostgresFriendStore>();
 }
 else
 {
@@ -114,6 +118,7 @@ else
         Path.GetFullPath(builder.Configuration["Accounts:File"] ?? "Data/Accounts/accounts.json", builder.Environment.ContentRootPath)));
     builder.Services.AddSingleton<IAuthSessionRepository, InMemoryAuthSessionRepository>();
     builder.Services.AddSingleton<IPlayerAvatarStore, InMemoryPlayerAvatarStore>();
+    builder.Services.AddSingleton<IFriendStore, InMemoryFriendStore>();
 }
 builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();
@@ -122,6 +127,8 @@ builder.Services.AddSingleton<AccountAttemptLimiter>();
 builder.Services.AddSingleton<PlayerLinkService>();
 PwnedPasswordsCheck.Register(builder);
 builder.Services.AddSingleton<PlayerAvatarService>();
+builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<FriendService>();
 builder.Services.AddHostedService<PendingAccountDeletionWorker>();
 builder.Services.AddSingleton(_ => new LobbyRules(builder.Configuration.GetValue("Sessions:LobbyLifetime", TimeSpan.FromMinutes(30)),
     // A lobby needs time to establish its first stream; game-session grace independently permits zero.
@@ -214,6 +221,7 @@ app.MapAccountEndpoints();
 app.MapPlayerAvatarEndpoints();
 app.MapOnlineStatisticsEndpoints();
 app.MapPlayerProfileEndpoints();
+app.MapFriendEndpoints();
 app.MapAccountSessionEndpoints();
 app.MapOnlineRematchEndpoints();
 app.MapMatchmakingEndpoints();
@@ -227,6 +235,13 @@ app.UseAuthBodyLimit();
 app.UseAuthentication();
 app.UseAntiforgeryValidation();
 app.UseAuthorization();
+// F066: coarse presence for friends; only signed-in account players are tracked.
+app.Use(async (context, next) =>
+{
+    if (PlayerAuthentication.Session(context) is { Kind: PlayerSessionKind.Account } session)
+    { context.RequestServices.GetRequiredService<PresenceTracker>().Touch(session.PlayerId); }
+    await next();
+});
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");

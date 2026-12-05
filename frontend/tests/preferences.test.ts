@@ -34,7 +34,11 @@ function setup(options: { saved?: string; granted?: boolean } = {}) {
   }
   const load = vi.fn()
   const save = vi.fn(async (value: typeof defaultPreferences) => ({
-    preferences: { ...value, updatedAt: '2026-12-05T12:00:00Z' },
+    preferences: {
+      ...value,
+      updatedAt: '2026-12-05T12:00:00Z',
+      friendInvites: true,
+    },
   }))
   let now = new Date('2026-12-05T10:00:00Z')
   const preferences = createPreferences({
@@ -119,6 +123,7 @@ test('newer local changes win; newer account values are applied', async () => {
     preferences: {
       ...defaultPreferences,
       updatedAt: '2026-12-05T09:00:00Z',
+      friendInvites: true,
     },
   })
   await local.preferences.signedIn()
@@ -134,6 +139,7 @@ test('newer local changes win; newer account values are applied', async () => {
       lowTimeWarning: true,
       matchFoundNotification: true,
       updatedAt: '2026-12-05T11:00:00Z',
+      friendInvites: true,
     },
   })
   await remote.preferences.signedIn()
@@ -151,7 +157,11 @@ test('newer local changes win; newer account values are applied', async () => {
 test('signed-in changes are saved to the account until sign-out', async () => {
   const { preferences, load, save } = setup({ granted: true })
   load.mockResolvedValue({
-    preferences: { ...defaultPreferences, updatedAt: '2026-12-05T11:00:00Z' },
+    preferences: {
+      ...defaultPreferences,
+      updatedAt: '2026-12-05T11:00:00Z',
+      friendInvites: true,
+    },
   })
   await preferences.signedIn()
   await preferences.set({ matchFoundNotification: true })

@@ -12,8 +12,9 @@ public sealed record PlayerAccount(Guid Id, Guid PlayerId, string Username, stri
     DateTimeOffset? DisplayNameChangedAt = null, PlayerPreferences? Preferences = null);
 
 // F064: app preferences synced for registered players (guests keep them on the device). UpdatedAt is server time.
+// F066: FriendInvites ("friends can invite me to lobbies") defaults to true, also for preferences saved before F066.
 public sealed record PlayerPreferences(bool SoundEffects, bool Vibration, bool LowTimeWarning, bool MatchFoundNotification,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt, bool FriendInvites = true);
 
 public interface IPlayerAccountStore
 {
@@ -22,6 +23,8 @@ public interface IPlayerAccountStore
     Task<IReadOnlyList<PlayerAccount>> GetPendingDeletionAsync(CancellationToken cancellationToken = default);
     // Uniqueness among registered players; the store's create is the final guard under concurrency.
     Task<bool> DisplayNameTakenAsync(string normalizedDisplayName, CancellationToken cancellationToken = default);
+    // F066: finds a registered player by public display name (friend requests); never by the private username.
+    Task<PlayerAccount?> GetByDisplayNameAsync(string normalizedDisplayName, CancellationToken cancellationToken = default);
     Task<bool> TryCreateAsync(PlayerAccount account, CancellationToken cancellationToken = default);
     // Guest linking Case C: the account moves to the guest's player (with its display name) atomically.
     // account.PlayerId is the new player; previousPlayerId stays as an unlinked player row.
