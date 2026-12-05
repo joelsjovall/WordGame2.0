@@ -57,8 +57,11 @@ internal static class AccountProfileEndpoints
     private static async Task<IResult> SavePreferencesAsync(UpdatePreferencesRequest request, HttpContext context,
         IPlayerAccountStore accounts, TimeProvider clock, CancellationToken cancellationToken)
     {
-        if (request is not { SoundEffects: { } sound, Vibration: { } vibration, LowTimeWarning: { } warning,
-            MatchFoundNotification: { } notification })
+        if (request is not
+            {
+                SoundEffects: { } sound, Vibration: { } vibration, LowTimeWarning: { } warning,
+                MatchFoundNotification: { } notification
+            })
         { return AccountSecurity.Error(context, 400, "Send every preference as true or false."); }
         // A concurrent account change (for example a login counter) only needs a fresh read, not a client retry.
         for (var attempt = 0; attempt < 3; attempt++)
