@@ -8,10 +8,14 @@ export type LobbyInvitation = { lobbyId: string; lobbyCode: string }
 
 export function JoinLobbyForm({
   invitation,
+  initialCode = '',
 }: {
   invitation: LobbyInvitation | null
+  initialCode?: string
 }) {
-  const [code, setCode] = useState(invitation?.lobbyCode ?? '')
+  const [code, setCode] = useState(
+    invitation?.lobbyCode ?? initialCode.trim().toUpperCase().slice(0, 32),
+  )
   const [name, setName] = useState('')
   const navigate = useNavigate()
   const [error, setError] = useState('')

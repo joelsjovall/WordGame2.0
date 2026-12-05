@@ -1,15 +1,23 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button } from './ui.tsx'
 import './how-to-play.css'
 
-export function HowToPlay() {
+// `label` lets navigation show the opener as "Rules"; the dialog keeps its "How to Play" name.
+export function HowToPlay({
+  label = 'How to Play',
+  icon,
+}: {
+  label?: string
+  icon?: ReactNode
+} = {}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [answer, setAnswer] = useState<'raise' | 'call' | null>(null)
 
   return (
     <>
       <Button variant="secondary" onClick={() => dialog.current?.showModal()}>
-        How to Play
+        {icon}
+        {label}
       </Button>
       <dialog ref={dialog} className="how-to-play" aria-label="How to Play">
         <header className="how-to-play-heading">

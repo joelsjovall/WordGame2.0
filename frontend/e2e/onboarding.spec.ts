@@ -4,7 +4,7 @@ test('rules support keyboard, practice and mobile text reflow without navigation
   page,
 }) => {
   await page.goto('/')
-  const opener = page.getByRole('button', { name: 'How to Play', exact: true })
+  const opener = page.getByRole('button', { name: 'Rules', exact: true })
   await opener.focus()
   await page.keyboard.press('Enter')
   const rules = page.getByRole('dialog', { name: 'How to Play' })

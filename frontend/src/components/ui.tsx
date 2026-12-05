@@ -84,7 +84,7 @@ export function TextField({
   id,
   error,
   ...props
-}: ComponentProps<'input'> & { label: string; error?: string }) {
+}: ComponentProps<'input'> & { label: string; error?: string | undefined }) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
   const errorId = `${fieldId}-error`
