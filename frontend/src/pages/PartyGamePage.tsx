@@ -28,7 +28,12 @@ function GameRoom({ id }: { id: string }) {
       ) : lobby.status === 'completed' ? (
         <PartyResults lobby={lobby} playerId={playerId} accept={accept} />
       ) : lobby.gameId ? (
-        <GameView key={lobby.gameId} id={lobby.gameId} playerId={playerId} />
+        <GameView
+          key={lobby.gameId}
+          id={lobby.gameId}
+          playerId={playerId}
+          lobbyCode={lobby.lobbyCode}
+        />
       ) : (
         <p>Waiting for the match…</p>
       )}

@@ -14,8 +14,17 @@ import { useGameAudio } from './useGameAudio.ts'
 import { useGameFocus } from './useGameFocus.ts'
 import { useBidLog } from './useBidLog.ts'
 import { BidLog } from './BidLog.tsx'
+import { ReconnectionBanner } from './ReconnectionBanner.tsx'
 
-export function GameView({ id, playerId }: { id: string; playerId: string }) {
+export function GameView({
+  id,
+  playerId,
+  lobbyCode,
+}: {
+  id: string
+  playerId: string
+  lobbyCode?: string
+}) {
   const { state, connection, error: syncError } = useGameState(id)
   const focus = useGameFocus(state)
   useGameAudio(state, playerId, connection === 'connected')
@@ -27,7 +36,38 @@ export function GameView({ id, playerId }: { id: string; playerId: string }) {
   const bids = useBidLog(state)
   return (
     <div className="game-shell" {...focus}>
-      {state ? <GameHeader state={state} /> : <h1>Match started</h1>}
+      {state ? (
+        <GameHeader
+          state={state}
+          lobbyCode={lobbyCode}
+          actions={
+            !hasLeft &&
+            state.status === 'active' && (
+              <Button
+                variant="danger"
+                disabled={busy || !canAct}
+                aria-describedby={
+                  state.match.format === 'online' ? 'forfeit-help' : undefined
+                }
+                onClick={() =>
+                  void send({
+                    type:
+                      state.match.format === 'online'
+                        ? 'forfeitMatch'
+                        : 'leaveMatch',
+                  })
+                }
+              >
+                {state.match.format === 'online'
+                  ? 'Forfeit Match'
+                  : 'Leave match'}
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <h1>Match started</h1>
+      )}
       <HowToPlay />
       <div className="game-connection">
         <GameConnectionStatus connection={connection} />
@@ -43,81 +83,74 @@ export function GameView({ id, playerId }: { id: string; playerId: string }) {
         )}
       {state && (
         <>
-          <PlayerScoreboard state={state} playerId={playerId} />
-          {state.status === 'abandoned' && (
-            <section className="game-panel wg-card">
-              <h2>Match ended</h2>
-              <p>
-                {state.match.format === 'online'
-                  ? 'The match ended without a winner.'
-                  : 'The match ended before completion. Returning to the lobby results...'}
-              </p>
-            </section>
-          )}
-          {state.status === 'completed' &&
-            (state.match.format === 'online' ? (
-              <OnlineOutcome state={state} playerId={playerId} />
-            ) : (
-              <p role="status">
-                The match is complete. Preparing final results...
-              </p>
-            ))}
-          {state.match.format === 'online' &&
-            (state.status === 'completed' || state.status === 'abandoned') && (
-              <OnlineContinue state={state} playerId={playerId} />
-            )}
-          {hasLeft ? (
-            <p>
-              You left this match. Reopening this page will not rejoin it.{' '}
-              <Link to="/">Back to homepage</Link>
-            </p>
-          ) : (
-            <div
-              key={`${state.round?.id}/${state.round?.status}`}
-              className="game-stage"
-              data-phase={state.round?.status}
-            >
-              <GameControls
-                key={`${state.round?.id ?? ''}/${state.round?.status ?? ''}/${state.round?.highestBid?.wordCount ?? ''}`}
-                state={state}
-                playerId={playerId}
-                busy={busy || !canAct}
-                send={(command) => void send(command)}
-              />
+          <div className="game-layout">
+            <div className="game-col-players">
+              <PlayerScoreboard state={state} playerId={playerId} />
             </div>
-          )}
-          {state.status === 'active' &&
-            (state.round?.status === 'bidding' ||
-              state.round?.status === 'challenge') &&
-            !state.round.sealedOpeningPending && (
-              <BidLog state={state} bids={bids} />
-            )}
-          {!hasLeft && state.status === 'active' && (
-            <footer className="game-exit">
-              <Button
-                variant="danger"
-                disabled={busy || !canAct}
-                onClick={() =>
-                  void send({
-                    type:
-                      state.match.format === 'online'
-                        ? 'forfeitMatch'
-                        : 'leaveMatch',
-                  })
-                }
-              >
-                {state.match.format === 'online'
-                  ? 'Forfeit Match'
-                  : 'Leave match'}
-              </Button>
-              {state.match.format === 'online' && (
-                <p>
-                  Forfeiting ends this match and awards the win to your
-                  opponent.
-                </p>
+            <div className="game-col-main">
+              {state.status === 'active' && (
+                <ReconnectionBanner state={state} playerId={playerId} />
               )}
-            </footer>
-          )}
+              {state.status === 'abandoned' && (
+                <section className="game-panel wg-card">
+                  <h2>Match ended</h2>
+                  <p>
+                    {state.match.format === 'online'
+                      ? 'The match ended without a winner.'
+                      : 'The match ended before completion. Returning to the lobby results...'}
+                  </p>
+                </section>
+              )}
+              {state.status === 'completed' &&
+                (state.match.format === 'online' ? (
+                  <OnlineOutcome state={state} playerId={playerId} />
+                ) : (
+                  <p role="status">
+                    The match is complete. Preparing final results...
+                  </p>
+                ))}
+              {state.match.format === 'online' &&
+                (state.status === 'completed' ||
+                  state.status === 'abandoned') && (
+                  <OnlineContinue state={state} playerId={playerId} />
+                )}
+              {hasLeft ? (
+                <p>
+                  You left this match. Reopening this page will not rejoin it.{' '}
+                  <Link to="/">Back to homepage</Link>
+                </p>
+              ) : (
+                <div
+                  key={`${state.round?.id}/${state.round?.status}`}
+                  className="game-stage"
+                  data-phase={state.round?.status}
+                >
+                  <GameControls
+                    key={`${state.round?.id ?? ''}/${state.round?.status ?? ''}/${state.round?.highestBid?.wordCount ?? ''}`}
+                    state={state}
+                    playerId={playerId}
+                    busy={busy || !canAct}
+                    send={(command) => void send(command)}
+                  />
+                </div>
+              )}
+            </div>
+            {state.status === 'active' &&
+              (state.round?.status === 'bidding' ||
+                state.round?.status === 'challenge') &&
+              !state.round.sealedOpeningPending && (
+                <div className="game-col-log">
+                  <BidLog state={state} bids={bids} />
+                </div>
+              )}
+          </div>
+          {!hasLeft &&
+            state.status === 'active' &&
+            state.match.format === 'online' && (
+              <p className="game-exit-note" id="forfeit-help">
+                Forfeiting ends this match and awards the win to your opponent.
+              </p>
+            )}
         </>
       )}
     </div>

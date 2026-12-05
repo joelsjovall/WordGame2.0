@@ -3,6 +3,7 @@ import { MatchStandings } from './MatchStandings.tsx'
 import { ShareMatchResult } from './ShareMatchResult.tsx'
 import { BluffHighlight } from './BluffHighlight.tsx'
 import { MatchReplay } from './MatchReplay.tsx'
+import { MatchOutcomeHero } from './MatchOutcomeHero.tsx'
 import { Badge, Card } from '../../components/ui.tsx'
 
 export function OnlineOutcome({
@@ -20,6 +21,10 @@ export function OnlineOutcome({
   const won = result.winnerIds.includes(playerId)
   return (
     <Card className="game-results game-panel" aria-label="Online match outcome">
+      <MatchOutcomeHero
+        headline={result.isTie ? 'Draw!' : won ? 'You won!' : 'Match over'}
+        standings={result.standings}
+      />
       <h2 aria-live="polite" aria-atomic="true">
         {result.isTie ? 'Shared victory' : won ? 'You won' : 'Match over'}
       </h2>

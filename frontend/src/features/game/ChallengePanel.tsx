@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Button, Card, TextField } from '../../components/ui.tsx'
-import { ProgressSlots, TimerBar } from '../../components/pixel.tsx'
+import { LetterTile, ProgressSlots, TimerBar } from '../../components/pixel.tsx'
 import { ServerCountdown } from './ServerCountdown.tsx'
 import type { GamePanelProps } from './gameTypes.ts'
 import { useCompactEntry } from './useCompactEntry.ts'
@@ -45,6 +45,7 @@ export function ChallengePanel({
     state.players.find((player) => player.id === id)?.displayName ??
     'Another player'
   const bidder = name(challenge.playerId)
+  const latest = challenge.submissions.at(-1)
   const caller = name(challenge.callerId)
   const totalSeconds =
     state.match.challengeSeconds ??
@@ -156,7 +157,31 @@ export function ChallengePanel({
             </Button>
           </form>
         ) : (
-          <p role="status">{bidder} is naming words.</p>
+          <>
+            <p role="status">{bidder} is naming words.</p>
+            {latest && (
+              // Visual only: the word list and the feedback status announce the same word.
+              <div
+                className="game-live-tiles"
+                data-status={latest.status}
+                aria-hidden="true"
+              >
+                {Array.from(latest.text.slice(0, 24)).map((letter, index) =>
+                  letter.trim() ? (
+                    <LetterTile
+                      key={index}
+                      letter={letter.toUpperCase()}
+                      state={
+                        latest.status === 'accepted' ? 'highlight' : 'default'
+                      }
+                    />
+                  ) : (
+                    <span key={index} className="game-tile-gap" />
+                  ),
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
       <h3>Words on the table</h3>

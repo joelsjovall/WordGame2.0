@@ -216,10 +216,15 @@ test('Online players cancel, restore, decline, and enter the same game on deskto
       expect(scored.players[0]!.score).toBeGreaterThan(0)
       await first.setOffline(true)
       await expect(bob.getByLabel('Match scores')).toContainText('Reconnecting')
+      await expect(bob.getByText(/Alice lost connection/)).toBeVisible()
+      await expect(
+        bob.getByText(/they forfeit and you win the match/),
+      ).toBeVisible()
       await first.setOffline(false)
       await expect(
         alice.getByText('Connected to match.', { exact: true }),
       ).toBeVisible({ timeout: 15000 })
+      await expect(bob.getByText(/Alice lost connection/)).toHaveCount(0)
       const restoredResponse = await alice.request.get(
         `${backendUrl}/api/v1/games/${room.gameId}/state`,
       )
@@ -335,7 +340,7 @@ test('Online players cancel, restore, decline, and enter the same game on deskto
         bob.getByText('The rematch was declined.', { exact: true }),
       ).toBeVisible()
       await bob
-        .getByRole('button', { name: 'Find New Opponent', exact: true })
+        .getByRole('button', { name: 'Back to queue', exact: true })
         .click()
       await expect(bob).toHaveURL(/\/online$/)
       await expect(

@@ -1,5 +1,7 @@
+import { Link } from 'react-router'
 import { useOnlineContinue } from './useOnlineContinue.ts'
 import type { GameState } from '../../services/api/games.ts'
+import { Button } from '../../components/ui.tsx'
 
 export function OnlineContinue({
   state,
@@ -13,20 +15,40 @@ export function OnlineContinue({
     playerId,
   )
   const accepted = rematch?.acceptedPlayerIds.includes(playerId)
+  const agreeing = rematch?.status === 'pending' || rematch?.status === 'ready'
   return (
-    <section className="online-card" aria-label="Continue playing">
+    <section className="online-card game-rematch" aria-label="Continue playing">
+      <h2>Rematch?</h2>
+      {agreeing && rematch && (
+        // A rematch starts only when every player agrees; the server decides when that happens.
+        <ul className="game-rematch-players" aria-label="Rematch agreement">
+          {state.players.map((player) => {
+            const agreed = rematch.acceptedPlayerIds.includes(player.id)
+            return (
+              <li key={player.id} data-agreed={agreed}>
+                {player.id === playerId ? 'You' : player.displayName}:{' '}
+                {agreed ? 'Agreed' : 'Waiting…'}
+              </li>
+            )
+          })}
+        </ul>
+      )}
       {error && (
         <p role="alert">
           {error}{' '}
-          <button disabled={busy} onClick={retry}>
+          <Button variant="secondary" disabled={busy} onClick={retry}>
             Retry
-          </button>
+          </Button>
         </p>
       )}
       {rematch?.status === 'idle' && (
-        <button disabled={busy} onClick={() => void act('request')}>
+        <Button
+          variant="pink"
+          disabled={busy}
+          onClick={() => void act('request')}
+        >
           Request Rematch
-        </button>
+        </Button>
       )}
       {rematch?.status === 'pending' && (
         <>
@@ -37,13 +59,21 @@ export function OnlineContinue({
             Requests expire after 30 seconds.
           </p>
           {!accepted && (
-            <button disabled={busy} onClick={() => void act('accept')}>
+            <Button
+              variant="pink"
+              disabled={busy}
+              onClick={() => void act('accept')}
+            >
               Accept Rematch
-            </button>
+            </Button>
           )}
-          <button disabled={busy} onClick={() => void act('decline')}>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void act('decline')}
+          >
             Decline Rematch
-          </button>
+          </Button>
         </>
       )}
       {rematch?.status === 'declined' && (
@@ -60,12 +90,18 @@ export function OnlineContinue({
       {rematch?.status === 'ready' && (
         <p role="status">Starting your rematch…</p>
       )}
-      <button
-        disabled={busy || rematch?.status === 'ready'}
-        onClick={() => void act('find')}
-      >
-        Find New Opponent
-      </button>
+      <div className="game-rematch-actions">
+        <Button
+          variant="mint"
+          disabled={busy || rematch?.status === 'ready'}
+          onClick={() => void act('find')}
+        >
+          Back to queue
+        </Button>
+        <Link to="/" className="wg-button" data-variant="secondary">
+          Home
+        </Link>
+      </div>
     </section>
   )
 }

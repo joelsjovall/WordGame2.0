@@ -7,6 +7,7 @@ import { MatchStandings } from './MatchStandings.tsx'
 import { ShareMatchResult } from './ShareMatchResult.tsx'
 import { BluffHighlight } from './BluffHighlight.tsx'
 import { MatchReplay } from './MatchReplay.tsx'
+import { MatchOutcomeHero } from './MatchOutcomeHero.tsx'
 import { Button, Card } from '../../components/ui.tsx'
 import './game.css'
 
@@ -45,6 +46,16 @@ export function PartyResults({
       </h1>
       {lobby.lastResult ? (
         <>
+          <MatchOutcomeHero
+            headline={
+              lobby.lastResult.isTie
+                ? 'Draw!'
+                : lobby.lastResult.winnerIds.includes(playerId)
+                  ? 'You won!'
+                  : 'Match over'
+            }
+            standings={lobby.lastResult.standings}
+          />
           <h2 aria-live="polite" aria-atomic="true">
             {lobby.lastResult.isTie ? 'Shared victory' : 'Winner'}:{' '}
             {lobby.lastResult.standings
@@ -91,6 +102,7 @@ export function PartyResults({
       <div className="lobby-actions">
         {playerId === lobby.hostPlayerId && (
           <Button
+            variant="pink"
             disabled={busy}
             onClick={() =>
               void act(() => lobbiesApi.rematch(lobby.id, lobby.version))
