@@ -15,9 +15,10 @@ public sealed record OnlineMatchHistory(Guid MatchId, DateTimeOffset CompletedAt
             ? player with { PlayerId = Guid.Empty, DisplayName = "Deleted player" } : player).ToArray()
     };
 
-    public static OnlineMatchHistory? From(SessionSnapshot session)
+    // Party matches use the same record (player-identity.md §7) but are stored separately and never feed Online statistics.
+    public static OnlineMatchHistory? From(SessionSnapshot session, MatchFormat format = MatchFormat.Online)
     {
-        if (session.Status != SessionStatus.Completed || session.Game.Result is not { Format: MatchFormat.Online } result)
+        if (session.Status != SessionStatus.Completed || session.Game.Result is not { } result || result.Format != format)
         {
             return null;
         }

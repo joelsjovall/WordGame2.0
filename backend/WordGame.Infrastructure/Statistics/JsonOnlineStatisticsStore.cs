@@ -4,7 +4,8 @@ using WordGame.Application.Statistics;
 namespace WordGame.Infrastructure.Statistics;
 
 // Immutable per-match records avoid aggregate read/modify/write races. Suitable for the single-instance launch.
-public sealed class JsonOnlineStatisticsStore(string directory) : IOnlineStatisticsStore
+// Party history uses a separate instance and directory.
+public sealed class JsonOnlineStatisticsStore(string directory) : IOnlineStatisticsStore, IPartyHistoryStore
 {
     private readonly string directory = Path.GetFullPath(directory);
     private readonly SemaphoreSlim gate = new(1, 1);

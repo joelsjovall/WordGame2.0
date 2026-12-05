@@ -11,9 +11,11 @@ export type PlayerProfile = {
   rank: { status: 'unranked' }
 }
 
+export type MatchMode = 'online' | 'party'
+
 export type PlayerMatch = {
   matchId: string
-  mode: 'online'
+  mode: MatchMode
   finishedAt: string
   result: 'win' | 'loss' | 'draw'
   score: number
@@ -35,8 +37,11 @@ export const playersApi = {
       ...(signal ? { signal } : {}),
     })
   },
-  statistics(signal?: AbortSignal): Promise<OnlineStatistics> {
-    return apiClient.request('/api/v1/players/me/statistics', {
+  statistics(
+    signal?: AbortSignal,
+    mode: MatchMode = 'online',
+  ): Promise<OnlineStatistics> {
+    return apiClient.request(`/api/v1/players/me/statistics?mode=${mode}`, {
       ...options,
       ...(signal ? { signal } : {}),
     })
@@ -44,11 +49,15 @@ export const playersApi = {
   matches(
     cursor: string | null,
     signal?: AbortSignal,
+    mode: MatchMode = 'online',
   ): Promise<PlayerMatchesPage> {
-    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-    return apiClient.request(`/api/v1/players/me/matches${query}`, {
-      ...options,
-      ...(signal ? { signal } : {}),
-    })
+    const query = cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
+    return apiClient.request(
+      `/api/v1/players/me/matches?mode=${mode}${query}`,
+      {
+        ...options,
+        ...(signal ? { signal } : {}),
+      },
+    )
   },
 }

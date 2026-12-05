@@ -28,4 +28,4 @@ public sealed record LinkGuestRequest(string IntentId, bool Confirm);
 public sealed record AuthPlayerResponse(Guid Id, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar);
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt);
 public sealed record AccountExportResponse(AccountResponse Account, OnlineStatisticsResponse Statistics,
-    OnlineHistoryResponse History);
+    OnlineHistoryResponse History, OnlineHistoryResponse PartyHistory);

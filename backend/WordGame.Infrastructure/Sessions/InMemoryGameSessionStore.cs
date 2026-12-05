@@ -7,7 +7,8 @@ using WordGame.Domain;
 
 namespace WordGame.Infrastructure.Sessions;
 
-public sealed class InMemoryGameSessionStore(TimeProvider clock, SessionRetention retention, IOnlineStatisticsStore? statistics = null) : IGameSessionStore
+public sealed class InMemoryGameSessionStore(TimeProvider clock, SessionRetention retention, IOnlineStatisticsStore? statistics = null,
+    IPartyHistoryStore? partyHistory = null) : IGameSessionStore
 {
     private readonly ConcurrentDictionary<Guid, SessionEntry> sessions = new();
 
@@ -101,10 +102,7 @@ public sealed class InMemoryGameSessionStore(TimeProvider clock, SessionRetentio
             var nextVersion = checked(entry.Version + 1);
             var result = committed.Snapshot(nextVersion);
             // Persist before publishing completion. Failure leaves the active draft uncommitted and retryable.
-            if (statistics is not null && OnlineMatchHistory.From(result) is { } completed)
-            {
-                await statistics.RecordAsync(completed, cancellationToken);
-            }
+            await RecordHistoryAsync(result, cancellationToken);
             entry.Session = committed;
             entry.Version = nextVersion;
             entry.Publish(SessionChangeKind.Updated);
@@ -200,10 +198,7 @@ public sealed class InMemoryGameSessionStore(TimeProvider clock, SessionRetentio
                     {
                         draft.EnsureConsistent();
                         var nextVersion = checked(entry.Version + 1);
-                        if (statistics is not null && OnlineMatchHistory.From(draft.Snapshot(nextVersion)) is { } completed)
-                        {
-                            await statistics.RecordAsync(completed, cancellationToken);
-                        }
+                        await RecordHistoryAsync(draft.Snapshot(nextVersion), cancellationToken);
                         entry.Session = draft;
                         entry.Version = nextVersion;
                         entry.Publish(SessionChangeKind.Updated);
@@ -241,6 +236,19 @@ public sealed class InMemoryGameSessionStore(TimeProvider clock, SessionRetentio
         if (entry.Removed)
         {
             throw new KeyNotFoundException("Game session was removed.");
+        }
+    }
+
+    // Both formats are recorded idempotently by match id before completion is published.
+    private async Task RecordHistoryAsync(SessionSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        if (statistics is not null && OnlineMatchHistory.From(snapshot) is { } online)
+        {
+            await statistics.RecordAsync(online, cancellationToken);
+        }
+        if (partyHistory is not null && OnlineMatchHistory.From(snapshot, MatchFormat.Party) is { } party)
+        {
+            await partyHistory.RecordAsync(party, cancellationToken);
         }
     }
 }

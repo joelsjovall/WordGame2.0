@@ -8,17 +8,22 @@ internal static class OnlineStatisticsEndpoints
     internal static void MapOnlineStatisticsEndpoints(this WebApplication app)
     {
         app.MapGet("/api/v1/players/me/statistics", StatisticsAsync).RequireAuthorization()
-            .WithTags("Players").WithName("GetOnlinePlayerStatistics").Produces<OnlineStatisticsResponse>().Produces(401);
+            .WithTags("Players").WithName("GetOnlinePlayerStatistics").Produces<OnlineStatisticsResponse>().Produces(400).Produces(401);
         app.MapGet("/api/v1/players/me/history", HistoryAsync).RequireAuthorization()
             .WithTags("Players").WithName("GetOnlinePlayerHistory").Produces<OnlineHistoryResponse>().Produces(401);
     }
 
-    private static async Task<IResult> StatisticsAsync(HttpContext context, IOnlineStatisticsStore store, CancellationToken cancellationToken)
+    // mode=online (default) or mode=party. Party results are calculated separately and never change Online statistics.
+    private static async Task<IResult> StatisticsAsync(HttpContext context, IOnlineStatisticsStore store, IPartyHistoryStore party,
+        string? mode, CancellationToken cancellationToken)
     {
         var actor = LobbyRequests.Actor(context);
         if (actor == Guid.Empty) { return TypedResults.Unauthorized(); }
+        if (mode is not null && mode != "online" && mode != "party") { return TypedResults.BadRequest(); }
         context.Response.Headers.CacheControl = "no-store";
-        var statistics = OnlinePlayerStatistics.Calculate(actor, await store.GetHistoryAsync(actor, cancellationToken));
+        var history = mode == "party"
+            ? await party.GetHistoryAsync(actor, cancellationToken) : await store.GetHistoryAsync(actor, cancellationToken);
+        var statistics = OnlinePlayerStatistics.Calculate(actor, history);
         return TypedResults.Ok(new OnlineStatisticsResponse(statistics.MatchesPlayed, statistics.Wins, statistics.Losses,
             statistics.Draws, statistics.WinPercentage, statistics.SuccessfulBluffChallenges, statistics.FailedBluffChallenges));
     }

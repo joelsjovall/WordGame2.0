@@ -134,6 +134,16 @@ public sealed class PlayerProfileTests
         var aliceCursor = PlayerProfileEndpoints.Encode(new OnlineHistoryCursor(DateTimeOffset.UtcNow.AddDays(1), Guid.NewGuid()));
         Assert.Empty((await bob.GetFromJsonAsync<PlayerMatchesResponse>("/api/v1/players/me/matches?cursor=" + aliceCursor, Json))!.Items);
 
+        // AUZ-02 (Party): only participant rows grant access, and unknown modes are rejected.
+        await factory.Services.GetRequiredService<IPartyHistoryStore>().RecordAsync(Match(aliceId, Guid.NewGuid(), DateTimeOffset.UtcNow, won: true, draw: false));
+        Assert.Single((await alice.GetFromJsonAsync<PlayerMatchesResponse>("/api/v1/players/me/matches?mode=party", Json))!.Items);
+        Assert.Empty((await bob.GetFromJsonAsync<PlayerMatchesResponse>($"/api/v1/players/me/matches?mode=party&playerId={aliceId}", Json))!.Items);
+        foreach (var path in new[] { "/api/v1/players/me/matches?mode=all", "/api/v1/players/me/statistics?mode=ranked" })
+        {
+            using var invalid = await bob.GetAsync(path);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        }
+
         // GAM-01: there is no write route for statistics, history or rank.
         foreach (var path in new[] { "/api/v1/players/me/statistics", "/api/v1/players/me/matches", "/api/v1/players/me" })
         {

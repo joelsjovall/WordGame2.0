@@ -165,6 +165,33 @@ public sealed class SchemaMigrationTests
     }
 
     [PostgresFact]
+    public async Task PartyHistoryIsIdempotentParticipantOnlyAndAnonymizedOnDeletion()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresPartyHistoryStore(database.DataSource);
+        Guid alice = Guid.NewGuid(), bob = Guid.NewGuid(), carol = Guid.NewGuid();
+        var match = new OnlineMatchHistory(Guid.NewGuid(), DateTimeOffset.UtcNow, MatchEndReason.Completed,
+            [new OnlinePlayerResult(alice, "Alice", 5, true, false, 1, 0), new OnlinePlayerResult(bob, "Bob", 3, false, false, 0, 1),
+             new OnlinePlayerResult(carol, "Carol", 1, false, false, 0, 0)]);
+        await store.RecordAsync(match);
+        await Task.WhenAll(store.RecordAsync(match with { Reason = MatchEndReason.Forfeit }), store.RecordAsync(match));
+
+        foreach (var participant in new[] { alice, bob, carol })
+        {
+            Assert.Equal(MatchEndReason.Completed, Assert.Single(await store.GetHistoryPageAsync(participant, null, 10)).Reason);
+        }
+        Assert.Empty(await store.GetHistoryAsync(Guid.NewGuid()));
+        Assert.Empty(await store.GetHistoryPageAsync(alice, new OnlineHistoryCursor(match.CompletedAt, match.MatchId), 10));
+
+        await store.AnonymizePlayerAsync(alice);
+        Assert.Empty(await store.GetHistoryAsync(alice));
+        var anonymized = Assert.Single(await store.GetHistoryAsync(bob));
+        Assert.DoesNotContain(anonymized.Players, player => player.PlayerId == alice || player.DisplayName == "Alice");
+        Assert.Contains(anonymized.Players, player => player.DisplayName == "Deleted player" && player.Score == 5);
+    }
+
+    [PostgresFact]
     public async Task AccountStoreCreatesThePlayerAndDeletionKeepsItWithoutAPublicName()
     {
         await using var database = await PostgresDatabase.CreateAsync();

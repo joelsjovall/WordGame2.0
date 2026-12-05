@@ -39,32 +39,37 @@ internal static class PlayerProfileEndpoints
             account?.DisplayName, avatar, account?.CreatedAt, new PlayerRankResponse("unranked")));
     }
 
-    private static async Task<IResult> MatchesAsync(HttpContext context, IOnlineStatisticsStore store, string? cursor, int? limit,
-        CancellationToken cancellationToken)
+    // mode=online (default) or mode=party; Party matches are read only through the caller's participant rows.
+    private static async Task<IResult> MatchesAsync(HttpContext context, IOnlineStatisticsStore online, IPartyHistoryStore party,
+        string? mode, string? cursor, int? limit, CancellationToken cancellationToken)
     {
         var session = PlayerAuthentication.Session(context);
         if (session is null) { return TypedResults.Unauthorized(); }
         var pageSize = limit ?? DefaultPageSize;
         OnlineHistoryCursor? before = null;
-        if (pageSize is < 1 or > MaximumPageSize || (cursor is not null && (before = Decode(cursor)) is null))
+        var isParty = mode == "party";
+        if ((mode is not null && mode != "online" && !isParty) || pageSize is < 1 or > MaximumPageSize ||
+            (cursor is not null && (before = Decode(cursor)) is null))
         {
             return TypedResults.Json(ApiProblems.Create(context, 400, "Invalid page request."), statusCode: 400,
                 contentType: "application/problem+json");
         }
         context.Response.Headers.CacheControl = "no-store";
         // One extra row tells whether another page exists without counting the whole history.
-        var page = await store.GetHistoryPageAsync(session.PlayerId, before, pageSize + 1, cancellationToken);
-        var items = page.Take(pageSize).Select(match => Item(match, session.PlayerId)).OfType<PlayerMatchResponse>().ToArray();
+        var page = isParty
+            ? await party.GetHistoryPageAsync(session.PlayerId, before, pageSize + 1, cancellationToken)
+            : await online.GetHistoryPageAsync(session.PlayerId, before, pageSize + 1, cancellationToken);
+        var items = page.Take(pageSize).Select(match => Item(match, session.PlayerId, isParty ? "party" : "online")).OfType<PlayerMatchResponse>().ToArray();
         var last = page.Count > pageSize ? page[pageSize - 1] : null;
         return TypedResults.Ok(new PlayerMatchesResponse(items,
             last is null ? null : Encode(new OnlineHistoryCursor(last.CompletedAt, last.MatchId))));
     }
 
-    private static PlayerMatchResponse? Item(OnlineMatchHistory match, Guid playerId)
+    private static PlayerMatchResponse? Item(OnlineMatchHistory match, Guid playerId, string mode)
     {
         var self = match.Players.FirstOrDefault(player => player.PlayerId == playerId);
         if (self is null) { return null; }
-        return new PlayerMatchResponse(match.MatchId, "online", match.CompletedAt,
+        return new PlayerMatchResponse(match.MatchId, mode, match.CompletedAt,
             self.Draw ? "draw" : self.Won ? "win" : "loss", self.Score, Enum.Parse<ApiMatchEndReason>(match.Reason.ToString()),
             match.Players.Where(player => player.PlayerId != playerId)
                 .Select(player => new MatchOpponentResponse(player.DisplayName, player.Score)).ToArray());

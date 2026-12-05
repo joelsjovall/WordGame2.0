@@ -255,6 +255,8 @@ public sealed class PlayerAccountTests
         await Register(alice, "DeletePlayer");
         await factory.Services.GetRequiredService<IOnlineStatisticsStore>().RecordAsync(
             Match(aliceId, bobId, "Alice"));
+        await factory.Services.GetRequiredService<IPartyHistoryStore>().RecordAsync(Match(aliceId, bobId, "Alice"));
+        Assert.Single((await alice.GetFromJsonAsync<AccountExportResponse>("/api/v1/accounts/me/export", Json))!.PartyHistory.Items);
 
         using var deleted = await alice.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/v1/accounts/me")
         { Content = JsonContent.Create(new DeleteAccountRequest(Password, "DELETE")) });
@@ -265,6 +267,9 @@ public sealed class PlayerAccountTests
         Assert.Contains(match.Players, player => player.DisplayName == "Deleted player" && player.PlayerId == Guid.Empty);
         Assert.DoesNotContain(match.Players, player => player.PlayerId == aliceId || player.DisplayName == "Alice");
         Assert.Empty(await factory.Services.GetRequiredService<IOnlineStatisticsStore>().GetHistoryAsync(aliceId));
+        var party = Assert.Single((await bob.GetFromJsonAsync<PlayerMatchesResponse>("/api/v1/players/me/matches?mode=party", Json))!.Items);
+        Assert.Equal("Deleted player", Assert.Single(party.Opponents).DisplayName);
+        Assert.Empty(await factory.Services.GetRequiredService<IPartyHistoryStore>().GetHistoryAsync(aliceId));
     }
 
     [Fact]

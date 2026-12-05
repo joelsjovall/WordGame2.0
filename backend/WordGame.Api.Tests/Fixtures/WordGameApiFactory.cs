@@ -24,6 +24,7 @@ public sealed class WordGameApiFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Statistics:Directory"] = statisticsDirectory,
+            ["Statistics:PartyDirectory"] = Path.Combine(statisticsDirectory, "Party"),
             ["Accounts:File"] = Path.Combine(statisticsDirectory, "Accounts", "accounts.json"),
             ["LobbyRateLimits:AccountPermitsPerMinute"] = "1000",
             ["LobbyRateLimits:RecoveryPermitsPerMinute"] = "1000",

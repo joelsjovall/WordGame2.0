@@ -8,4 +8,5 @@ appsettings.Local.json
 appsettings.Production.json
 appsettings.*.local.json
 **/Data/OnlineHistory/
+**/Data/PartyHistory/
 **/Data/Accounts/

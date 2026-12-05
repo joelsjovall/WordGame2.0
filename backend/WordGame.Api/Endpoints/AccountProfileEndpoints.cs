@@ -55,17 +55,19 @@ internal static class AccountProfileEndpoints
     }
 
     private static async Task<IResult> ExportAsync(HttpContext context, IPlayerAccountStore accounts,
-        IOnlineStatisticsStore statistics, CancellationToken cancellationToken)
+        IOnlineStatisticsStore statistics, IPartyHistoryStore party, CancellationToken cancellationToken)
     {
         var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
         if (account is null) { return TypedResults.Unauthorized(); }
         var history = await statistics.GetHistoryAsync(account.PlayerId, cancellationToken);
+        var partyHistory = await party.GetHistoryAsync(account.PlayerId, cancellationToken);
         var calculated = OnlinePlayerStatistics.Calculate(account.PlayerId, history);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new AccountExportResponse(AccountSecurity.Response(account),
             new OnlineStatisticsResponse(calculated.MatchesPlayed, calculated.Wins, calculated.Losses,
                 calculated.Draws, calculated.WinPercentage, calculated.SuccessfulBluffChallenges,
-                calculated.FailedBluffChallenges), OnlineStatisticsEndpoints.ToResponse(history, 0, history.Count)));
+                calculated.FailedBluffChallenges), OnlineStatisticsEndpoints.ToResponse(history, 0, history.Count),
+                OnlineStatisticsEndpoints.ToResponse(partyHistory, 0, partyHistory.Count)));
     }
 
     private static async Task<IResult> DeleteAsync([FromBody] DeleteAccountRequest request, HttpContext context,

@@ -74,14 +74,67 @@ test('an account sees its display name, Unranked, real statistics and paged hist
   expect(screen.getAllByText('Unranked').length).toBeGreaterThan(0)
   expect(screen.getByText('Recovery verified')).toBeVisible()
   expect(screen.getByText('Against Player Two')).toBeVisible()
-  expect(screen.getByText(/Party history isn.t saved yet/)).toBeVisible()
   expect(screen.queryByRole('heading', { name: 'Keep this record' })).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Load more matches' }))
   expect(await screen.findByText('2 shown')).toBeVisible()
   expect(screen.getByText('Loss')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Load more matches' })).toBeNull()
-  expect(matches).toHaveBeenLastCalledWith('cursor-1')
+  expect(matches).toHaveBeenLastCalledWith('cursor-1', undefined, 'online')
+})
+
+test('the Party tab shows separate Party statistics and history', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(playersApi, 'me').mockResolvedValue({
+    id: 'player-1',
+    kind: 'guest',
+    displayName: null,
+    avatar,
+    memberSince: null,
+    rank: { status: 'unranked' },
+  })
+  const stats = vi
+    .spyOn(playersApi, 'statistics')
+    .mockResolvedValueOnce(statistics)
+    .mockResolvedValueOnce({ ...statistics, matchesPlayed: 7 })
+  const matches = vi
+    .spyOn(playersApi, 'matches')
+    .mockResolvedValueOnce({ items: [firstMatch], nextCursor: null })
+    .mockResolvedValueOnce({
+      items: [
+        {
+          ...firstMatch,
+          matchId: 'party-1',
+          mode: 'party',
+          opponents: [
+            { displayName: 'Ann', score: 2 },
+            { displayName: 'Ben', score: 0 },
+          ],
+        },
+      ],
+      nextCursor: null,
+    })
+  renderPage()
+
+  expect(
+    await screen.findByRole('heading', { name: 'Online statistics' }),
+  ).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Party' }))
+
+  expect(
+    await screen.findByRole('heading', { name: 'Party statistics' }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Party' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(screen.getByText('7')).toBeVisible()
+  expect(screen.getByText('Against Ann, Ben')).toBeVisible()
+  expect(
+    screen.getByRole('heading', { name: 'Party match history' }),
+  ).toBeVisible()
+  expect(stats).toHaveBeenLastCalledWith(undefined, 'party')
+  expect(matches).toHaveBeenLastCalledWith(null, undefined, 'party')
 })
 
 test('a guest sees its own record, an empty history and a dismissible account prompt', async () => {

@@ -1,13 +1,16 @@
-import type { PlayerMatch } from '../../services/api/players.ts'
+import type { MatchMode, PlayerMatch } from '../../services/api/players.ts'
 
 const resultLabels = { win: 'Win', loss: 'Loss', draw: 'Draw' } as const
+const modeLabels = { online: 'Online', party: 'Party' } as const
 
 export function ProfileHistory({
+  mode,
   matches,
   hasMore,
   loadingMore,
   loadMore,
 }: {
+  mode: MatchMode
   matches: PlayerMatch[]
   hasMore: boolean
   loadingMore: boolean
@@ -21,12 +24,15 @@ export function ProfileHistory({
       <div className="account-section-heading">
         <div>
           <p className="eyebrow">Your record</p>
-          <h2 id="account-history-title">Online match history</h2>
+          <h2 id="account-history-title">{modeLabels[mode]} match history</h2>
         </div>
         <span>{matches.length} shown</span>
       </div>
       {matches.length === 0 ? (
-        <p>No completed Online matches yet. Your next game will appear here.</p>
+        <p>
+          No completed {modeLabels[mode]} matches yet. Your next game will
+          appear here.
+        </p>
       ) : (
         <ol className="account-match-list">
           {matches.map((match) => (
@@ -35,13 +41,13 @@ export function ProfileHistory({
                 <strong className="account-result">
                   {resultLabels[match.result]}
                 </strong>
-                <span>Online</span>
+                <span>{modeLabels[match.mode]}</span>
                 <span>{new Date(match.finishedAt).toLocaleDateString()}</span>
               </div>
               <p className="account-opponents">
                 {match.opponents.length > 0
                   ? `Against ${match.opponents.map((opponent) => opponent.displayName).join(', ')}`
-                  : 'Online match'}
+                  : `${modeLabels[match.mode]} match`}
               </p>
               <p>
                 Score: {match.score}
