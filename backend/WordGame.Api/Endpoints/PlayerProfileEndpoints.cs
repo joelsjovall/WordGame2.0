@@ -75,8 +75,19 @@ internal static class PlayerProfileEndpoints
                     .Select(points => new MatchDetailPointsResponse(Resolve(points.PlayerId)!.Value, points.Points)).ToArray())).ToArray()));
     }
 
-    private static async Task<IResult> ProfileAsync(HttpContext context, IPlayerAccountStore accounts, PlayerAvatarService avatars,
+    internal static async Task<PlayerProgression> ProgressionAsync(IOnlineStatisticsStore online, Guid playerId,
+        CancellationToken cancellationToken) =>
+        PlayerProgression.Calculate(playerId, await online.GetHistoryAsync(playerId, cancellationToken));
+
+    private static async Task<PlayerProgressionResponse> ProgressionResponseAsync(IOnlineStatisticsStore online, Guid playerId,
         CancellationToken cancellationToken)
+    {
+        var progression = await ProgressionAsync(online, playerId, cancellationToken);
+        return new(progression.Level, progression.Xp, progression.LevelXp, progression.NextLevelXp);
+    }
+
+    private static async Task<IResult> ProfileAsync(HttpContext context, IPlayerAccountStore accounts, PlayerAvatarService avatars,
+        IOnlineStatisticsStore online, CancellationToken cancellationToken)
     {
         var session = PlayerAuthentication.Session(context);
         if (session is null) { return TypedResults.Unauthorized(); }
@@ -86,11 +97,13 @@ internal static class PlayerProfileEndpoints
         if (session.Kind == PlayerSessionKind.Account && account?.DeletionPendingAt is not null) { return TypedResults.Unauthorized(); }
         var avatar = await avatars.GetAsync(session.PlayerId, cancellationToken);
         return TypedResults.Ok(new PlayerProfileResponse(session.PlayerId, account is null ? "guest" : "account",
-            account?.DisplayName, avatar, account?.CreatedAt, new PlayerRankResponse("unranked")));
+            account?.DisplayName, avatar, account?.CreatedAt, new PlayerRankResponse("unranked"),
+            await ProgressionResponseAsync(online, session.PlayerId, cancellationToken)));
     }
 
     private static async Task<IResult> UpdateAsync(UpdatePlayerProfileRequest request, HttpContext context,
-        IPlayerAccountStore accounts, PlayerAvatarService avatars, TimeProvider clock, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, PlayerAvatarService avatars, IOnlineStatisticsStore online, TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         if (!DisplayNames.IsValid(request.DisplayName))
         { return AccountSecurity.Error(context, 400, "Use a display name of 3–20 letters, numbers, spaces, '_', '-' or '.'. Some names are reserved."); }
@@ -128,7 +141,7 @@ internal static class PlayerProfileEndpoints
             context.Response.Headers.CacheControl = "no-store";
             return TypedResults.Ok(new PlayerProfileResponse(account.PlayerId, "account", account.DisplayName,
                 await avatars.GetAsync(account.PlayerId, cancellationToken), account.CreatedAt,
-                new PlayerRankResponse("unranked")));
+                new PlayerRankResponse("unranked"), await ProgressionResponseAsync(online, account.PlayerId, cancellationToken)));
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }
     }

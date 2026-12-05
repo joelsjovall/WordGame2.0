@@ -9,6 +9,7 @@ export type AuthPlayer = {
   id: string
   displayName: string | null
   avatar: components['schemas']['PlayerAvatar']
+  level: number
 }
 
 // "anonymous" (no session yet) is shown as guest: guest play never needs an account.

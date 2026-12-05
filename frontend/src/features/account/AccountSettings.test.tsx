@@ -22,6 +22,7 @@ const profile = {
   },
   memberSince: '2026-11-30T10:00:00Z',
   rank: { status: 'unranked' as const },
+  progression: { level: 1, xp: 0, levelXp: 0, nextLevelXp: 100 },
 }
 
 test('the display name is saved through the server and cooldown errors are shown', async () => {
