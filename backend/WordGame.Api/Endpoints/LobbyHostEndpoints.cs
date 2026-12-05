@@ -25,13 +25,13 @@ internal static class LobbyHostEndpoints
             .Produces<LobbyResponse>().Produces(400).Produces(401).Produces(403).Produces(404).Produces(409);
     }
 
-    private static async Task<IResult> StateAsync(Guid lobbyId, HttpContext context, ILobbySessionStore store, TimeProvider clock, CancellationToken cancellationToken)
+    private static async Task<IResult> StateAsync(Guid lobbyId, HttpContext context, ILobbySessionStore store, CancellationToken cancellationToken)
     {
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers.Vary = "Cookie";
         var lobby = await store.GetAsync(lobbyId, cancellationToken);
         return lobby?.Players.Any(player => player.Id == Actor(context)) == true
-            ? TypedResults.Ok(LobbyMapper.Map(lobby, clock.GetUtcNow())) : TypedResults.NotFound();
+            ? TypedResults.Ok(await LobbyMapper.MapAsync(lobby, context.RequestServices, cancellationToken)) : TypedResults.NotFound();
     }
 
     private static async Task<IResult> EventsAsync(Guid lobbyId, HttpContext context, ILobbySessionStore store, LobbyPlayerService players, TimeProvider clock,
@@ -51,7 +51,7 @@ internal static class LobbyHostEndpoints
         var expiry = identity.Properties?.ExpiresUtc ?? clock.GetUtcNow();
         var session = PlayerAuthentication.Session(context);
         return session is null ? TypedResults.Unauthorized()
-            : TypedResults.ServerSentEvents(LobbyEventStream.ReadAsync(lobby, actor, expiry, store, players, clock, session.Revoked, cancellationToken));
+            : TypedResults.ServerSentEvents(LobbyEventStream.ReadAsync(lobby, actor, expiry, store, players, context.RequestServices.GetRequiredService<PlayerAvatarService>(), clock, session.Revoked, cancellationToken));
     }
 
     private static Task<IResult> ConfigureAsync(Guid lobbyId, UpdateLobbySettingsRequest request, HttpContext context,

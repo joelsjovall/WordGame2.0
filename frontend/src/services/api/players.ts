@@ -1,3 +1,4 @@
+import type { components } from './generated.ts'
 import { apiClient } from './client.ts'
 import type { OnlineStatistics } from './accounts.ts'
 
@@ -6,7 +7,7 @@ export type PlayerProfile = {
   id: string
   kind: 'guest' | 'account'
   displayName: string | null
-  avatar: { color: string; eyes: string; hair: string; mouth: string }
+  avatar: components['schemas']['PlayerAvatar']
   memberSince: string | null
   rank: { status: 'unranked' }
 }

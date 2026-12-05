@@ -105,7 +105,7 @@
   background: var(--px-mint);
   border: var(--border-pixel-small);
 }
-.online-radar-avatar .avatar-face {
+.online-radar-avatar .pixel-avatar {
   width: 2.75rem;
   height: 2.75rem;
 }
@@ -147,7 +147,7 @@
 .online-versus-avatar[data-frame='pink'] {
   background: var(--px-pink);
 }
-.online-versus-avatar .avatar-face {
+.online-versus-avatar .pixel-avatar {
   width: clamp(3.5rem, 18vw, 5.5rem);
   height: clamp(3.5rem, 18vw, 5.5rem);
 }

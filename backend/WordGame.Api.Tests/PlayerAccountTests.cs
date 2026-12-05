@@ -26,16 +26,62 @@ public sealed class PlayerAccountTests
         using var owner = Client(factory);
         using var other = Client(factory);
         var playerId = await Guest(owner);
-        await Guest(other);
-        var avatar = new PlayerAvatar("peach", "wink", "bun", "grin");
+        var otherId = await Guest(other);
+        var otherDefault = await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{otherId}/avatar");
+        var avatar = new PlayerAvatar("#8D5524", "#E8B53A", "#4D9DFF", "mohawk", "crown");
         using var saved = await owner.PutAsJsonAsync("/api/v1/players/me/avatar", avatar);
         saved.EnsureSuccessStatusCode();
         Assert.Equal(avatar, await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
+        // The writer is always the session's own player: the other player's avatar is unchanged and cannot be addressed.
+        Assert.Equal(otherDefault, await owner.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{otherId}/avatar"));
+        using var foreign = await owner.PutAsJsonAsync($"/api/v1/players/{otherId}/avatar", avatar);
+        Assert.Contains(foreign.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
+        Assert.Equal(otherDefault, await owner.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{otherId}/avatar"));
+
+        // Registration keeps the guest's player, so the avatar needs no copy (Case A).
         await Register(owner, "AvatarPlayer");
         Assert.Equal(avatar, await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
-        using var invalid = await owner.PutAsJsonAsync("/api/v1/players/me/avatar", new PlayerAvatar("red", "wink", "bun", "grin"));
+        Assert.Equal(avatar, (await owner.GetFromJsonAsync<AuthStateResponse>("/api/v1/auth/me"))!.Player!.Avatar);
+        using var invalid = await owner.PutAsJsonAsync("/api/v1/players/me/avatar", avatar with { Skin = "#000000" });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Equal(avatar, await other.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
+    }
+
+    [Theory]
+    [InlineData("""{"skin":"#F2B48C","hair":"#5B3A29","shirt":"#FF5D8F","hairStyle":"short","hat":"none","extra":"x"}""")]
+    [InlineData("""{"skin":"#f2b48c","hair":"#5B3A29","shirt":"#FF5D8F","hairStyle":"short","hat":"none"}""")]
+    [InlineData("""{"skin":"<svg onload=alert(1)>","hair":"#5B3A29","shirt":"#FF5D8F","hairStyle":"short","hat":"none"}""")]
+    [InlineData("""{"skin":"#F2B48C","hair":"#5B3A29","shirt":"#FF5D8F","hairStyle":"bun","hat":"none"}""")]
+    [InlineData("""{"skin":"#F2B48C","hair":"#5B3A29","shirt":"#FF5D8F","hairStyle":"short","hat":"tiara"}""")]
+    [InlineData("""{"skin":"#F2B48C","hair":"#5B3A29","shirt":"#FF5D8F","hairStyle":"short"}""")]
+    [InlineData("""{"color":"mint","eyes":"round","hair":"short","mouth":"smile"}""")]
+    public async Task OnlyAllowListedAvatarValuesAreStored(string body)
+    {
+        using var factory = new WordGameApiFactory();
+        using var client = Client(factory);
+        var playerId = await Guest(client);
+        var before = await client.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar");
+        using var response = await client.PutAsync("/api/v1/players/me/avatar",
+            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(before, await client.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
+    }
+
+    [Fact]
+    public async Task AvatarChangesReachLobbyAndAnonymousWritesAreRejected()
+    {
+        using var factory = new WordGameApiFactory();
+        using var client = Client(factory);
+        using var anonymous = Client(factory);
+        var playerId = await Guest(client);
+        var avatar = new PlayerAvatar("#5C3A1E", "#F4F1FF", "#2B2B2B", "long", "cap");
+        using var denied = await anonymous.PutAsJsonAsync("/api/v1/players/me/avatar", avatar);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        (await client.PutAsJsonAsync("/api/v1/players/me/avatar", avatar)).EnsureSuccessStatusCode();
+        using var created = await client.PostAsJsonAsync("/api/v1/lobbies", new CreateLobbyRequest(Guid.NewGuid(), "Alice"));
+        created.EnsureSuccessStatusCode();
+        var lobby = (await created.Content.ReadFromJsonAsync<LobbyResponse>(Json))!;
+        Assert.Equal(avatar, Assert.Single(lobby.Players, player => player.Id == playerId).Avatar);
     }
 
     [Fact]

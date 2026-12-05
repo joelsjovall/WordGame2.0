@@ -58,7 +58,7 @@ internal static class AccountProfileEndpoints
     }
 
     private static async Task<IResult> ExportAsync(ExportAccountRequest request, HttpContext context, IPlayerAccountStore accounts,
-        IOnlineStatisticsStore statistics, IPartyHistoryStore party, IGuestSessionStore sessions, GuestAvatarStore guests,
+        IOnlineStatisticsStore statistics, IPartyHistoryStore party, IGuestSessionStore sessions, PlayerAvatarService avatars,
         IAuthorizationService authorization, TimeProvider clock, CancellationToken cancellationToken)
     {
         var account = await AccountAuthEndpoints.CurrentAsync(context, accounts, cancellationToken);
@@ -75,7 +75,7 @@ internal static class AccountProfileEndpoints
         context.Response.Headers.CacheControl = "no-store";
         SecurityEvents.DataExported(SecurityEvents.Log(context), account.PlayerId);
         return TypedResults.Ok(new AccountExportResponse(1, clock.GetUtcNow(), AccountSecurity.Response(account),
-            account.Avatar ?? guests.Get(account.PlayerId) ?? PlayerAvatarEndpoints.Default, account.DisplayNameChangedAt,
+            await avatars.GetAsync(account.PlayerId, cancellationToken), account.DisplayNameChangedAt,
             activeSessions, Statistics(account.PlayerId, online), Statistics(account.PlayerId, partyHistory),
             Matches(online, account.PlayerId, "online"), Matches(partyHistory, account.PlayerId, "party")));
     }

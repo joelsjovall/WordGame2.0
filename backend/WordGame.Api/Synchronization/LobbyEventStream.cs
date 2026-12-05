@@ -1,6 +1,7 @@
 using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using WordGame.Api.Contracts.V1;
+using WordGame.Api.Endpoints;
 using WordGame.Api.Mapping;
 using WordGame.Application.Lobbies;
 using WordGame.Application.Sessions;
@@ -11,10 +12,12 @@ namespace WordGame.Api.Synchronization;
 internal static class LobbyEventStream
 {
     internal static async IAsyncEnumerable<SseItem<LobbyResponse>> ReadAsync(Lobby initial, Guid actor, DateTimeOffset credentialExpiry,
-        ILobbySessionStore store, LobbyPlayerService players, TimeProvider clock, CancellationToken credentialRevoked,
+        ILobbySessionStore store, LobbyPlayerService players, PlayerAvatarService avatars, TimeProvider clock, CancellationToken credentialRevoked,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, credentialRevoked);
+        async Task<LobbyResponse> Map(Lobby lobby) => LobbyMapper.Map(lobby, clock.GetUtcNow(),
+            await avatars.GetManyAsync(lobby.Players.Select(player => player.Id), lifetime.Token));
         // Current-state reads enforce waiting/results expiry; active matches keep their lobby stream.
         var remaining = credentialExpiry - clock.GetUtcNow();
         if (remaining <= TimeSpan.Zero)
@@ -54,10 +57,10 @@ internal static class LobbyEventStream
                     var lobby = await store.GetAsync(initial.Id, lifetime.Token);
                     if (lobby is null || !lobby.Players.Any(player => player.Id == actor))
                     {
-                        yield return new SseItem<LobbyResponse>(LobbyMapper.Map(initial, clock.GetUtcNow()), lobby is null ? "expired" : "removed");
+                        yield return new SseItem<LobbyResponse>(await Map(initial), lobby is null ? "expired" : "removed");
                         break;
                     }
-                    yield return new SseItem<LobbyResponse>(LobbyMapper.Map(lobby, clock.GetUtcNow()), "lobby")
+                    yield return new SseItem<LobbyResponse>(await Map(lobby), "lobby")
                     { EventId = lobby.Version.ToString(System.Globalization.CultureInfo.InvariantCulture), ReconnectionInterval = TimeSpan.FromSeconds(2) };
                     if (!heartbeat)
                     {

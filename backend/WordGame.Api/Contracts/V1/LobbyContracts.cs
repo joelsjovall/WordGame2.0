@@ -13,7 +13,8 @@ public sealed record StartLobbyRequest(string ExpectedVersion);
 public sealed record SetLobbyReadyRequest(string ExpectedVersion, bool IsReady);
 public sealed record LeaveLobbyRequest;
 public sealed record RemoveLobbyPlayerRequest(Guid PlayerId);
-public sealed record LobbyPlayerResponse(Guid Id, string DisplayName, bool IsReady, bool IsConnected);
+public sealed record LobbyPlayerResponse(Guid Id, string DisplayName, bool IsReady, bool IsConnected,
+    WordGame.Application.Accounts.PlayerAvatar Avatar);
 public sealed record LobbyResponse(Guid Id, string LobbyCode, Guid HostPlayerId, ApiLobbyStatus Status,
     IReadOnlyList<LobbyPlayerResponse> Players, int MinimumPlayers, int MaximumPlayers,
     DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, string Version, LobbySettingsRequest Settings, Guid? GameId, bool CanStart,

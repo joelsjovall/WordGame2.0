@@ -7,7 +7,7 @@ namespace WordGame.Api.Sessions;
 
 // Persist the pending state before calling this service. A retry is safe after either storage step fails.
 internal sealed class AccountDeletionService(IPlayerAccountStore accounts, IOnlineStatisticsStore statistics,
-    IPartyHistoryStore party, IGuestSessionStore sessions, GuestAvatarStore avatars)
+    IPartyHistoryStore party, IGuestSessionStore sessions, PlayerAvatarService avatars)
 {
     internal async Task CompleteAsync(PlayerAccount pending, CancellationToken cancellationToken)
     {
@@ -16,7 +16,7 @@ internal sealed class AccountDeletionService(IPlayerAccountStore accounts, IOnli
         await statistics.AnonymizePlayerAsync(pending.PlayerId, cancellationToken);
         await party.AnonymizePlayerAsync(pending.PlayerId, cancellationToken);
         if (await accounts.TryDeleteAsync(pending.Id, pending.Version, cancellationToken))
-        { avatars.Remove(pending.PlayerId); return; }
+        { await avatars.RemoveAsync(pending.PlayerId, cancellationToken); return; }
         var current = await accounts.GetByPlayerIdAsync(pending.PlayerId, cancellationToken);
         if (current is not null) { throw new InvalidOperationException("Pending account deletion could not be finalized."); }
     }

@@ -42,8 +42,9 @@ display_name text NULL                    player_id uuid NOT NULL UNIQUE (FK →
 normalized_display_name text NULL         username_normalized text NOT NULL UNIQUE (private login name)
   (unique where not null)                 version bigint NOT NULL
 display_name_changed_at timestamptz NULL  data jsonb NOT NULL (password hash, recovery code
-created_at timestamptz NOT NULL             hashes, avatar, deletion state)
-version bigint NOT NULL
+created_at timestamptz NOT NULL             hashes, deletion state; a pre-F062 face
+version bigint NOT NULL                     avatar may remain, unused)
+avatar jsonb NULL (F062, migration 0007)
                                           online_match_history
 deleted_players                           match_id uuid PK (idempotency key)
 player_id uuid PK (deletion tombstone)    completed_at timestamptz NOT NULL
@@ -58,6 +59,8 @@ absolute_expires_at, revoked_at timestamptz NULL, revoked_reason text NULL, devi
 
 schema_migrations (version PK, name, applied_at)
 ```
+
+**Avatar (F062).** `players.avatar` holds `{ skin, hair, shirt, hairStyle, hat }`. The server accepts only the exact values in `shared/avatar-options.json`, the file the client imports too. A player without a stored avatar gets a stable one derived from its PlayerId, so guests and accounts read it from one place and registration (Case A) needs no copy. In Case C, the account's stored avatar moves to the linked player together with the display name. Migration 0007 is additive: it copies the closest pixel avatar for accounts that had a face avatar and leaves `player_accounts.data` unchanged. Lobby and game player payloads include the avatar.
 
 Since F069, `players` also holds a row for every guest created after that deploy. Match players have no FK because guests created before F069 have no row. Deleting an account keeps its `players` row and clears the public name. Planned later: account sessions (F070) and security events (F070). There is no `AspNetUsers` or outbox table (decisions D3, D10).
 

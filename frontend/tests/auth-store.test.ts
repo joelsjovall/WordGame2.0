@@ -3,7 +3,13 @@ import { test } from 'vitest'
 import { ApiError } from '../src/services/api/client.ts'
 import { createAuthStore } from '../src/services/auth/authStore.ts'
 
-const avatar = { color: 'mint', eyes: 'round', hair: 'short', mouth: 'smile' }
+const avatar = {
+  skin: '#F2B48C',
+  hair: '#5B3A29',
+  shirt: '#FF5D8F',
+  hairStyle: 'short',
+  hat: 'none',
+}
 const player = { id: 'player-1', displayName: 'Player One', avatar }
 
 test('the auth store starts loading and mirrors the server state', async () => {

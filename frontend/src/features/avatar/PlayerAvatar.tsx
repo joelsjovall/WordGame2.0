@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
-import { AvatarFace } from './AvatarFace.tsx'
-import { avatarApi, defaultAvatar, type Avatar } from './avatar.ts'
+import { PixelAvatar } from './PixelAvatar.tsx'
+import { avatarApi, type Avatar } from './avatar.ts'
 
-export function PlayerAvatar({ playerId }: { playerId: string }) {
+export function PlayerAvatar({
+  playerId,
+  name,
+  size,
+}: {
+  playerId: string
+  name?: string
+  size?: number
+}) {
   const [avatar, setAvatar] = useState<Avatar>()
   useEffect(() => {
     let active = true
@@ -23,5 +31,11 @@ export function PlayerAvatar({ playerId }: { playerId: string }) {
       window.removeEventListener('wordgame:avatar-updated', refresh)
     }
   }, [playerId])
-  return <AvatarFace avatar={avatar ?? defaultAvatar} />
+  return (
+    <PixelAvatar
+      avatar={avatar}
+      name={name}
+      {...(size === undefined ? {} : { size })}
+    />
+  )
 }

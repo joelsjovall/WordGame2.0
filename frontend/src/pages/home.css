@@ -34,7 +34,7 @@
   background: var(--px-mint);
   border: var(--border-pixel-small);
 }
-.home-player-avatar .avatar-face {
+.home-player-avatar .pixel-avatar {
   width: 2.25rem;
   height: 2.25rem;
 }

@@ -22,7 +22,7 @@ internal static class GameSynchronizationEndpoints
     }
 
     private static async Task<IResult> StateAsync(Guid gameId, HttpContext context, GameEventService events, TimeProvider clock, SessionRetention retention,
-        CancellationToken cancellationToken)
+        PlayerAvatarService avatars, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var playerId))
         {
@@ -32,7 +32,8 @@ internal static class GameSynchronizationEndpoints
         var state = await events.GetStateAsync(gameId, playerId, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers.Vary = "Cookie";
-        return state is null ? TypedResults.NotFound() : TypedResults.Ok(GameStateMapper.Map(state, clock.GetUtcNow(), retention.GraceFor(state.Game.Settings.Format)));
+        return state is null ? TypedResults.NotFound() : TypedResults.Ok(GameStateMapper.Map(state, clock.GetUtcNow(), retention.GraceFor(state.Game.Settings.Format),
+            await avatars.GetManyAsync(state.Game.Players.Select(player => player.Id), cancellationToken)));
     }
 
     private static async Task<IResult> EventsAsync(Guid gameId, HttpContext context, GameEventService events, GameEngine engine,
