@@ -22,6 +22,14 @@ export type AccountRegistration = Omit<
 
 export type OnlineStatistics = components['schemas']['OnlineStatisticsResponse']
 
+export type AccountSession = {
+  id: string
+  deviceLabel: string | null
+  createdAt: string
+  lastSeenAt: string
+  current: boolean
+}
+
 const options = { credentials: 'include' as const, cache: 'no-store' as const }
 
 export const accountsApi = {
@@ -136,6 +144,18 @@ export const accountsApi = {
       method: 'PATCH',
       body: { username, currentPassword },
     })
+  },
+  sessions(signal?: AbortSignal): Promise<AccountSession[]> {
+    return apiClient.request('/api/v1/accounts/me/sessions', {
+      ...options,
+      ...(signal ? { signal } : {}),
+    })
+  },
+  revokeSession(id: string): Promise<void> {
+    return apiClient.request(
+      `/api/v1/accounts/me/sessions/${encodeURIComponent(id)}`,
+      { ...options, method: 'DELETE' },
+    )
   },
   exportData(): Promise<unknown> {
     return apiClient.request('/api/v1/accounts/me/export', options)

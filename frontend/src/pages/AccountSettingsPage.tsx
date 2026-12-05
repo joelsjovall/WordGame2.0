@@ -7,6 +7,8 @@ import {
   LogoutAllSettings,
 } from '../features/account/AccountSessionSettings.tsx'
 import { AccountDataSettings } from '../features/account/AccountDataSettings.tsx'
+import { DisplayNameSettings } from '../features/account/DisplayNameSettings.tsx'
+import { SessionList } from '../features/account/SessionList.tsx'
 import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
 import { apiErrorMessage } from '../services/api/client.ts'
 import { accountsApi, type AccountProfile } from '../services/api/accounts.ts'
@@ -52,7 +54,10 @@ export function AccountSettingsPage() {
       <header className="account-heading">
         <p className="eyebrow">Your account</p>
         <h1>Account settings</h1>
-        <p>Manage your name, recovery codes, sessions and private data.</p>
+        <p>
+          Manage your names, password, recovery codes, sessions and private
+          data.
+        </p>
       </header>
       {loading && <p role="status">Loading account settings…</p>}
       {error && (
@@ -79,7 +84,17 @@ export function AccountSettingsPage() {
             className="wg-card account-card"
             aria-labelledby="account-name-title"
           >
-            <h2 id="account-name-title">Player name</h2>
+            <h2 id="account-name-title">Names</h2>
+            <DisplayNameSettings
+              displayName={account.displayName ?? ''}
+              onUpdated={(displayName) => {
+                setAccount({ ...account, displayName })
+                void authStore.load().catch(() => undefined)
+              }}
+            />
+            <p className="account-hint">
+              Your username is private and only used to log in.
+            </p>
             <AccountNameSettings account={account} onUpdated={setAccount} />
           </section>
           <section
@@ -112,6 +127,7 @@ export function AccountSettingsPage() {
             </p>
             <AccountRecoverySettings account={account} onUpdated={setAccount} />
             <ChangePasswordSettings />
+            <SessionList />
             <button
               type="button"
               className="account-secondary"
@@ -134,9 +150,9 @@ export function AccountSettingsPage() {
             <p>
               Your account details and full history are available only to you.
               Opponents can see shared match results in their own history. We
-              store your username, a password hash, recovery-code hashes, and
-              completed Online match records to keep your progress. Party match
-              history is not currently saved.
+              store your username, display name, a password hash, recovery-code
+              hashes, signed-in sessions, and completed Online and Party match
+              records to keep your progress.
             </p>
             <p>Download your data or permanently delete this account below.</p>
             <AccountDataSettings

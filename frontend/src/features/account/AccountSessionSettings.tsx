@@ -45,7 +45,7 @@ export function ChangePasswordSettings() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={12}
+          minLength={15}
           maxLength={128}
           value={newPassword}
           disabled={busy}

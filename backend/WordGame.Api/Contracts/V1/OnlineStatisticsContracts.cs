@@ -11,6 +11,8 @@ public sealed record OnlineHistoryResponse(IReadOnlyList<OnlineHistoryMatchRespo
 // F075 private profile (owner only). Rank is "unranked" until the ranking system (F040) exists; never fabricated.
 public sealed record PlayerProfileResponse(Guid Id, string Kind, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar,
     DateTimeOffset? MemberSince, PlayerRankResponse Rank);
+// PATCH /api/v1/players/me: an allow-list of one field; unknown members are rejected by strict JSON.
+public sealed record UpdatePlayerProfileRequest(string DisplayName);
 public sealed record PlayerRankResponse(string Status);
 // Minimal history entry: opponents appear only by public display name ("Deleted player" after deletion).
 public sealed record PlayerMatchResponse(Guid MatchId, string Mode, DateTimeOffset FinishedAt, string Result, int Score,

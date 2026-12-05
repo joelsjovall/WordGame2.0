@@ -65,7 +65,8 @@ public sealed class JsonPlayerAccountStore(string path) : IPlayerAccountStore
             var accounts = await ReadAsync(cancellationToken);
             var index = accounts.FindIndex(existing => existing.Id == account.Id && existing.Version == expectedVersion);
             if (index < 0 || accounts[index].DeletionPendingAt is not null || account.Version != expectedVersion + 1 ||
-                accounts.Any(existing => existing.Id != account.Id && existing.NormalizedUsername == account.NormalizedUsername))
+                accounts.Any(existing => existing.Id != account.Id && (existing.NormalizedUsername == account.NormalizedUsername ||
+                    Taken(existing, account.DisplayName is null ? null : DisplayNames.Normalize(account.DisplayName)))))
             { return false; }
             accounts[index] = account;
             await WriteAsync(accounts, cancellationToken);

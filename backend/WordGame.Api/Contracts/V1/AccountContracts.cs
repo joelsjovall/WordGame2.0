@@ -14,6 +14,8 @@ public sealed record UpdateAccountRequest(string Username, string CurrentPasswor
 public sealed record LogoutAllRequest(string? Password = null);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 public sealed record DeleteAccountRequest(string Password, string Confirmation);
+public sealed record AccountSessionResponse(Guid Id, string? DeviceLabel, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt,
+    bool Current);
 public sealed record AccountResponse(Guid PlayerId, string Username, DateTimeOffset CreatedAt,
     bool RecoveryVerified, DateTimeOffset? RecoveryCodesExpireAt, string? DisplayName = null);
 public sealed record RegisteredAccountResponse(Guid PlayerId, string Username, DateTimeOffset CreatedAt,

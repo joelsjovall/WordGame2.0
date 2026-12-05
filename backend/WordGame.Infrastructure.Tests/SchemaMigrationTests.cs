@@ -241,6 +241,27 @@ public sealed class SchemaMigrationTests
         Assert.Equal(sqlState, exception.SqlState);
     }
 
+    [PostgresFact]
+    public async Task ReplacingAnAccountKeepsThePublicDisplayNameUniqueAndInStep()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresPlayerAccountStore(database.DataSource);
+        var ada = Account() with { DisplayName = "Ada" };
+        var bob = Account() with { Username = "Bob", NormalizedUsername = "BOB", DisplayName = "Bob" };
+        Assert.True(await store.TryCreateAsync(ada));
+        Assert.True(await store.TryCreateAsync(bob));
+
+        var renamed = ada with { DisplayName = "Countess", DisplayNameChangedAt = DateTimeOffset.UtcNow, Version = 1 };
+        Assert.True(await store.TryReplaceAsync(renamed, 0));
+        Assert.True(await store.DisplayNameTakenAsync("COUNTESS"));
+        Assert.False(await store.DisplayNameTakenAsync("ADA"));
+        // The unique index rejects a taken name and leaves the account unchanged.
+        Assert.False(await store.TryReplaceAsync(bob with { DisplayName = "countess", Version = 1 }, 0));
+        Assert.Equal("Bob", (await store.GetByPlayerIdAsync(bob.PlayerId))!.DisplayName);
+        Assert.Equal(0, (await store.GetByPlayerIdAsync(bob.PlayerId))!.Version);
+    }
+
     private static PlayerAccount Account() => new(Guid.NewGuid(), Guid.NewGuid(), "Ada", "ADA", "hash",
         DateTimeOffset.Parse("2026-11-01T10:00:00+00:00", System.Globalization.CultureInfo.InvariantCulture),
         [new RecoveryCodeHash("code", DateTimeOffset.MaxValue)], null, 0);

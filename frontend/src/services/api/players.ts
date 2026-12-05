@@ -37,6 +37,13 @@ export const playersApi = {
       ...(signal ? { signal } : {}),
     })
   },
+  updateDisplayName(displayName: string): Promise<PlayerProfile> {
+    return apiClient.request('/api/v1/players/me', {
+      ...options,
+      method: 'PATCH',
+      body: { displayName },
+    })
+  },
   statistics(
     signal?: AbortSignal,
     mode: MatchMode = 'online',
