@@ -32,17 +32,15 @@ test('a raised bid expires after invalid and duplicate answers, awarding the cal
     ).toBeVisible()
     await page.getByRole('button', { name: /European Capitals.*easy/i }).click()
     await page.getByLabel('Your bid').fill('1')
-    await page.getByRole('button', { name: 'Place bid', exact: true }).click()
+    await page.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }).click()
     await rival.getByLabel('Your bid').fill('2')
-    await rival.getByRole('button', { name: 'Place bid', exact: true }).click()
+    await rival.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }).click()
     await expect(page.getByText('Highest bid: 2 words')).toBeVisible()
-    await page.getByRole('button', { name: 'Call bluff', exact: true }).click()
+    await page.getByRole('button', { name: 'Call the bluff!' }).click()
 
     async function submit(word: string) {
       await rival.getByLabel('Your word').fill(word)
-      await rival
-        .getByRole('button', { name: 'Submit word', exact: true })
-        .click()
+      await rival.getByRole('button', { name: 'Send', exact: true }).click()
     }
     await submit('Stockholm')
     await submit('STOCKHOLM')
@@ -51,7 +49,7 @@ test('a raised bid expires after invalid and duplicate answers, awarding the cal
     await expect(rival.getByLabel('Submitted words')).toContainText('rejected')
     await expect(
       rival.getByRole('progressbar', { name: 'Accepted word progress' }),
-    ).toHaveAttribute('value', '1')
+    ).toHaveAttribute('aria-valuenow', '1')
     await expect(
       page.getByRole('heading', { name: 'Match results' }),
     ).toBeVisible({ timeout: 20_000 })

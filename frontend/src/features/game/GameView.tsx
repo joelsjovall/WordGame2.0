@@ -12,6 +12,8 @@ import { OnlineContinue } from './OnlineContinue.tsx'
 import './game.css'
 import { useGameAudio } from './useGameAudio.ts'
 import { useGameFocus } from './useGameFocus.ts'
+import { useBidLog } from './useBidLog.ts'
+import { BidLog } from './BidLog.tsx'
 
 export function GameView({ id, playerId }: { id: string; playerId: string }) {
   const { state, connection, error: syncError } = useGameState(id)
@@ -22,6 +24,7 @@ export function GameView({ id, playerId }: { id: string; playerId: string }) {
   const canAct =
     state?.status === 'active' && connection === 'connected' && !hasLeft
   const { error, busy, send } = useGameActions(id, state?.version, canAct)
+  const bids = useBidLog(state)
   return (
     <div className="game-shell" {...focus}>
       {state ? <GameHeader state={state} /> : <h1>Match started</h1>}
@@ -83,6 +86,12 @@ export function GameView({ id, playerId }: { id: string; playerId: string }) {
               />
             </div>
           )}
+          {state.status === 'active' &&
+            (state.round?.status === 'bidding' ||
+              state.round?.status === 'challenge') &&
+            !state.round.sealedOpeningPending && (
+              <BidLog state={state} bids={bids} />
+            )}
           {!hasLeft && state.status === 'active' && (
             <footer className="game-exit">
               <Button

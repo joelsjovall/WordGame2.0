@@ -22,7 +22,9 @@ test('recovery preserves the visible score but disables gameplay and intentional
       <GameView id={game.id} playerId="bob" />
     </MemoryRouter>,
   )
-  expect(screen.getByRole('button', { name: 'Place bid' })).toBeDisabled()
+  expect(
+    screen.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }),
+  ).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Leave match' })).toBeDisabled()
   expect(screen.getByLabelText('Match scores')).toHaveTextContent(
     'Host: 0 points',
@@ -86,7 +88,7 @@ test('terminal sessions offer recovery guidance without loading forever and depa
     </MemoryRouter>,
   )
   expect(
-    screen.queryByRole('button', { name: 'Place bid' }),
+    screen.queryByRole('button', { name: /^(Bid|Raise to) \d+$/ }),
   ).not.toBeInTheDocument()
   expect(
     screen.queryByRole('button', { name: 'Leave match' }),

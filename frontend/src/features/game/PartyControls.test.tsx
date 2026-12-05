@@ -23,13 +23,13 @@ test('only the active player gets bidding commands and commands do not nominate 
     <GameControls state={game} playerId="host" busy={false} send={send} />,
   )
   expect(
-    screen.queryByRole('button', { name: 'Call bluff' }),
+    screen.queryByRole('button', { name: 'Call the bluff!' }),
   ).not.toBeInTheDocument()
   view.rerender(
     <GameControls state={game} playerId="bob" busy={false} send={send} />,
   )
   expect(screen.getByLabelText('Your bid')).toHaveAttribute('min', '2')
-  await user.click(screen.getByRole('button', { name: 'Call bluff' }))
+  await user.click(screen.getByRole('button', { name: 'Call the bluff!' }))
   expect(send).toHaveBeenCalledWith({ type: 'callBluff' })
 })
 test('risk bids send the optional stake to the server', async () => {
@@ -37,7 +37,7 @@ test('risk bids send the optional stake to the server', async () => {
   const user = userEvent.setup()
   render(<GameControls state={game} playerId="bob" busy={false} send={send} />)
   await user.click(screen.getByRole('checkbox', { name: /Risk bid:/ }))
-  await user.click(screen.getByRole('button', { name: 'Place bid' }))
+  await user.click(screen.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }))
   expect(send).toHaveBeenCalledWith({
     type: 'placeBid',
     wordCount: 2,
@@ -197,7 +197,7 @@ test('word challenge controls are bidder-only and observers see authoritative pr
     <GameControls state={state} playerId="host" busy={false} send={send} />,
   )
   await user.type(screen.getByLabelText('Your word'), 'Stockholm')
-  await user.click(screen.getByRole('button', { name: 'Submit word' }))
+  await user.click(screen.getByRole('button', { name: 'Send' }))
   expect(send).toHaveBeenCalledWith({ type: 'submitWord', word: 'Stockholm' })
 })
 test('countdown uses server timestamps and never goes below zero', () => {

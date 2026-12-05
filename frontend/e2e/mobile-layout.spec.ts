@@ -135,7 +135,7 @@ test('word entry keeps timer and submit reachable when the visible viewport shri
         .poll(() => page.evaluate(() => window.audioProbe.voices))
         .toBeGreaterThanOrEqual(4)
     await page.getByRole('button', { name: 'How to Play', exact: true }).click()
-    const bluff = guest.getByRole('button', { name: 'Call bluff', exact: true })
+    const bluff = guest.getByRole('button', { name: 'Call the bluff!' })
     await bluff.focus()
     await bluff.press('Enter')
     await expect(
@@ -172,7 +172,7 @@ test('word entry keeps timer and submit reachable when the visible viewport shri
     await expect(input).toBeInViewport({ ratio: 1 })
     await input.fill('Stockholm')
     await expect(
-      page.getByRole('button', { name: 'Submit word', exact: true }),
+      page.getByRole('button', { name: 'Send', exact: true }),
     ).toBeInViewport({ ratio: 1 })
     await noOverflow(page)
     await page.screenshot({

@@ -114,10 +114,12 @@ test('invalid bids cannot be sent but calling an opponent bluff stays available'
   const input = screen.getByLabelText('Your bid')
   await userEvent.setup().clear(input)
   await userEvent.setup().type(input, '1')
-  expect(screen.getByRole('button', { name: 'Place bid' })).toBeDisabled()
+  expect(
+    screen.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }),
+  ).toBeDisabled()
   await userEvent
     .setup()
-    .click(screen.getByRole('button', { name: 'Call bluff' }))
+    .click(screen.getByRole('button', { name: 'Call the bluff!' }))
   expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'callBluff' })
 })
 test('challenge shows authoritative accepted/rejected words, progress and countdown', async () => {
@@ -153,7 +155,9 @@ test('challenge shows authoritative accepted/rejected words, progress and countd
     <GameControls state={state} playerId="host" busy={false} send={vi.fn()} />,
   )
   expect(screen.getByRole('timer')).toHaveTextContent('5')
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
+  expect(
+    screen.getByRole('progressbar', { name: 'Accepted word progress' }),
+  ).toHaveAttribute('aria-valuenow', '1')
   expect(screen.getByText('1 of 3 words accepted')).toBeVisible()
   expect(
     screen.getByRole('status', { name: 'Word submission feedback' }),
@@ -164,9 +168,13 @@ test('challenge shows authoritative accepted/rejected words, progress and countd
   expect(
     within(screen.getByLabelText('Submitted words')).getByText('rejected'),
   ).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Submit word' })).toBeDisabled()
+  expect(
+    screen.getByRole('button', { name: 'Send' }),
+  ).toBeDisabled()
   await userEvent.setup().type(screen.getByLabelText('Your word'), '   ')
-  expect(screen.getByRole('button', { name: 'Submit word' })).toBeDisabled()
+  expect(
+    screen.getByRole('button', { name: 'Send' }),
+  ).toBeDisabled()
   expect(screen.getByLabelText('Your word')).toHaveAttribute('maxlength', '256')
   view.rerender(
     <GameControls state={state} playerId="host" busy send={vi.fn()} />,
@@ -175,12 +183,16 @@ test('challenge shows authoritative accepted/rejected words, progress and countd
   expect(screen.getByLabelText('Your word')).toBeEnabled()
   await userEvent.setup().clear(screen.getByLabelText('Your word'))
   await userEvent.setup().type(screen.getByLabelText('Your word'), 'Paris')
-  expect(screen.getByRole('button', { name: 'Submit word' })).toBeDisabled()
+  expect(
+    screen.getByRole('button', { name: 'Send' }),
+  ).toBeDisabled()
   view.rerender(
     <GameControls state={state} playerId="host" busy={false} send={vi.fn()} />,
   )
   expect(screen.getByLabelText('Your word')).toHaveValue('Paris')
-  expect(screen.getByRole('button', { name: 'Submit word' })).toBeEnabled()
+  expect(
+    screen.getByRole('button', { name: 'Send' }),
+  ).toBeEnabled()
   view.rerender(
     <GameControls
       state={{
@@ -245,7 +257,7 @@ test('server updates replace phase, scores and active-player highlights', () => 
   expect(scores).toHaveTextContent('Host: 50 points')
   expect(within(scores).queryByText(/Active turn/)).not.toBeInTheDocument()
   expect(
-    screen.queryByRole('button', { name: 'Place bid' }),
+    screen.queryByRole('button', { name: /^(Bid|Raise to) \d+$/ }),
   ).not.toBeInTheDocument()
   const help = screen.getByRole('button', { name: 'How to Play' })
   help.focus()
@@ -284,7 +296,7 @@ test('a rejected server action stays visible even when the recovery read fails',
   )
   await userEvent
     .setup()
-    .click(screen.getByRole('button', { name: 'Place bid' }))
+    .click(screen.getByRole('button', { name: /^(Bid|Raise to) \d+$/ }))
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'The turn changed. Try again.',
   )
