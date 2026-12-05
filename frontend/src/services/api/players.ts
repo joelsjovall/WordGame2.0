@@ -24,6 +24,9 @@ export type PlayerMatch = {
   opponents: { displayName: string; score: number }[]
 }
 
+export type PlayerMatchDetail =
+  components['schemas']['PlayerMatchDetailResponse']
+
 export type PlayerMatchesPage = {
   items: PlayerMatch[]
   nextCursor: string | null
@@ -53,6 +56,16 @@ export const playersApi = {
       ...options,
       ...(signal ? { signal } : {}),
     })
+  },
+  // F063: one of the caller's own Online matches; 404 for any match they did not play.
+  match(matchId: string, signal?: AbortSignal): Promise<PlayerMatchDetail> {
+    return apiClient.request(
+      `/api/v1/players/me/matches/${encodeURIComponent(matchId)}`,
+      {
+        ...options,
+        ...(signal ? { signal } : {}),
+      },
+    )
   },
   matches(
     cursor: string | null,

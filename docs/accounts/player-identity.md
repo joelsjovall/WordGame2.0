@@ -60,6 +60,8 @@ absolute_expires_at, revoked_at timestamptz NULL, revoked_reason text NULL, devi
 schema_migrations (version PK, name, applied_at)
 ```
 
+**Round details (F063).** Online records in `online_match_history.result` also keep `StartedAt` and `Rounds`: category, bidder, bid, risk, caller, outcome, the submitted words with their status, and points per player. This is additive JSON, so there is no migration. Older records have `Rounds = null` and the detail view shows a summary only. Anonymization replaces the deleted player's id in rounds as well. `GET /api/v1/players/me/matches/{id}` reads only the caller's own history (404 otherwise) and names players by seat and public display name, never by PlayerId. Party records do not store rounds.
+
 **Avatar (F062).** `players.avatar` holds `{ skin, hair, shirt, hairStyle, hat }`. The server accepts only the exact values in `shared/avatar-options.json`, the file the client imports too. A player without a stored avatar gets a stable one derived from its PlayerId, so guests and accounts read it from one place and registration (Case A) needs no copy. In Case C, the account's stored avatar moves to the linked player together with the display name. Migration 0007 is additive: it copies the closest pixel avatar for accounts that had a face avatar and leaves `player_accounts.data` unchanged. Lobby and game player payloads include the avatar.
 
 Since F069, `players` also holds a row for every guest created after that deploy. Match players have no FK because guests created before F069 have no row. Deleting an account keeps its `players` row and clears the public name. Planned later: account sessions (F070) and security events (F070). There is no `AspNetUsers` or outbox table (decisions D3, D10).

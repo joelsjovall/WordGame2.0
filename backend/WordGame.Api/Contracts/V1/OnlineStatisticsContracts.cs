@@ -19,3 +19,14 @@ public sealed record PlayerMatchResponse(Guid MatchId, string Mode, DateTimeOffs
     ApiMatchEndReason Reason, IReadOnlyList<MatchOpponentResponse> Opponents);
 public sealed record MatchOpponentResponse(string DisplayName, int Score);
 public sealed record PlayerMatchesResponse(IReadOnlyList<PlayerMatchResponse> Items, string? NextCursor);
+// F063 match detail (participants only). Players are referenced by seat, never by PlayerId; Rounds is null for
+// matches recorded before round data was stored, so the client shows a summary instead of inventing rounds.
+public sealed record PlayerMatchDetailResponse(Guid MatchId, string Mode, string Result, ApiMatchEndReason Reason,
+    DateTimeOffset? StartedAt, DateTimeOffset FinishedAt, IReadOnlyList<MatchDetailPlayerResponse> Players,
+    IReadOnlyList<MatchDetailRoundResponse>? Rounds);
+public sealed record MatchDetailPlayerResponse(int Seat, string DisplayName, int Score, bool IsYou, bool Won,
+    WordGame.Application.Accounts.PlayerAvatar Avatar);
+public sealed record MatchDetailRoundResponse(int Number, string CategoryName, int? BidderSeat, int Bid, bool Risk, int? CallerSeat,
+    ApiChallengeOutcome Outcome, int AcceptedWordCount, IReadOnlyList<SubmittedWordResponse> Words,
+    IReadOnlyList<MatchDetailPointsResponse> Points);
+public sealed record MatchDetailPointsResponse(int Seat, int Points);

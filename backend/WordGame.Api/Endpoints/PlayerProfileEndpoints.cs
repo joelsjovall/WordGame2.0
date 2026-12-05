@@ -29,6 +29,50 @@ internal static class PlayerProfileEndpoints
             .WithName("UpdateMyPlayerProfile").Produces<PlayerProfileResponse>().Produces(400).Produces(401).Produces(409).Produces(429);
         group.MapGet("/matches", MatchesAsync).WithName("GetMyPlayerMatches")
             .Produces<PlayerMatchesResponse>().Produces(400).Produces(401).Produces(429);
+        group.MapGet("/matches/{matchId:guid}", MatchAsync).WithName("GetMyPlayerMatch")
+            .Produces<PlayerMatchDetailResponse>().Produces(401).Produces(404).Produces(429);
+    }
+
+    // F063: Online only. The match is looked up in the caller's own history, so a match the caller did not play
+    // is indistinguishable from one that does not exist (404, never 403).
+    private static async Task<IResult> MatchAsync(Guid matchId, HttpContext context, IOnlineStatisticsStore online,
+        PlayerAvatarService avatars, CancellationToken cancellationToken)
+    {
+        var session = PlayerAuthentication.Session(context);
+        if (session is null) { return TypedResults.Unauthorized(); }
+        context.Response.Headers.CacheControl = "no-store";
+        var match = (await online.GetHistoryAsync(session.PlayerId, cancellationToken)).FirstOrDefault(item => item.MatchId == matchId);
+        var self = match?.Players.FirstOrDefault(player => player.PlayerId == session.PlayerId);
+        if (match is null || self is null)
+        {
+            return TypedResults.Json(ApiProblems.Create(context, 404, "Match not found."), statusCode: 404,
+                contentType: "application/problem+json");
+        }
+        var current = await avatars.GetManyAsync(match.Players.Select(player => player.PlayerId), cancellationToken);
+        var seats = match.Players.Select((player, seat) => (player.PlayerId, seat))
+            .Where(item => item.PlayerId != Guid.Empty).ToDictionary(item => item.PlayerId, item => item.seat);
+        int? Seat(Guid playerId) => seats.TryGetValue(playerId, out var seat) ? seat : null;
+        // Deleted players are stored as Guid.Empty; in a two-player match the remaining unknown seat is theirs.
+        var deletedSeats = match.Players.Select((player, seat) => (player, seat)).Where(item => item.player.PlayerId == Guid.Empty)
+            .Select(item => item.seat).ToArray();
+        int? deletedSeat = deletedSeats.Length == 1 ? deletedSeats[0] : null;
+        int? Resolve(Guid playerId) => playerId == Guid.Empty ? deletedSeat : Seat(playerId);
+        return TypedResults.Ok(new PlayerMatchDetailResponse(match.MatchId, "online", self.Draw ? "draw" : self.Won ? "win" : "loss",
+            Enum.Parse<ApiMatchEndReason>(match.Reason.ToString()), match.StartedAt, match.CompletedAt,
+            match.Players.Select((player, seat) => new MatchDetailPlayerResponse(seat, player.DisplayName, player.Score,
+                player.PlayerId == session.PlayerId, player.Won,
+                player.PlayerId == Guid.Empty ? PlayerAvatarCatalog.ForNewPlayer(Guid.Empty) : current[player.PlayerId])).ToArray(),
+            match.Rounds?.Select(round => new MatchDetailRoundResponse(round.Number, round.CategoryName, Resolve(round.BidderId),
+                round.Bid, round.Risk, Resolve(round.CallerId),
+                round.Outcome == WordGame.Domain.ChallengeOutcome.Succeeded ? ApiChallengeOutcome.Succeeded : ApiChallengeOutcome.Failed,
+                round.AcceptedWordCount, round.Words.Select(word => new SubmittedWordResponse(word.Text, word.Status switch
+                {
+                    WordGame.Domain.WordSubmissionStatus.Accepted => ApiSubmissionStatus.Accepted,
+                    WordGame.Domain.WordSubmissionStatus.Duplicate => ApiSubmissionStatus.Duplicate,
+                    _ => ApiSubmissionStatus.Rejected
+                })).ToArray(),
+                round.Points.Where(points => Resolve(points.PlayerId) is not null)
+                    .Select(points => new MatchDetailPointsResponse(Resolve(points.PlayerId)!.Value, points.Points)).ToArray())).ToArray()));
     }
 
     private static async Task<IResult> ProfileAsync(HttpContext context, IPlayerAccountStore accounts, PlayerAvatarService avatars,

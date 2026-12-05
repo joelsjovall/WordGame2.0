@@ -125,6 +125,10 @@ test('the Party tab shows separate Party statistics and history', async () => {
   expect(
     await screen.findByRole('heading', { name: 'Online statistics' }),
   ).toBeVisible()
+  // F063: Online matches open a detail view; Party matches have no recorded rounds.
+  expect(
+    screen.getByRole('link', { name: /^Match details, Win on / }),
+  ).toHaveAttribute('href', '/profile/matches/match-1')
   await user.click(screen.getByRole('button', { name: 'Party' }))
 
   expect(
@@ -141,6 +145,7 @@ test('the Party tab shows separate Party statistics and history', async () => {
   ).toBeVisible()
   expect(stats).toHaveBeenLastCalledWith(undefined, 'party')
   expect(matches).toHaveBeenLastCalledWith(null, undefined, 'party')
+  expect(screen.queryByRole('link', { name: /^Match details/ })).toBeNull()
 })
 
 test('a guest sees its own record, an empty history and a dismissible account prompt', async () => {

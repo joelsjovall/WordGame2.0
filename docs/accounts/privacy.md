@@ -12,7 +12,7 @@ WordGame is developed and launched from Sweden, so the GDPR applies and the supe
 | Password hash | Authentication | Contract (b) | Until deletion; replaced on change | DB |
 | Display name, avatar | Show the player in games and on the profile | Contract (b) | Until deletion, then replaced with "Deleted player" | DB |
 | Player id, guest credential hash | Guest play, linking | Legitimate interest (f) – playing without an account | The credential hash is deleted at expiry (90 days idle) | DB |
-| Match records and statistics | Gameplay, history, statistics, ranking | Contract (b) / legitimate interest (f) of all participants | As long as the game keeps match records; deleted accounts are de-identified (§4) | DB |
+| Match records and statistics (Online records include round details and submitted words, F063) | Gameplay, history, statistics, ranking | Contract (b) / legitimate interest (f) of all participants | As long as the game keeps match records; deleted accounts are de-identified (§4) | DB |
 | Sessions (device label, timestamps) | Keep players signed in, revocation | Contract (b) | Deleted 30 days after expiry or revocation | DB |
 | Security events (masked) | Abuse prevention, incident handling | Legitimate interest (f) | 90 days | DB / logs |
 | Application logs (may include IP addresses) | Operations, debugging | Legitimate interest (f) | 30 days | Hosting provider |
