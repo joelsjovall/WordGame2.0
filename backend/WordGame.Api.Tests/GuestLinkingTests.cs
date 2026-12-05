@@ -44,6 +44,8 @@ public sealed class GuestLinkingTests
         var historyBefore = await History(guest);
         var statisticsBefore = await guest.GetStringAsync("/api/v1/players/me/statistics");
         using var guestCopy = Copy(factory, guestCookie);
+        var accountAvatar = new PlayerAvatar("#C68642", "#3EE6C1", "#FFD23F", "long", "cap");
+        (await otherDevice.PutAsJsonAsync("/api/v1/players/me/avatar", accountAvatar)).EnsureSuccessStatusCode();
 
         using var login = await Login(guest, "LinkLogin");
         var offer = (await login.Content.ReadFromJsonAsync<AuthStateResponse>())!;
@@ -54,6 +56,8 @@ public sealed class GuestLinkingTests
         var state = (await linked.Content.ReadFromJsonAsync<AuthStateResponse>())!;
         // LNK-01/LNK-02: the guest PlayerId is kept and history and statistics are identical (nothing copied or recounted).
         Assert.Equal(("authenticated", guestPlayer, "Link Name"), (state.State, state.Player!.Id, state.Player.DisplayName));
+        // Like the display name, the account's chosen avatar moves with the account to the linked player.
+        Assert.Equal(accountAvatar, state.Player.Avatar);
         Assert.Equal(historyBefore, await History(guest));
         Assert.Equal(statisticsBefore, await guest.GetStringAsync("/api/v1/players/me/statistics"));
         Assert.Single(await Statistics(factory).GetHistoryAsync(guestPlayer));

@@ -13,7 +13,13 @@ afterEach(() => vi.restoreAllMocks())
 const profile = {
   id: 'player-1',
   kind: 'account' as const,
-  avatar: { color: 'mint', eyes: 'round', hair: 'short', mouth: 'smile' },
+  avatar: {
+    skin: '#F2B48C',
+    hair: '#5B3A29',
+    shirt: '#FF5D8F',
+    hairStyle: 'short',
+    hat: 'none',
+  },
   memberSince: '2026-11-30T10:00:00Z',
   rank: { status: 'unranked' as const },
 }

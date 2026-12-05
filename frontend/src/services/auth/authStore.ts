@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client.ts'
+import type { components } from '../api/generated.ts'
 
 // authentication.md §11. The backend decides; this store only mirrors GET /api/v1/auth/me for the UI.
 export type AuthState =
@@ -7,7 +8,7 @@ export type AuthState =
 export type AuthPlayer = {
   id: string
   displayName: string | null
-  avatar: { color: string; eyes: string; hair: string; mouth: string }
+  avatar: components['schemas']['PlayerAvatar']
 }
 
 // "anonymous" (no session yet) is shown as guest: guest play never needs an account.

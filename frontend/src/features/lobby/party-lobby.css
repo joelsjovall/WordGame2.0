@@ -157,7 +157,7 @@
 .party-player-frame[data-frame='yellow'] {
   background: var(--px-yellow);
 }
-.party-player-frame .avatar-face {
+.party-player-frame .pixel-avatar {
   width: 2.75rem;
   height: 2.75rem;
 }

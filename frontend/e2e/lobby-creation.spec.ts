@@ -28,6 +28,14 @@ test('a browser creates a private lobby without an account and replays its reque
       displayName: 'Alice',
       isReady: false,
       isConnected: false,
+      // A new guest gets a server-chosen avatar from the shared allow-list (F062).
+      avatar: {
+        skin: expect.stringMatching(/^#[0-9A-F]{6}$/),
+        hair: expect.stringMatching(/^#[0-9A-F]{6}$/),
+        shirt: expect.stringMatching(/^#[0-9A-F]{6}$/),
+        hairStyle: expect.stringMatching(/^(short|long|mohawk)$/),
+        hat: expect.stringMatching(/^(none|cap|crown)$/),
+      },
     },
   ])
   expect(result.created.maximumPlayers).toBe(4)

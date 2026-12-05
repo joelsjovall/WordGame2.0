@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button, IconButton, TextField } from '../components/ui.tsx'
 import { LetterTile, PixelIcon } from '../components/pixel.tsx'
 import { HowToPlay } from '../components/HowToPlay.tsx'
-import { AvatarFace } from '../features/avatar/AvatarFace.tsx'
-import type { Avatar } from '../features/avatar/avatar.ts'
+import { PixelAvatar } from '../features/avatar/PixelAvatar.tsx'
 import { authStore, useAuthState } from '../services/auth/auth.ts'
 import './home.css'
 
@@ -58,11 +57,7 @@ export function HomePage() {
       <header className="home-bar">
         <Link to="/profile" className="wg-panel home-player">
           <span className="home-player-avatar">
-            {signedIn ? (
-              <AvatarFace avatar={player.avatar as Avatar} />
-            ) : (
-              <AvatarFace />
-            )}
+            <PixelAvatar avatar={player?.avatar} />
           </span>
           <span>
             <span className="home-player-name">

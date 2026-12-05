@@ -8,10 +8,8 @@ public sealed record RecoveryCodeHash(string Hash, DateTimeOffset ExpiresAt);
 public sealed record PlayerAccount(Guid Id, Guid PlayerId, string Username, string NormalizedUsername,
     string PasswordHash, DateTimeOffset CreatedAt, IReadOnlyList<RecoveryCodeHash> RecoveryCodes,
     DateTimeOffset? RecoveryVerifiedAt, long Version, DateTimeOffset? DeletionPendingAt = null,
-    PlayerAvatar? Avatar = null, string? DisplayName = null, int FailedLogins = 0, DateTimeOffset? LockedUntil = null,
+    string? DisplayName = null, int FailedLogins = 0, DateTimeOffset? LockedUntil = null,
     DateTimeOffset? DisplayNameChangedAt = null);
-
-public sealed record PlayerAvatar(string Color, string Eyes, string Hair, string Mouth);
 
 public interface IPlayerAccountStore
 {

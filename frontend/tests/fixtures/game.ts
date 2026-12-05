@@ -11,6 +11,13 @@ export const gameFixture: GameState = {
       displayName: 'Host',
       score: 0,
       isConnected: true,
+      avatar: {
+        skin: '#F2B48C',
+        hair: '#5B3A29',
+        shirt: '#FF5D8F',
+        hairStyle: 'short',
+        hat: 'none',
+      },
       hasLeft: false,
     },
     {
@@ -18,6 +25,13 @@ export const gameFixture: GameState = {
       displayName: 'Bob',
       score: 0,
       isConnected: true,
+      avatar: {
+        skin: '#F2B48C',
+        hair: '#5B3A29',
+        shirt: '#FF5D8F',
+        hairStyle: 'short',
+        hat: 'none',
+      },
       hasLeft: false,
     },
   ],

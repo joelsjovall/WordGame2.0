@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using WordGame.Api.Endpoints;
 using WordGame.Application.Accounts;
 using WordGame.Application.Sessions;
 using WordGame.Application.Statistics;
@@ -27,7 +28,7 @@ internal sealed record GuestLinkResult(int Status, PlayerAccount? Account, strin
 }
 
 internal sealed class PlayerLinkService(IPlayerAccountStore accounts, IOnlineStatisticsStore statistics,
-    IGuestSessionStore sessions, TimeProvider clock)
+    IGuestSessionStore sessions, PlayerAvatarService avatars, TimeProvider clock)
 {
     // The offer is as long-lived as RecentAuth: confirming it later needs a fresh sign-in anyway.
     internal static readonly TimeSpan IntentLifetime = TimeSpan.FromMinutes(10);
@@ -85,6 +86,7 @@ internal sealed class PlayerLinkService(IPlayerAccountStore accounts, IOnlineSta
         if (!await accounts.TryMovePlayerAsync(linked, caller.PlayerId, caller.Version, cancellationToken))
         { return GuestLinkResult.Rejected(Unavailable); }
         intent.Completed = true;
+        await avatars.MoveAsync(caller.PlayerId, intent.GuestPlayerId, CancellationToken.None);
         // Sessions of the previous (now unlinked, empty) player end everywhere; the caller gets a new session.
         await sessions.RevokeAllAsync(caller.PlayerId, SessionRevocationReason.Rotated, CancellationToken.None);
         return new(200, linked, null);

@@ -24,7 +24,8 @@ public sealed record MatchResultResponse(Guid GameId, ApiMatchFormat Format, int
 public sealed record BluffHighlightResponse(string CategoryName, int WordCount, string BidderName, string CallerName);
 public sealed record MatchStandingResponse(Guid PlayerId, string DisplayName, int Score, int Rank);
 
-public sealed record GamePlayerResponse(Guid Id, string DisplayName, int Score, bool IsConnected, bool HasLeft = false,
+public sealed record GamePlayerResponse(Guid Id, string DisplayName, int Score, bool IsConnected,
+    WordGame.Application.Accounts.PlayerAvatar Avatar, bool HasLeft = false,
     DateTimeOffset? ReconnectUntil = null);
 public sealed record GameRoundResponse(
     Guid Id, int Number, ApiRoundStatus Status, Guid ActivePlayerId, CategoryResponse? Category,

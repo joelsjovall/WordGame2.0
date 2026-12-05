@@ -1,5 +1,6 @@
 using System.Globalization;
 using WordGame.Api.Contracts.V1;
+using WordGame.Application.Accounts;
 using WordGame.Application.Sessions;
 using Domain = WordGame.Domain;
 
@@ -7,12 +8,14 @@ namespace WordGame.Api.Mapping;
 
 public static class GameStateMapper
 {
-    public static GameStateResponse Map(SessionSnapshot snapshot, DateTimeOffset serverTime, TimeSpan? disconnectedGrace = null)
+    public static GameStateResponse Map(SessionSnapshot snapshot, DateTimeOffset serverTime, TimeSpan? disconnectedGrace = null,
+        IReadOnlyDictionary<Guid, PlayerAvatar>? avatars = null)
     {
         var presence = snapshot.Players.ToDictionary(player => player.PlayerId);
         return new GameStateResponse(snapshot.Id, MapStatus(snapshot.Status), snapshot.Version.ToString(CultureInfo.InvariantCulture), serverTime,
             snapshot.Game.Players.Select(player => new GamePlayerResponse(
                 player.Id, player.DisplayName, snapshot.Game.Scores[player.Id].Points, presence[player.Id].ConnectionCount > 0,
+                avatars?.GetValueOrDefault(player.Id) ?? PlayerAvatarCatalog.ForNewPlayer(player.Id),
                 presence[player.Id].HasLeft,
                 snapshot.Status == SessionStatus.Active && presence[player.Id] is { ConnectionCount: 0, HasLeft: false, DisconnectedAt: { } at } && disconnectedGrace is { } grace ? at.Add(grace) : null)).ToArray(),
             snapshot.Game.CurrentRound is { } round ? MapRound(round, snapshot.Game.RoundResults.GetValueOrDefault(round.Id), snapshot.CategorySelectionDeadline) : null,

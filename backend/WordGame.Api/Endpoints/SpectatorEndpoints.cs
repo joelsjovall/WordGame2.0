@@ -19,7 +19,7 @@ internal static class SpectatorEndpoints
 
     private static async Task<IResult> StateAsync(Guid lobbyId, string code, HttpContext context,
         ILobbySessionStore lobbies, GameEngine games, TimeProvider clock, SessionRetention retention,
-        CancellationToken cancellationToken)
+        PlayerAvatarService avatars, CancellationToken cancellationToken)
     {
         context.Response.Headers.CacheControl = "no-store";
         var lobby = await lobbies.GetAsync(lobbyId, cancellationToken);
@@ -36,7 +36,8 @@ internal static class SpectatorEndpoints
             var state = await games.GetStateAsync(gameId, cancellationToken);
             if (state.Succeeded)
             {
-                game = GameStateMapper.Map(state.State!, clock.GetUtcNow(), retention.GraceFor(state.State!.Game.Settings.Format));
+                game = GameStateMapper.Map(state.State!, clock.GetUtcNow(), retention.GraceFor(state.State!.Game.Settings.Format),
+                    await avatars.GetManyAsync(state.State!.Game.Players.Select(player => player.Id), cancellationToken));
             }
         }
 

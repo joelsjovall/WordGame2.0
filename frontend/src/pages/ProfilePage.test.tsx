@@ -8,7 +8,13 @@ import { ApiError } from '../services/api/client.ts'
 import { playersApi, type PlayerMatch } from '../services/api/players.ts'
 import { ProfilePage } from './ProfilePage.tsx'
 
-const avatar = { color: 'mint', eyes: 'round', hair: 'short', mouth: 'smile' }
+const avatar = {
+  skin: '#F2B48C',
+  hair: '#5B3A29',
+  shirt: '#FF5D8F',
+  hairStyle: 'short',
+  hat: 'none',
+}
 const statistics = {
   matchesPlayed: 2,
   wins: 1,

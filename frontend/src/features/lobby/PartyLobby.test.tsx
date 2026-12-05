@@ -9,6 +9,7 @@ import { lobbiesApi } from '../../services/api/lobbies.ts'
 import { lobbyFixture as lobby } from '../../../tests/fixtures/lobby.ts'
 import { LobbyMembers } from './LobbyMembers.tsx'
 import { InvitationPanel } from './InvitationPanel.tsx'
+import { defaultAvatar } from '../avatar/avatar.ts'
 
 afterEach(() => vi.restoreAllMocks())
 test('display names containing markup render as text without creating elements', () => {
@@ -18,7 +19,13 @@ test('display names containing markup render as text without creating elements',
       lobby={{
         ...lobby,
         players: [
-          { id: 'bob', displayName, isReady: false, isConnected: true },
+          {
+            id: 'bob',
+            displayName,
+            isReady: false,
+            isConnected: true,
+            avatar: defaultAvatar,
+          },
         ],
       }}
       playerId="bob"

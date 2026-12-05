@@ -7,6 +7,7 @@ using WordGame.Application.Statistics;
 using WordGame.Domain;
 using WordGame.Infrastructure.Accounts;
 using WordGame.Infrastructure.Database;
+using WordGame.Infrastructure.Players;
 using WordGame.Infrastructure.Statistics;
 
 namespace WordGame.Infrastructure.Tests;
@@ -57,6 +58,47 @@ public sealed class SchemaMigrationTests
         Assert.Equal(1, await database.CountAsync("online_match_history"));
         Assert.Equal(1, await database.CountAsync("deleted_players"));
         Assert.Equal(1, await database.CountAsync($"players WHERE id = '{account.PlayerId}' AND created_at = '2026-11-01T10:00:00+00:00'"));
+    }
+
+    [PostgresFact]
+    public async Task AvatarMigrationCopiesTheClosestPixelAvatarAndKeepsAccountData()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await database.ExecuteAsync(SchemaMigrator.Migrations[0].Sql);
+        var withAvatar = Account();
+        var without = Account();
+        const string legacy = """{"CreatedAt":"2026-11-01T10:00:00+00:00","Avatar":{"Color":"sky","Eyes":"wink","Hair":"spiky","Mouth":"grin"}}""";
+        await database.ExecuteAsync($"""
+            INSERT INTO player_accounts (id, player_id, username_normalized, version, data) VALUES
+                ('{withAvatar.Id}', '{withAvatar.PlayerId}', 'FIRST', 0, '{legacy}'),
+                ('{without.Id}', '{without.PlayerId}', 'SECOND', 0, '{LegacyAccountJson}');
+            """);
+
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+
+        var avatars = await new PostgresPlayerAvatarStore(database.DataSource).GetAsync([withAvatar.PlayerId, without.PlayerId]);
+        Assert.Equal(new PlayerAvatar("#F2B48C", "#5B3A29", "#4D9DFF", "mohawk", "none"), Assert.Single(avatars).Value);
+        Assert.Equal(withAvatar.PlayerId, avatars.Keys.Single());
+        Assert.Equal(1, await database.CountAsync("player_accounts WHERE data->'Avatar'->>'Color' = 'sky'"));
+    }
+
+    [PostgresFact]
+    public async Task AvatarStoreWritesOnlyTheGivenPlayer()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresPlayerAvatarStore(database.DataSource);
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        var avatar = new PlayerAvatar("#7BD389", "#FF5D8F", "#2B2B2B", "long", "crown");
+
+        await store.SetAsync(first, avatar);
+        await store.SetAsync(first, avatar with { Hat = "cap" });
+
+        Assert.Equal(avatar with { Hat = "cap" }, (await store.GetAsync([first, second]))[first]);
+        Assert.False((await store.GetAsync([second])).ContainsKey(second));
+        await store.RemoveAsync(first);
+        Assert.Empty(await store.GetAsync([first]));
+        Assert.Equal(1, await database.CountAsync($"players WHERE id = '{first}'"));
     }
 
     [PostgresFact]

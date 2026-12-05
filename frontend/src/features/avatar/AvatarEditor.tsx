@@ -1,42 +1,103 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { Button } from '../../components/ui.tsx'
 import { apiErrorMessage } from '../../services/api/client.ts'
-import { AvatarFace } from './AvatarFace.tsx'
-import { avatarApi, defaultAvatar, type Avatar } from './avatar.ts'
+import { PixelAvatar } from './PixelAvatar.tsx'
+import {
+  avatarApi,
+  avatarOptions,
+  defaultAvatar,
+  randomAvatar,
+  type Avatar,
+} from './avatar.ts'
 
-const choices: { key: keyof Avatar; label: string; values: string[] }[] = [
+type Tab = {
+  key: keyof Avatar
+  label: string
+  kind: 'color' | 'option'
+  colorNames?: readonly string[]
+}
+
+const tabs: Tab[] = [
   {
-    key: 'color',
-    label: 'Color',
-    values: ['mint', 'peach', 'lavender', 'sky', 'sunny', 'rose'],
+    key: 'skin',
+    label: 'Skin',
+    kind: 'color',
+    colorNames: [
+      'Light',
+      'Peach',
+      'Tan',
+      'Brown',
+      'Dark brown',
+      'Deep brown',
+      'Green',
+      'Blue',
+    ],
   },
-  { key: 'eyes', label: 'Eyes', values: ['round', 'happy', 'sleepy', 'wink'] },
   {
     key: 'hair',
     label: 'Hair',
-    values: ['short', 'wave', 'spiky', 'bun', 'none'],
+    kind: 'color',
+    colorNames: [
+      'Black',
+      'Brown',
+      'Blonde',
+      'Red',
+      'Pink',
+      'Mint',
+      'Purple',
+      'White',
+    ],
   },
-  { key: 'mouth', label: 'Mouth', values: ['smile', 'grin', 'open', 'calm'] },
+  { key: 'hairStyle', label: 'Style', kind: 'option' },
+  { key: 'hat', label: 'Hat', kind: 'option' },
+  {
+    key: 'shirt',
+    label: 'Shirt',
+    kind: 'color',
+    colorNames: [
+      'Pink',
+      'Yellow',
+      'Mint',
+      'Purple',
+      'Orange',
+      'Blue',
+      'White',
+      'Black',
+    ],
+  },
 ]
+
+const same = (a: Avatar, b: Avatar) =>
+  (Object.keys(a) as (keyof Avatar)[]).every((key) => a[key] === b[key])
 
 export function AvatarEditor({
   playerId,
+  name,
   compact = false,
   onSaved,
 }: {
   playerId: string
+  name?: string | undefined
   compact?: boolean
   onSaved?: (avatar: Avatar) => void
 }) {
-  const [avatar, setAvatar] = useState<Avatar>(defaultAvatar)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const id = useId()
+  const [saved, setSaved] = useState<Avatar>(defaultAvatar)
+  const [draft, setDraft] = useState<Avatar>(defaultAvatar)
+  const [tab, setTab] = useState(0)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
+    'idle',
+  )
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
     void avatarApi
       .get(playerId)
       .then((value) => {
-        if (active) setAvatar(value)
+        if (!active) return
+        setSaved(value)
+        setDraft(value)
       })
       .catch(() => {})
     return () => {
@@ -44,58 +105,138 @@ export function AvatarEditor({
     }
   }, [playerId])
 
+  function change(next: Avatar) {
+    setDraft(next)
+    setStatus('idle')
+  }
+
   async function save() {
-    setBusy(true)
-    setMessage('')
+    setStatus('saving')
+    setError('')
     try {
-      const saved = await avatarApi.save(avatar)
-      setAvatar(saved)
-      setMessage('Character saved')
-      onSaved?.(saved)
+      const value = await avatarApi.save(draft)
+      setSaved(value)
+      setDraft(value)
+      setStatus('saved')
+      onSaved?.(value)
       window.dispatchEvent(new CustomEvent('wordgame:avatar-updated'))
-    } catch (error) {
-      setMessage(apiErrorMessage(error, 'Could not save your character.'))
-    } finally {
-      setBusy(false)
+    } catch (failure) {
+      setError(apiErrorMessage(failure, 'Could not save your avatar.'))
+      setStatus('error')
     }
   }
+
+  function onTabKey(event: KeyboardEvent) {
+    const step =
+      event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    const next = (tab + step + tabs.length) % tabs.length
+    setTab(next)
+    document.getElementById(`${id}-tab-${next}`)?.focus()
+  }
+
+  const current = tabs[tab] ?? tabs[0]!
+  const values = avatarOptions[current.key] as readonly string[]
+  const dirty = !same(draft, saved)
+  const saving = status === 'saving'
 
   return (
     <div className={`avatar-editor ${compact ? 'avatar-editor--compact' : ''}`}>
       <div className="avatar-preview">
-        <AvatarFace avatar={avatar} size="large" />
+        <PixelAvatar
+          avatar={draft}
+          name={name ?? 'you'}
+          size={compact ? 96 : 144}
+        />
       </div>
       <div className="avatar-options">
-        {choices.map(({ key, label, values }) => (
-          <fieldset key={key}>
-            <legend>{label}</legend>
-            <div className="avatar-choices">
-              {values.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="avatar-choice"
-                  aria-label={`${label}: ${value}`}
-                  aria-pressed={avatar[key] === value}
-                  onClick={() => {
-                    setAvatar((current) => ({ ...current, [key]: value }))
-                    setMessage('')
-                  }}
-                >
-                  {key === 'color' ? (
-                    <span className={`avatar-swatch avatar-swatch--${value}`} />
-                  ) : (
-                    value
-                  )}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-        <button type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? 'Saving…' : 'Save character'}
-        </button>
-        {message && <p role="status">{message}</p>}
+        <div
+          className="avatar-tabs"
+          role="tablist"
+          aria-label="Avatar parts"
+          onKeyDown={onTabKey}
+        >
+          {tabs.map((item, index) => (
+            <button
+              key={item.key}
+              id={`${id}-tab-${index}`}
+              type="button"
+              role="tab"
+              aria-selected={index === tab}
+              aria-controls={`${id}-panel`}
+              tabIndex={index === tab ? 0 : -1}
+              onClick={() => setTab(index)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div
+          id={`${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-tab-${tab}`}
+          className="avatar-choices"
+        >
+          {values.map((value, index) => {
+            const label =
+              current.kind === 'color'
+                ? (current.colorNames?.[index] ?? value)
+                : value
+            return (
+              <button
+                key={value}
+                type="button"
+                className={`avatar-choice avatar-choice--${current.kind}`}
+                aria-label={`${current.label}: ${label}`}
+                aria-pressed={draft[current.key] === value}
+                onClick={() => change({ ...draft, [current.key]: value })}
+              >
+                {current.kind === 'color' ? (
+                  <svg
+                    className="avatar-swatch"
+                    viewBox="0 0 1 1"
+                    aria-hidden="true"
+                  >
+                    <rect width="1" height="1" fill={value} />
+                  </svg>
+                ) : (
+                  value
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <div className="avatar-actions">
+          <Button
+            variant="secondary"
+            disabled={saving}
+            onClick={() => change(randomAvatar())}
+          >
+            Randomize
+          </Button>
+          <Button
+            variant="white"
+            disabled={saving || !dirty}
+            onClick={() => {
+              setDraft(saved)
+              setStatus('idle')
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={saving || !dirty}
+            onClick={() => void save()}
+          >
+            {saving ? 'Saving…' : 'Save avatar'}
+          </Button>
+        </div>
+        <p role="status" className="avatar-status">
+          {status === 'saved' ? 'Avatar saved' : ''}
+        </p>
+        {status === 'error' && <p role="alert">{error}</p>}
       </div>
     </div>
   )

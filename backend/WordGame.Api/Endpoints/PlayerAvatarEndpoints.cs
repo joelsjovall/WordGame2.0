@@ -5,34 +5,54 @@ using WordGame.Application.Accounts;
 
 namespace WordGame.Api.Endpoints;
 
-internal sealed class GuestAvatarStore(TimeProvider clock)
+// Resolves avatars for payloads. Lobby streams and game reads map players often, so stored avatars are cached;
+// lobby and game sessions are already in-process, so a process cache stays consistent with them.
+internal sealed class PlayerAvatarService(IPlayerAvatarStore store)
 {
-    private readonly ConcurrentDictionary<Guid, (PlayerAvatar Avatar, DateTimeOffset ExpiresAt)> avatars = new();
-    internal PlayerAvatar? Get(Guid playerId)
+    private const int CacheLimit = 10_000;
+    private readonly ConcurrentDictionary<Guid, PlayerAvatar?> cache = new();
+
+    internal async Task<PlayerAvatar> GetAsync(Guid playerId, CancellationToken cancellationToken) =>
+        (await GetManyAsync([playerId], cancellationToken))[playerId];
+
+    internal async Task<IReadOnlyDictionary<Guid, PlayerAvatar>> GetManyAsync(IEnumerable<Guid> playerIds,
+        CancellationToken cancellationToken)
     {
-        if (!avatars.TryGetValue(playerId, out var item)) { return null; }
-        if (item.ExpiresAt > clock.GetUtcNow()) { return item.Avatar; }
-        avatars.TryRemove(playerId, out _);
-        return null;
+        var ids = playerIds.Distinct().ToArray();
+        var missing = ids.Where(id => !cache.ContainsKey(id)).ToArray();
+        if (missing.Length > 0)
+        {
+            var stored = await store.GetAsync(missing, cancellationToken);
+            if (cache.Count + missing.Length > CacheLimit) { cache.Clear(); }
+            foreach (var id in missing) { cache.TryAdd(id, stored.GetValueOrDefault(id)); }
+        }
+        return ids.ToDictionary(id => id, id => (cache.TryGetValue(id, out var avatar) ? avatar : null)
+            ?? PlayerAvatarCatalog.ForNewPlayer(id));
     }
-    internal void Set(Guid playerId, PlayerAvatar avatar)
+
+    internal async Task SetAsync(Guid playerId, PlayerAvatar avatar, CancellationToken cancellationToken)
     {
-        avatars[playerId] = (avatar, clock.GetUtcNow().AddDays(1));
-        if (avatars.Count <= 10_000) { return; }
-        foreach (var item in avatars)
-        { if (item.Value.ExpiresAt <= clock.GetUtcNow()) { avatars.TryRemove(item.Key, out _); } }
+        await store.SetAsync(playerId, avatar, cancellationToken);
+        cache[playerId] = avatar;
     }
-    internal void Remove(Guid playerId) => avatars.TryRemove(playerId, out _);
+
+    internal async Task RemoveAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        await store.RemoveAsync(playerId, cancellationToken);
+        cache.TryRemove(playerId, out _);
+    }
+
+    // Guest linking Case C: the account's chosen avatar follows the account to the guest player, like its display name.
+    internal async Task MoveAsync(Guid fromPlayerId, Guid toPlayerId, CancellationToken cancellationToken)
+    {
+        if ((await store.GetAsync([fromPlayerId], cancellationToken)).GetValueOrDefault(fromPlayerId) is not { } avatar) { return; }
+        await SetAsync(toPlayerId, avatar, cancellationToken);
+        await RemoveAsync(fromPlayerId, cancellationToken);
+    }
 }
 
 internal static class PlayerAvatarEndpoints
 {
-    internal static readonly PlayerAvatar Default = new("mint", "round", "short", "smile");
-    private static readonly HashSet<string> Colors = ["mint", "peach", "lavender", "sky", "sunny", "rose"];
-    private static readonly HashSet<string> Eyes = ["round", "happy", "sleepy", "wink"];
-    private static readonly HashSet<string> Hair = ["short", "wave", "spiky", "bun", "none"];
-    private static readonly HashSet<string> Mouth = ["smile", "grin", "open", "calm"];
-
     internal static void MapPlayerAvatarEndpoints(this WebApplication app)
     {
         app.MapGet("/api/v1/players/{playerId:guid}/avatar", GetAsync).RequireAuthorization()
@@ -40,33 +60,23 @@ internal static class PlayerAvatarEndpoints
         app.MapPut("/api/v1/players/me/avatar", SetAsync).RequireAuthorization()
             .AddEndpointFilter<SameOriginWriteFilter>().RequireRateLimiting(LobbyRateLimiting.Account)
             .WithTags("Players").WithName("SetPlayerAvatar").Produces<PlayerAvatar>()
-            .Produces(400).Produces(401).Produces(409).Produces(429);
+            .Produces(400).Produces(401).Produces(429);
     }
 
-    private static async Task<IResult> GetAsync(Guid playerId, IPlayerAccountStore accounts,
-        GuestAvatarStore guests, CancellationToken cancellationToken)
-    {
-        var account = await accounts.GetByPlayerIdAsync(playerId, cancellationToken);
-        return TypedResults.Ok(account?.Avatar ?? guests.Get(playerId) ?? Default);
-    }
+    private static async Task<IResult> GetAsync(Guid playerId, PlayerAvatarService avatars, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await avatars.GetAsync(playerId, cancellationToken));
 
+    // The player comes from the authenticated session only; there is no way to name another player here.
     private static async Task<IResult> SetAsync(PlayerAvatar avatar, HttpContext context,
-        IPlayerAccountStore accounts, GuestAvatarStore guests, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, PlayerAvatarService avatars, CancellationToken cancellationToken)
     {
         var session = PlayerAuthentication.Session(context);
         if (session is null || !Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var playerId))
         { return TypedResults.Unauthorized(); }
-        if (!Colors.Contains(avatar.Color) || !Eyes.Contains(avatar.Eyes) ||
-            !Hair.Contains(avatar.Hair) || !Mouth.Contains(avatar.Mouth))
-        { return TypedResults.BadRequest(); }
-        var account = await accounts.GetByPlayerIdAsync(playerId, cancellationToken);
-        if (account is not null)
-        {
-            if (account.DeletionPendingAt is not null) { return TypedResults.Unauthorized(); }
-            if (!await accounts.TryReplaceAsync(account with { Avatar = avatar, Version = account.Version + 1 },
-                account.Version, cancellationToken)) { return TypedResults.Conflict(); }
-        }
-        else { guests.Set(playerId, avatar); }
+        if (!PlayerAvatarCatalog.IsValid(avatar)) { return TypedResults.BadRequest(); }
+        if ((await accounts.GetByPlayerIdAsync(playerId, cancellationToken))?.DeletionPendingAt is not null)
+        { return TypedResults.Unauthorized(); }
+        await avatars.SetAsync(playerId, avatar, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(avatar);
     }

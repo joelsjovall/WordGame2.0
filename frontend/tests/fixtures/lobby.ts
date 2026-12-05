@@ -1,4 +1,5 @@
 import type { Lobby } from '../../src/services/api/lobbies.ts'
+import { defaultAvatar as avatar } from '../../src/features/avatar/avatar.ts'
 
 // Shared test state; no production feature imports this fixture.
 export const lobbyFixture: Lobby = {
@@ -7,8 +8,20 @@ export const lobbyFixture: Lobby = {
   hostPlayerId: 'host',
   status: 'waiting',
   players: [
-    { id: 'host', displayName: 'Host', isReady: false, isConnected: true },
-    { id: 'bob', displayName: 'Bob', isReady: false, isConnected: true },
+    {
+      id: 'host',
+      displayName: 'Host',
+      isReady: false,
+      isConnected: true,
+      avatar,
+    },
+    {
+      id: 'bob',
+      displayName: 'Bob',
+      isReady: false,
+      isConnected: true,
+      avatar,
+    },
   ],
   minimumPlayers: 2,
   maximumPlayers: 4,

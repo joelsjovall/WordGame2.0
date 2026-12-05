@@ -3,7 +3,7 @@ import type { MatchmakingState } from '../../services/api/matchmaking.ts'
 import { SearchTimer } from './SearchTimer.tsx'
 import { Button } from '../../components/ui.tsx'
 import { TimerBar } from '../../components/pixel.tsx'
-import { AvatarFace } from '../avatar/AvatarFace.tsx'
+import { PixelAvatar } from '../avatar/PixelAvatar.tsx'
 import { PlayerAvatar } from '../avatar/PlayerAvatar.tsx'
 
 // The server's default acceptance window; a longer configured window still fills the bar from the start.
@@ -50,7 +50,7 @@ export function MatchFound({
       <ul className="online-versus" aria-label="Players">
         <li className="online-versus-player">
           <span className="online-versus-avatar" data-frame="mint">
-            {playerId ? <PlayerAvatar playerId={playerId} /> : <AvatarFace />}
+            {playerId ? <PlayerAvatar playerId={playerId} /> : <PixelAvatar />}
           </span>
           <strong>You</strong>
           <span
@@ -65,7 +65,7 @@ export function MatchFound({
         </li>
         <li className="online-versus-player">
           <span className="online-versus-avatar" data-frame="pink">
-            <AvatarFace />
+            <PixelAvatar />
           </span>
           <strong>{opponent || 'Getting your opponent’s name…'}</strong>
           {/* The server only reports this player's own acceptance; the match opens once both accept. */}
@@ -114,7 +114,7 @@ export function SearchRadar({ playerId }: { playerId: string }) {
       <span />
       <span />
       <span className="online-radar-avatar">
-        {playerId ? <PlayerAvatar playerId={playerId} /> : <AvatarFace />}
+        {playerId ? <PlayerAvatar playerId={playerId} /> : <PixelAvatar />}
       </span>
     </div>
   )

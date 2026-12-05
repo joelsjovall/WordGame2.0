@@ -31,7 +31,7 @@ internal static class PlayerProfileEndpoints
             .Produces<PlayerMatchesResponse>().Produces(400).Produces(401).Produces(429);
     }
 
-    private static async Task<IResult> ProfileAsync(HttpContext context, IPlayerAccountStore accounts, GuestAvatarStore guests,
+    private static async Task<IResult> ProfileAsync(HttpContext context, IPlayerAccountStore accounts, PlayerAvatarService avatars,
         CancellationToken cancellationToken)
     {
         var session = PlayerAuthentication.Session(context);
@@ -40,13 +40,13 @@ internal static class PlayerProfileEndpoints
         var account = session.Kind == PlayerSessionKind.Account
             ? await accounts.GetByPlayerIdAsync(session.PlayerId, cancellationToken) : null;
         if (session.Kind == PlayerSessionKind.Account && account?.DeletionPendingAt is not null) { return TypedResults.Unauthorized(); }
-        var avatar = account?.Avatar ?? guests.Get(session.PlayerId) ?? PlayerAvatarEndpoints.Default;
+        var avatar = await avatars.GetAsync(session.PlayerId, cancellationToken);
         return TypedResults.Ok(new PlayerProfileResponse(session.PlayerId, account is null ? "guest" : "account",
             account?.DisplayName, avatar, account?.CreatedAt, new PlayerRankResponse("unranked")));
     }
 
     private static async Task<IResult> UpdateAsync(UpdatePlayerProfileRequest request, HttpContext context,
-        IPlayerAccountStore accounts, GuestAvatarStore guests, TimeProvider clock, CancellationToken cancellationToken)
+        IPlayerAccountStore accounts, PlayerAvatarService avatars, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (!DisplayNames.IsValid(request.DisplayName))
         { return AccountSecurity.Error(context, 400, "Use a display name of 3–20 letters, numbers, spaces, '_', '-' or '.'. Some names are reserved."); }
@@ -83,7 +83,7 @@ internal static class PlayerProfileEndpoints
             }
             context.Response.Headers.CacheControl = "no-store";
             return TypedResults.Ok(new PlayerProfileResponse(account.PlayerId, "account", account.DisplayName,
-                account.Avatar ?? guests.Get(account.PlayerId) ?? PlayerAvatarEndpoints.Default, account.CreatedAt,
+                await avatars.GetAsync(account.PlayerId, cancellationToken), account.CreatedAt,
                 new PlayerRankResponse("unranked")));
         }
         finally { AccountSecurity.AuthMutationGate.Release(); }
