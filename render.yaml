@@ -7,7 +7,7 @@ services:
     plan: free
     region: frankfurt
     numInstances: 1
-    autoDeployTrigger: off
+    autoDeployTrigger: checksPass
     healthCheckPath: /health
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
