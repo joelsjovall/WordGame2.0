@@ -21,12 +21,6 @@ export type AccountRegistration = Omit<
 }
 
 export type OnlineStatistics = components['schemas']['OnlineStatisticsResponse']
-export type OnlineHistoryMatch =
-  components['schemas']['OnlineHistoryMatchResponse']
-export type OnlineHistoryPage = {
-  items: OnlineHistoryMatch[]
-  nextOffset: number | null
-}
 
 const options = { credentials: 'include' as const, cache: 'no-store' as const }
 
@@ -142,21 +136,6 @@ export const accountsApi = {
       method: 'PATCH',
       body: { username, currentPassword },
     })
-  },
-  statistics(signal?: AbortSignal): Promise<OnlineStatistics> {
-    return apiClient.request('/api/v1/players/me/statistics', {
-      ...options,
-      ...(signal ? { signal } : {}),
-    })
-  },
-  history(offset = 0, signal?: AbortSignal): Promise<OnlineHistoryPage> {
-    return apiClient.request(
-      `/api/v1/players/me/history?offset=${offset}&limit=20`,
-      {
-        ...options,
-        ...(signal ? { signal } : {}),
-      },
-    )
   },
   exportData(): Promise<unknown> {
     return apiClient.request('/api/v1/accounts/me/export', options)

@@ -2,26 +2,39 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ProfileHistory } from '../features/account/ProfileHistory.tsx'
 import { PlayerAvatar } from '../features/avatar/PlayerAvatar.tsx'
+import { accountsApi, type OnlineStatistics } from '../services/api/accounts.ts'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
-import { authStore } from '../services/auth/auth.ts'
 import {
-  accountsApi,
-  type AccountProfile,
-  type OnlineHistoryMatch,
-  type OnlineStatistics,
-} from '../services/api/accounts.ts'
+  playersApi,
+  type PlayerMatch,
+  type PlayerProfile,
+} from '../services/api/players.ts'
+import { authStore } from '../services/auth/auth.ts'
 import '../features/account/account.css'
 
+const promptKey = 'wordgame-profile-account-prompt-dismissed'
+
+function promptDismissed() {
+  try {
+    return sessionStorage.getItem(promptKey) === '1'
+  } catch {
+    return false
+  }
+}
+
+// player-identity.md §6: the caller's own profile for guests and accounts. Every number comes from the backend.
 export function ProfilePage() {
-  const [profile, setProfile] = useState<AccountProfile | null>(null)
+  const [profile, setProfile] = useState<PlayerProfile | null>(null)
+  const [recoveryVerified, setRecoveryVerified] = useState<boolean | null>(null)
   const [statistics, setStatistics] = useState<OnlineStatistics | null>(null)
-  const [matches, setMatches] = useState<OnlineHistoryMatch[]>([])
-  const [nextOffset, setNextOffset] = useState<number | null>(null)
-  const [guest, setGuest] = useState(false)
+  const [matches, setMatches] = useState<PlayerMatch[]>([])
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [anonymous, setAnonymous] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [showPrompt, setShowPrompt] = useState(() => !promptDismissed())
 
   useEffect(() => {
     const controller = new AbortController()
@@ -29,25 +42,26 @@ export function ProfilePage() {
       setLoading(true)
       setError('')
       try {
-        const account = await accountsApi.current(controller.signal)
-        const [stats, history] = await Promise.all([
-          accountsApi.statistics(controller.signal),
-          accountsApi.history(0, controller.signal),
+        const me = await playersApi.me(controller.signal)
+        const [stats, page, account] = await Promise.all([
+          playersApi.statistics(controller.signal),
+          playersApi.matches(null, controller.signal),
+          me.kind === 'account'
+            ? accountsApi.current(controller.signal)
+            : Promise.resolve(null),
         ])
         if (controller.signal.aborted) return
-        setProfile(account)
+        setProfile(me)
         setStatistics(stats)
-        setMatches(history.items)
-        setNextOffset(history.nextOffset)
-        setGuest(false)
+        setMatches(page.items)
+        setNextCursor(page.nextCursor)
+        setRecoveryVerified(account?.recoveryVerified ?? null)
+        setAnonymous(false)
       } catch (failure) {
         if (controller.signal.aborted) return
-        if (
-          failure instanceof ApiError &&
-          [401, 404].includes(failure.status)
-        ) {
-          if (failure.status === 401) authStore.unauthorized()
-          setGuest(true)
+        if (failure instanceof ApiError && failure.status === 401) {
+          authStore.unauthorized()
+          setAnonymous(true)
         } else
           setError(apiErrorMessage(failure, 'Unable to load your profile.'))
       } finally {
@@ -59,19 +73,30 @@ export function ProfilePage() {
   }, [attempt])
 
   async function loadMore() {
-    if (nextOffset === null || loadingMore) return
+    if (nextCursor === null || loadingMore) return
     setLoadingMore(true)
     setError('')
     try {
-      const page = await accountsApi.history(nextOffset)
+      const page = await playersApi.matches(nextCursor)
       setMatches((previous) => [...previous, ...page.items])
-      setNextOffset(page.nextOffset)
+      setNextCursor(page.nextCursor)
     } catch (failure) {
       setError(apiErrorMessage(failure, 'Unable to load more matches.'))
     } finally {
       setLoadingMore(false)
     }
   }
+
+  function dismissPrompt() {
+    setShowPrompt(false)
+    try {
+      sessionStorage.setItem(promptKey, '1')
+    } catch {
+      // Storage may be unavailable; the prompt still closes.
+    }
+  }
+
+  const guest = profile?.kind === 'guest'
 
   return (
     <main className="page account-page account-profile">
@@ -80,13 +105,13 @@ export function ProfilePage() {
       </Link>
       {loading ? (
         <p role="status">Loading your profile…</p>
-      ) : guest ? (
+      ) : anonymous ? (
         <section className="wg-card account-card">
           <p className="eyebrow">Your progress</p>
           <h1>Keep your game history</h1>
           <p>
-            Create an optional account to keep your Online record and see it
-            again on another device. You can continue playing as a guest.
+            Play a match to start your record, or create an optional account to
+            keep it on another device. You can always play as a guest.
           </p>
           <div className="account-actions">
             <Link
@@ -120,26 +145,65 @@ export function ProfilePage() {
         <>
           <header className="account-heading account-profile-heading account-hero">
             <div>
-              <p className="eyebrow">Player profile</p>
-              <PlayerAvatar playerId={profile.playerId} />
-              <h1>{profile.username}</h1>
-              <p>Your private record of Online matches.</p>
-              <span
-                className="wg-badge"
-                data-tone={profile.recoveryVerified ? 'success' : 'warning'}
-              >
-                Recovery{' '}
-                {profile.recoveryVerified ? 'verified' : 'needs verification'}
-              </span>
+              <p className="eyebrow">
+                {guest ? 'Guest profile' : 'Player profile'}
+              </p>
+              <PlayerAvatar playerId={profile.id} />
+              <h1 className="account-display-name">
+                {profile.displayName ?? 'Guest player'}
+              </h1>
+              <p>
+                {profile.memberSince
+                  ? `Member since ${new Date(profile.memberSince).toLocaleDateString()}`
+                  : 'Playing as a guest on this device.'}
+              </p>
+              <div className="account-badges">
+                <span className="wg-badge">Unranked</span>
+                {recoveryVerified !== null && (
+                  <span
+                    className="wg-badge"
+                    data-tone={recoveryVerified ? 'success' : 'warning'}
+                  >
+                    Recovery{' '}
+                    {recoveryVerified ? 'verified' : 'needs verification'}
+                  </span>
+                )}
+              </div>
             </div>
-            <Link
-              className="wg-button"
-              data-variant="secondary"
-              to="/account/settings"
-            >
-              Account settings
-            </Link>
+            {!guest && (
+              <Link
+                className="wg-button"
+                data-variant="secondary"
+                to="/account/settings"
+              >
+                Account settings
+              </Link>
+            )}
           </header>
+          {guest && showPrompt && (
+            <section
+              className="wg-card account-card account-prompt"
+              aria-labelledby="profile-prompt-title"
+            >
+              <h2 id="profile-prompt-title">Keep this record</h2>
+              <p>
+                Guest progress lives on this device. Create an optional account
+                to keep these matches and stats everywhere.
+              </p>
+              <div className="account-actions">
+                <Link
+                  className="wg-button"
+                  data-variant="primary"
+                  to="/account/register?returnUrl=%2Fprofile"
+                >
+                  Create account
+                </Link>
+                <button type="button" onClick={dismissPrompt}>
+                  Not now
+                </button>
+              </div>
+            </section>
+          )}
           {error && (
             <p className="account-error" role="alert">
               {error}
@@ -184,11 +248,20 @@ export function ProfilePage() {
           </section>
           <ProfileHistory
             matches={matches}
-            playerId={profile.playerId}
-            nextOffset={nextOffset}
+            hasMore={nextCursor !== null}
             loadingMore={loadingMore}
             loadMore={() => void loadMore()}
           />
+          <section
+            className="wg-card account-card"
+            aria-labelledby="profile-party-title"
+          >
+            <h2 id="profile-party-title">Party history</h2>
+            <p>
+              Party history isn&apos;t saved yet. Only completed Online matches
+              appear in your record.
+            </p>
+          </section>
         </>
       ) : null}
     </main>

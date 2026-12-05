@@ -1,15 +1,15 @@
-import type { OnlineHistoryMatch } from '../../services/api/accounts.ts'
+import type { PlayerMatch } from '../../services/api/players.ts'
+
+const resultLabels = { win: 'Win', loss: 'Loss', draw: 'Draw' } as const
 
 export function ProfileHistory({
   matches,
-  playerId,
-  nextOffset,
+  hasMore,
   loadingMore,
   loadMore,
 }: {
-  matches: OnlineHistoryMatch[]
-  playerId: string
-  nextOffset: number | null
+  matches: PlayerMatch[]
+  hasMore: boolean
   loadingMore: boolean
   loadMore: () => void
 }) {
@@ -29,44 +29,31 @@ export function ProfileHistory({
         <p>No completed Online matches yet. Your next game will appear here.</p>
       ) : (
         <ol className="account-match-list">
-          {matches.map((match) => {
-            const self = match.players.find(
-              (player) => player.playerId === playerId,
-            )
-            const opponents = match.players.filter(
-              (player) => player.playerId !== playerId,
-            )
-            const result = !self
-              ? 'Result unavailable'
-              : self.draw
-                ? 'Draw'
-                : self.won
-                  ? 'Win'
-                  : 'Loss'
-            return (
-              <li key={match.matchId} data-result={result.toLowerCase()}>
-                <div>
-                  <strong className="account-result">{result}</strong>
-                  <span>Online</span>
-                  <span>
-                    {new Date(match.completedAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <p>
-                  {opponents.length > 0
-                    ? `Against ${opponents.map((player) => player.displayName).join(', ')}`
-                    : 'Online match'}
-                </p>
-                <p>
-                  Score: {self?.score ?? '—'}
-                  {opponents.length === 1 ? ` – ${opponents[0]!.score}` : ''}
-                </p>
-              </li>
-            )
-          })}
+          {matches.map((match) => (
+            <li key={match.matchId} data-result={match.result}>
+              <div>
+                <strong className="account-result">
+                  {resultLabels[match.result]}
+                </strong>
+                <span>Online</span>
+                <span>{new Date(match.finishedAt).toLocaleDateString()}</span>
+              </div>
+              <p className="account-opponents">
+                {match.opponents.length > 0
+                  ? `Against ${match.opponents.map((opponent) => opponent.displayName).join(', ')}`
+                  : 'Online match'}
+              </p>
+              <p>
+                Score: {match.score}
+                {match.opponents.length === 1
+                  ? ` – ${match.opponents[0]!.score}`
+                  : ''}
+              </p>
+            </li>
+          ))}
         </ol>
       )}
-      {nextOffset !== null && (
+      {hasMore && (
         <button
           type="button"
           disabled={loadingMore}
@@ -76,10 +63,6 @@ export function ProfileHistory({
           {loadingMore ? 'Loading…' : 'Load more matches'}
         </button>
       )}
-      <p className="account-note">
-        Party match history is not available yet. Only completed, saved Online
-        matches appear here.
-      </p>
     </section>
   )
 }

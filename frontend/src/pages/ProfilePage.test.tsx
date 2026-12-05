@@ -2,93 +2,156 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { expect, test, vi } from 'vitest'
-import {
-  accountsApi,
-  type OnlineHistoryMatch,
-} from '../services/api/accounts.ts'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { accountsApi } from '../services/api/accounts.ts'
+import { ApiError } from '../services/api/client.ts'
+import { playersApi, type PlayerMatch } from '../services/api/players.ts'
 import { ProfilePage } from './ProfilePage.tsx'
 
-const firstMatch: OnlineHistoryMatch = {
+const avatar = { color: 'mint', eyes: 'round', hair: 'short', mouth: 'smile' }
+const statistics = {
+  matchesPlayed: 2,
+  wins: 1,
+  losses: 1,
+  draws: 0,
+  winPercentage: 50,
+  successfulBluffChallenges: 1,
+  failedBluffChallenges: 0,
+}
+const firstMatch: PlayerMatch = {
   matchId: 'match-1',
-  completedAt: '2026-12-01T10:00:00Z',
+  mode: 'online',
+  finishedAt: '2026-12-01T10:00:00Z',
+  result: 'win',
+  score: 3,
   reason: 'completed',
-  players: [
-    {
-      playerId: 'player-1',
-      displayName: 'Player One',
-      score: 3,
-      won: true,
-      draw: false,
-      successfulBluffChallenges: 1,
-      failedBluffChallenges: 0,
-    },
-    {
-      playerId: 'player-2',
-      displayName: 'Player Two',
-      score: 1,
-      won: false,
-      draw: false,
-      successfulBluffChallenges: 0,
-      failedBluffChallenges: 1,
-    },
-  ],
+  opponents: [{ displayName: 'Player Two', score: 1 }],
 }
 
-test('profile shows saved Online results, Unranked rank, and more history', async () => {
-  const user = userEvent.setup()
-  vi.spyOn(accountsApi, 'current').mockResolvedValue({
-    playerId: 'player-1',
-    username: 'player_1',
-    createdAt: '2026-11-30T10:00:00Z',
-    recoveryVerified: true,
-    recoveryCodesExpireAt: '2026-12-30T10:00:00Z',
-  })
-  vi.spyOn(accountsApi, 'statistics').mockResolvedValue({
-    matchesPlayed: 2,
-    wins: 1,
-    losses: 1,
-    draws: 0,
-    winPercentage: 50,
-    successfulBluffChallenges: 1,
-    failedBluffChallenges: 0,
-  })
-  const history = vi
-    .spyOn(accountsApi, 'history')
-    .mockResolvedValueOnce({ items: [firstMatch], nextOffset: 1 })
-    .mockResolvedValueOnce({
-      items: [
-        {
-          ...firstMatch,
-          matchId: 'match-2',
-          players: firstMatch.players.map((player) => ({
-            ...player,
-            won: !player.won,
-          })),
-        },
-      ],
-      nextOffset: null,
-    })
+beforeEach(() => sessionStorage.clear())
+afterEach(() => vi.restoreAllMocks())
 
+function renderPage() {
   render(
     <MemoryRouter>
       <ProfilePage />
     </MemoryRouter>,
   )
+}
 
-  expect(await screen.findByRole('heading', { name: 'player_1' })).toBeVisible()
-  expect(screen.getByText('Unranked')).toBeVisible()
-  expect(screen.getByText('1 shown')).toBeVisible()
-  expect(screen.getByText('Online')).toBeVisible()
-  expect(screen.getByText('Against Player Two')).toBeVisible()
+test('an account sees its display name, Unranked, real statistics and paged history', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(playersApi, 'me').mockResolvedValue({
+    id: 'player-1',
+    kind: 'account',
+    displayName: 'Player One',
+    avatar,
+    memberSince: '2026-11-30T10:00:00Z',
+    rank: { status: 'unranked' },
+  })
+  vi.spyOn(accountsApi, 'current').mockResolvedValue({
+    playerId: 'player-1',
+    username: 'private_login',
+    createdAt: '2026-11-30T10:00:00Z',
+    recoveryVerified: true,
+    recoveryCodesExpireAt: null,
+  })
+  vi.spyOn(playersApi, 'statistics').mockResolvedValue(statistics)
+  const matches = vi
+    .spyOn(playersApi, 'matches')
+    .mockResolvedValueOnce({ items: [firstMatch], nextCursor: 'cursor-1' })
+    .mockResolvedValueOnce({
+      items: [{ ...firstMatch, matchId: 'match-2', result: 'loss' }],
+      nextCursor: null,
+    })
+  renderPage()
+
   expect(
-    screen.getByText(
-      'Party match history is not available yet. Only completed, saved Online matches appear here.',
-    ),
+    await screen.findByRole('heading', { name: 'Player One' }),
   ).toBeVisible()
-  await user.click(screen.getByRole('button', { name: 'Load more matches' }))
+  expect(screen.queryByText('private_login')).toBeNull()
+  expect(screen.getByText(/Member since/)).toBeVisible()
+  expect(screen.getAllByText('Unranked').length).toBeGreaterThan(0)
+  expect(screen.getByText('Recovery verified')).toBeVisible()
+  expect(screen.getByText('Against Player Two')).toBeVisible()
+  expect(screen.getByText(/Party history isn.t saved yet/)).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Keep this record' })).toBeNull()
 
+  await user.click(screen.getByRole('button', { name: 'Load more matches' }))
   expect(await screen.findByText('2 shown')).toBeVisible()
+  expect(screen.getByText('Loss')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Load more matches' })).toBeNull()
-  expect(history).toHaveBeenCalledWith(1)
+  expect(matches).toHaveBeenLastCalledWith('cursor-1')
+})
+
+test('a guest sees its own record, an empty history and a dismissible account prompt', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(playersApi, 'me').mockResolvedValue({
+    id: 'guest-1',
+    kind: 'guest',
+    displayName: null,
+    avatar,
+    memberSince: null,
+    rank: { status: 'unranked' },
+  })
+  const current = vi.spyOn(accountsApi, 'current')
+  vi.spyOn(playersApi, 'statistics').mockResolvedValue({
+    ...statistics,
+    matchesPlayed: 0,
+    wins: 0,
+    losses: 0,
+    winPercentage: 0,
+  })
+  vi.spyOn(playersApi, 'matches').mockResolvedValue({
+    items: [],
+    nextCursor: null,
+  })
+  renderPage()
+
+  expect(
+    await screen.findByRole('heading', { name: 'Guest player' }),
+  ).toBeVisible()
+  expect(screen.getByText(/No completed Online matches yet/)).toBeVisible()
+  expect(current).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Not now' }))
+  expect(screen.queryByRole('heading', { name: 'Keep this record' })).toBeNull()
+  expect(
+    sessionStorage.getItem('wordgame-profile-account-prompt-dismissed'),
+  ).toBe('1')
+})
+
+test('without a session the page invites the player to play or sign in', async () => {
+  vi.spyOn(playersApi, 'me').mockRejectedValue(new ApiError(401))
+  renderPage()
+  expect(
+    await screen.findByRole('heading', { name: 'Keep your game history' }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Log in' })).toBeVisible()
+})
+
+test('a failed load can be retried', async () => {
+  const user = userEvent.setup()
+  const me = vi
+    .spyOn(playersApi, 'me')
+    .mockRejectedValueOnce(new ApiError(500, { title: 'Server unavailable' }))
+    .mockResolvedValue({
+      id: 'guest-1',
+      kind: 'guest',
+      displayName: null,
+      avatar,
+      memberSince: null,
+      rank: { status: 'unranked' },
+    })
+  vi.spyOn(playersApi, 'statistics').mockResolvedValue(statistics)
+  vi.spyOn(playersApi, 'matches').mockResolvedValue({
+    items: [firstMatch],
+    nextCursor: null,
+  })
+  renderPage()
+  expect(await screen.findByRole('alert')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(
+    await screen.findByRole('heading', { name: 'Guest player' }),
+  ).toBeVisible()
+  expect(me).toHaveBeenCalledTimes(2)
 })

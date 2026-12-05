@@ -291,3 +291,14 @@
 .password-toggle {
   flex: none;
 }
+
+.account-display-name,
+.account-opponents {
+  overflow-wrap: anywhere;
+}
+
+.account-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

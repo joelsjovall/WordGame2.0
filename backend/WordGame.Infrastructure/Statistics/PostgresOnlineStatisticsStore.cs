@@ -59,6 +59,43 @@ public sealed class PostgresOnlineStatisticsStore(NpgsqlDataSource dataSource) :
         finally { gate.Release(); }
     }
 
+    public async Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryPageAsync(Guid playerId, OnlineHistoryCursor? before, int limit,
+        CancellationToken cancellationToken = default)
+    {
+        // One keyset query per page (player-identity.md §5); the per-player completed_at indexes serve both branches.
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var command = dataSource.CreateCommand(before is null
+                ? """
+                  SELECT result::text FROM online_match_history
+                  WHERE player_one = $1 OR player_two = $1
+                  ORDER BY completed_at DESC, match_id DESC LIMIT $2
+                  """
+                : """
+                  SELECT result::text FROM online_match_history
+                  WHERE (player_one = $1 OR player_two = $1) AND (completed_at, match_id) < ($3, $4)
+                  ORDER BY completed_at DESC, match_id DESC LIMIT $2
+                  """);
+            command.Parameters.AddWithValue(playerId);
+            command.Parameters.AddWithValue(limit);
+            if (before is { } cursor)
+            {
+                command.Parameters.AddWithValue(cursor.CompletedAt);
+                command.Parameters.AddWithValue(cursor.MatchId);
+            }
+            var matches = new List<OnlineMatchHistory>();
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                matches.Add(JsonSerializer.Deserialize<OnlineMatchHistory>(reader.GetString(0))
+                    ?? throw new InvalidDataException("A stored Online match is empty."));
+            }
+            return matches;
+        }
+        finally { gate.Release(); }
+    }
+
     public async Task AnonymizePlayerAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken);

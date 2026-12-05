@@ -359,6 +359,14 @@ test('Online players cancel, restore, decline, and enter the same game on deskto
       await bob
         .getByRole('button', { name: 'Cancel Search', exact: true })
         .click()
+      // F075: the played matches appear on the guest's own profile, which shows Unranked and no fabricated rank.
+      await bob.goto('/profile')
+      await expect(
+        bob.getByRole('heading', { name: 'Guest player', exact: true }),
+      ).toBeVisible()
+      await expect(bob.getByText('2 shown', { exact: true })).toBeVisible()
+      await expect(bob.getByText('Against Alice').first()).toBeVisible()
+      await expect(bob.getByText('Unranked').first()).toBeVisible()
     } finally {
       await clearPendingSearch(first)
       await clearPendingSearch(second)

@@ -129,6 +129,8 @@ public sealed class OnlineStatisticsTests : IDisposable
         }
         public Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryAsync(Guid playerId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<OnlineMatchHistory>>([]);
+        public Task<IReadOnlyList<OnlineMatchHistory>> GetHistoryPageAsync(Guid playerId, OnlineHistoryCursor? before, int limit,
+            CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<OnlineMatchHistory>>([]);
         public Task AnonymizePlayerAsync(Guid playerId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 

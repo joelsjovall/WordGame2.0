@@ -169,6 +169,13 @@ The schema has no `Players.UserId`: an account points at its player (`player_acc
 - States to handle: loading, empty (no matches), error, very long names, guests (with the "create an account" prompt), unverified accounts, and deleted opponents (shown as "Deleted player" – [privacy.md](privacy.md)).
 - Visual reference: `design/wordgame-pixel-design/reference/MyProfile.dc.html`. Show Unranked instead of a level until F065 and F040 exist, and hide the Friends tab until F066 exists.
 
+### Implementation (F075)
+
+- `GET /api/v1/players/me` returns `{ id, kind: guest | account, displayName, avatar, memberSince, rank: { status: "unranked" } }`. `GET /api/v1/players/me/statistics` is the F038 calculation, unchanged. `GET /api/v1/players/me/matches?cursor=&limit=` returns `{ items: [{ matchId, mode, finishedAt, result, score, reason, opponents: [{ displayName, score }] }], nextCursor }`. The page size is 20 by default and at most 50. The opaque cursor encodes `(FinishedAt, MatchId)`, and `IOnlineStatisticsStore.GetHistoryPageAsync` reads one keyset page per request.
+- All three use the `Player` policy and the `general` rate limit. They are `no-store` and resolve the player from the session only; there are no player id parameters. Opponents appear only by display name ("Deleted player" after deletion), never by PlayerId. There is no write route, so clients cannot submit statistics, results or rank.
+- The profile page works for guests and accounts. It shows the display name (never the private username), Unranked, the statistics, incremental history and a "Party history isn't saved yet" section (until F076). Guests get a dismissible account prompt; without a session, the page invites the player to play or sign in. There is no unverified-email banner (D10).
+- The older offset-based `/players/me/history` stays for the data export and compatibility.
+
 ## 7. Party history (Phase 10, F076)
 
 Party history is shown **only** if Party matches are actually stored on the backend. F067 records whether they are. If they are not, F076 decides (participants, permissions, privacy, retention) and implements persistence. Until then the profile shows "Party history isn't saved yet." Never infer or fabricate Party matches.
