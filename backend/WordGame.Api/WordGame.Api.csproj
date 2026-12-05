@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WordGame.Application\WordGame.Application.csproj" />
     <ProjectReference Include="..\WordGame.Infrastructure\WordGame.Infrastructure.csproj" />
+    <InternalsVisibleTo Include="WordGame.Api.Tests" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -85,6 +85,24 @@ public sealed class SchemaMigrationTests
     }
 
     [PostgresFact]
+    public async Task AccountStoreClaimsTheDisplayNameAtomicallyAndRollsBackOnAConflict()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresPlayerAccountStore(database.DataSource);
+        var first = Account() with { DisplayName = "Ada Lovelace" };
+        Assert.True(await store.TryCreateAsync(first));
+        Assert.True(await store.DisplayNameTakenAsync("ADA LOVELACE"));
+        Assert.Equal("Ada Lovelace", (await store.GetByPlayerIdAsync(first.PlayerId))?.DisplayName);
+
+        var second = Account() with { Username = "Other", NormalizedUsername = "OTHER", DisplayName = "ada lovelace" };
+        Assert.False(await store.TryCreateAsync(second));
+        Assert.Null(await store.GetByPlayerIdAsync(second.PlayerId));
+        Assert.Equal(1, await database.CountAsync("player_accounts"));
+        Assert.Equal(1, await database.CountAsync("players"));
+    }
+
+    [PostgresFact]
     public async Task AccountStoreCreatesThePlayerAndDeletionKeepsItWithoutAPublicName()
     {
         await using var database = await PostgresDatabase.CreateAsync();

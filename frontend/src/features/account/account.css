@@ -270,3 +270,24 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.account-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+.password-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.password-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-toggle {
+  flex: none;
+}

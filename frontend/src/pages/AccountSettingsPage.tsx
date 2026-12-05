@@ -10,6 +10,7 @@ import { AccountDataSettings } from '../features/account/AccountDataSettings.tsx
 import { AvatarEditor } from '../features/avatar/AvatarEditor.tsx'
 import { apiErrorMessage } from '../services/api/client.ts'
 import { accountsApi, type AccountProfile } from '../services/api/accounts.ts'
+import { authStore } from '../services/auth/auth.ts'
 import '../features/account/account.css'
 
 export function AccountSettingsPage() {
@@ -36,6 +37,7 @@ export function AccountSettingsPage() {
   async function logout() {
     try {
       await accountsApi.logout()
+      authStore.signedOut()
       void navigate('/', { replace: true })
     } catch (failure) {
       setError(apiErrorMessage(failure, 'Unable to log out.'))
@@ -118,7 +120,10 @@ export function AccountSettingsPage() {
               Log out
             </button>
             <LogoutAllSettings
-              onDone={() => void navigate('/', { replace: true })}
+              onDone={() => {
+                authStore.signedOut()
+                void navigate('/', { replace: true })
+              }}
             />
           </section>
           <section

@@ -1,5 +1,6 @@
 import { apiClient } from './client.ts'
 import type { components } from './generated.ts'
+import type { AuthStateResponse } from '../auth/authStore.ts'
 
 export type AccountProfile = {
   playerId: string
@@ -7,6 +8,7 @@ export type AccountProfile = {
   createdAt: string
   recoveryVerified: boolean
   recoveryCodesExpireAt: string | null
+  displayName?: string | null
 }
 
 export type AccountRegistration = Omit<
@@ -15,6 +17,7 @@ export type AccountRegistration = Omit<
 > & {
   recoveryCodes: string[]
   recoveryCodesExpireAt: string | null
+  displayName: string
 }
 
 export type OnlineStatistics = components['schemas']['OnlineStatisticsResponse']
@@ -28,26 +31,42 @@ export type OnlineHistoryPage = {
 const options = { credentials: 'include' as const, cache: 'no-store' as const }
 
 export const accountsApi = {
-  register(
-    username: string,
-    password: string,
-    confirmLinkGuestHistory: boolean,
-  ): Promise<AccountRegistration> {
+  register(details: {
+    username: string
+    displayName: string
+    password: string
+    confirmLinkGuestHistory: boolean
+  }): Promise<AccountRegistration> {
     return apiClient.request('/api/v1/accounts/register', {
       ...options,
       method: 'POST',
-      body: { username, password, confirmLinkGuestHistory },
+      body: details,
     })
   },
-  login(
-    username: string,
-    password: string,
-    confirmDiscardGuestHistory = false,
-  ): Promise<AccountProfile> {
+  login(details: {
+    username: string
+    password: string
+    rememberMe: boolean
+    confirmDiscardGuestHistory: boolean
+  }): Promise<AuthStateResponse> {
     return apiClient.request('/api/v1/accounts/login', {
       ...options,
       method: 'POST',
-      body: { username, password, confirmDiscardGuestHistory },
+      body: details,
+    })
+  },
+  // GET /api/v1/auth/me: the only source of the frontend's authentication state.
+  authState(signal?: AbortSignal): Promise<AuthStateResponse> {
+    return apiClient.request('/api/v1/auth/me', {
+      ...options,
+      ...(signal ? { signal } : {}),
+    })
+  },
+  reauthenticate(password: string): Promise<AuthStateResponse> {
+    return apiClient.request('/api/v1/accounts/reauthenticate', {
+      ...options,
+      method: 'POST',
+      body: { password },
     })
   },
   verifyRecovery(code: string): Promise<AccountProfile> {

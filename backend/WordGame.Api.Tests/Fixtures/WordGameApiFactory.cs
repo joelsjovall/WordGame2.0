@@ -28,6 +28,9 @@ public sealed class WordGameApiFactory : WebApplicationFactory<Program>
             ["LobbyRateLimits:AccountPermitsPerMinute"] = "1000",
             ["LobbyRateLimits:RecoveryPermitsPerMinute"] = "1000",
             ["RateLimits:auth-login-account:PermitLimit"] = "1000",
+            ["RateLimits:auth-login-ip:PermitLimit"] = "1000",
+            ["RateLimits:auth-register:PermitLimit"] = "1000",
+            ["Passwords:BreachCheck:Enabled"] = "false",
             ["RateLimits:profile-write:PermitLimit"] = "1000",
             ["RateLimits:export:PermitLimit"] = "1000"
         }));

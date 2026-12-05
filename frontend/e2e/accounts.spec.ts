@@ -11,12 +11,11 @@ test('a guest can keep a profile across devices, recover access, and delete it',
 
   await page.goto('/account/register')
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill(password)
-  await page
-    .getByRole('checkbox', {
-      name: 'I want to link this guest identity and its saved Online history to my new account.',
-    })
-    .check()
+  await page.getByLabel('Display name').fill(`Name ${username.slice(-8)}`)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await expect(
+    page.getByRole('checkbox', { name: /Keep my guest progress/ }),
+  ).toBeChecked()
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(
     page.getByRole('heading', { name: 'Save your recovery codes' }),
@@ -46,7 +45,7 @@ test('a guest can keep a profile across devices, recover access, and delete it',
     const secondPage = await otherDevice.newPage()
     await secondPage.goto('/account/login')
     await secondPage.getByLabel('Username').fill(username)
-    await secondPage.getByLabel('Password').fill(password)
+    await secondPage.getByLabel('Password', { exact: true }).fill(password)
     await secondPage
       .getByRole('button', { name: 'Log in', exact: true })
       .click()
@@ -68,7 +67,7 @@ test('a guest can keep a profile across devices, recover access, and delete it',
 
     await page.goto('/account/login')
     await page.getByLabel('Username').fill(username)
-    await page.getByLabel('Password').fill(replacement)
+    await page.getByLabel('Password', { exact: true }).fill(replacement)
     await page.getByRole('button', { name: 'Log in', exact: true }).click()
     await expect(page.getByRole('heading', { name: username })).toBeVisible()
 

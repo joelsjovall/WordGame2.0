@@ -209,8 +209,8 @@ public sealed class GuestSessionTests
         copied.DefaultRequestHeaders.Add("Cookie", guestCookie);
 
         using var register = await client.PostAsJsonAsync("/api/v1/accounts/register",
-            new RegisterAccountRequest("RotatedPlayer", "A-long-test-password-2026", true));
-        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
+            new RegisterAccountRequest("RotatedPlayer", "Rotated Player", "A-long-test-password-2026", true));
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
         Assert.True(register.Headers.CacheControl!.NoStore);
         var accountCookie = register.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
         Assert.NotEqual(guestCookie, accountCookie);

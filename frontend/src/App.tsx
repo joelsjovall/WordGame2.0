@@ -4,6 +4,7 @@ import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AudioSettings } from './components/AudioSettings.tsx'
 import { LoadingStatus } from './components/ui.tsx'
+import { authStore } from './services/auth/auth.ts'
 
 const JoinLobbyPage = lazy(async () => ({
   default: (await import('./pages/JoinLobbyPage.tsx')).JoinLobbyPage,
@@ -47,6 +48,12 @@ export default function App() {
   const { pathname } = useLocation()
   const content = useRef<HTMLDivElement>(null)
   const previousPath = useRef(pathname)
+  // authentication.md §11: load the auth state once, on the first route that is not the request-free home page.
+  // Failures leave the app usable as a guest.
+  useEffect(() => {
+    if (pathname !== '/' && authStore.getState() === 'loading')
+      void authStore.load().catch(() => undefined)
+  }, [pathname])
   useEffect(() => {
     if (previousPath.current !== pathname) content.current?.focus()
     previousPath.current = pathname

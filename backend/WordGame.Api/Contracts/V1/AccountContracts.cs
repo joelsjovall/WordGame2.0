@@ -1,20 +1,27 @@
 namespace WordGame.Api.Contracts.V1;
 
-public sealed record RegisterAccountRequest(string Username, string Password, bool ConfirmLinkGuestHistory = false);
-public sealed record LoginAccountRequest(string Username, string Password, bool ConfirmDiscardGuestHistory = false);
+public sealed record RegisterAccountRequest(string Username, string DisplayName, string Password, bool ConfirmLinkGuestHistory = false);
+public sealed record LoginAccountRequest(string Username, string Password, bool ConfirmDiscardGuestHistory = false,
+    bool RememberMe = false);
+public sealed record ReauthenticateRequest(string Password);
 public sealed record BeginRecoveryRequest(string Username, string RecoveryCode);
 public sealed record BeginRecoveryResponse(string RecoveryToken);
 public sealed record RecoverAccountRequest(string RecoveryToken, string NewPassword);
 public sealed record VerifyRecoveryRequest(string Code);
 public sealed record RotateRecoveryRequest(string Password);
 public sealed record UpdateAccountRequest(string Username, string CurrentPassword);
-public sealed record LogoutAllRequest(string Password);
+// Password may be omitted within 10 minutes of a sign-in or re-authentication (RecentAuth).
+public sealed record LogoutAllRequest(string? Password = null);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 public sealed record DeleteAccountRequest(string Password, string Confirmation);
 public sealed record AccountResponse(Guid PlayerId, string Username, DateTimeOffset CreatedAt,
-    bool RecoveryVerified, DateTimeOffset? RecoveryCodesExpireAt);
+    bool RecoveryVerified, DateTimeOffset? RecoveryCodesExpireAt, string? DisplayName = null);
 public sealed record RegisteredAccountResponse(Guid PlayerId, string Username, DateTimeOffset CreatedAt,
-    bool RecoveryVerified, IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt);
+    bool RecoveryVerified, IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt, string DisplayName);
+// authentication.md §11. State is "anonymous", "guest" or "authenticated". Only public player data is included;
+// there is no emailVerified because no email is collected (D10/D12).
+public sealed record AuthStateResponse(string State, AuthPlayerResponse? Player);
+public sealed record AuthPlayerResponse(Guid Id, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar);
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt);
 public sealed record AccountExportResponse(AccountResponse Account, OnlineStatisticsResponse Statistics,
     OnlineHistoryResponse History);

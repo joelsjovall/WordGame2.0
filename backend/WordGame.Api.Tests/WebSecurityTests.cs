@@ -135,7 +135,7 @@ public sealed class WebSecurityTests
             .Content.ReadFromJsonAsync<GuestIdentityResponse>())!.PlayerId;
         using var guestExport = await client.GetAsync("/api/v1/accounts/me/export");
         Assert.Equal(HttpStatusCode.Forbidden, guestExport.StatusCode);
-        using var register = await client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("PolicyPlayer", Password, true));
+        using var register = await client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("PolicyPlayer", "Policy Player", Password, true));
         register.EnsureSuccessStatusCode();
         using var accountExport = await client.GetAsync("/api/v1/accounts/me/export");
         Assert.Equal(HttpStatusCode.OK, accountExport.StatusCode);
@@ -155,7 +155,7 @@ public sealed class WebSecurityTests
         using var factory = Configure(root, new() { ["RateLimits:export:PermitLimit"] = "1" });
         using var client = factory.CreateClient();
         using var bootstrap = await client.PostAsJsonAsync("/api/v1/guests", new CreateGuestRequest());
-        using var register = await client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LimitedPlayer", Password, true));
+        using var register = await client.PostAsJsonAsync("/api/v1/accounts/register", new RegisterAccountRequest("LimitedPlayer", "Limited Player", Password, true));
         register.EnsureSuccessStatusCode();
         using var first = await client.GetAsync("/api/v1/accounts/me/export");
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);

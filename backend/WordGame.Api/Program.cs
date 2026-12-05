@@ -113,6 +113,7 @@ builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();
 builder.Services.AddSingleton<RecoveryGrantStore>();
 builder.Services.AddSingleton<AccountAttemptLimiter>();
+PwnedPasswordsCheck.Register(builder);
 builder.Services.AddSingleton<GuestAvatarStore>();
 builder.Services.AddHostedService<PendingAccountDeletionWorker>();
 builder.Services.AddSingleton(_ => new LobbyRules(builder.Configuration.GetValue("Sessions:LobbyLifetime", TimeSpan.FromMinutes(30)),
