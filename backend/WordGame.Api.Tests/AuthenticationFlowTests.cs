@@ -327,6 +327,7 @@ public sealed class AuthenticationFlowTests
         public Task<bool> DisplayNameTakenAsync(string normalizedDisplayName, CancellationToken cancellationToken = default) => inner.DisplayNameTakenAsync(normalizedDisplayName, cancellationToken);
         public Task<bool> TryCreateAsync(PlayerAccount account, CancellationToken cancellationToken = default) => throw new InvalidOperationException("Simulated database failure.");
         public Task<bool> TryReplaceAsync(PlayerAccount account, long expectedVersion, CancellationToken cancellationToken = default) => inner.TryReplaceAsync(account, expectedVersion, cancellationToken);
+        public Task<bool> TryMovePlayerAsync(PlayerAccount account, Guid previousPlayerId, long expectedVersion, CancellationToken cancellationToken = default) => inner.TryMovePlayerAsync(account, previousPlayerId, expectedVersion, cancellationToken);
         public Task<bool> TryDeleteAsync(Guid accountId, long expectedVersion, CancellationToken cancellationToken = default) => inner.TryDeleteAsync(accountId, expectedVersion, cancellationToken);
     }
 

@@ -113,6 +113,7 @@ builder.Services.AddSingleton<IGameSessionStore, InMemoryGameSessionStore>();
 builder.Services.AddSingleton<AccountDeletionService>();
 builder.Services.AddSingleton<RecoveryGrantStore>();
 builder.Services.AddSingleton<AccountAttemptLimiter>();
+builder.Services.AddSingleton<PlayerLinkService>();
 PwnedPasswordsCheck.Register(builder);
 builder.Services.AddSingleton<GuestAvatarStore>();
 builder.Services.AddHostedService<PendingAccountDeletionWorker>();

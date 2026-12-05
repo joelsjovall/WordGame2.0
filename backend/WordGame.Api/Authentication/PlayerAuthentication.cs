@@ -24,8 +24,8 @@ internal static class PlayerAuthentication
             ? context.RequestServices.GetRequiredService<IGuestSessionStore>().Get(id) : null;
 
     // Always issues a new credential (rotation); callers revoke the previous session first.
-    internal static async Task SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId, PlayerSessionKind kind,
-        bool persistent = true)
+    internal static async Task<GuestSession> SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId,
+        PlayerSessionKind kind, bool persistent = true)
     {
         var issued = await sessions.IssueAsync(playerId, kind,
             new SessionIssueOptions(persistent, DeviceLabels.From(context.Request.Headers.UserAgent.ToString())), context.RequestAborted);
@@ -37,6 +37,7 @@ internal static class PlayerAuthentication
                 ExpiresUtc = issued.Session.ExpiresAt
             });
         context.Response.Headers.CacheControl = "no-store";
+        return issued.Session;
     }
 
     internal static ClaimsPrincipal Principal(GuestSession session, string credential) =>

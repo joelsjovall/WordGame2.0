@@ -29,4 +29,12 @@ internal static partial class SecurityEvents
     [LoggerMessage(EventId = 7105, EventName = "SessionRevoked", Level = LogLevel.Information,
         Message = "SessionRevoked for player {PlayerId} ({Scope})")]
     internal static partial void SessionRevoked(ILogger logger, Guid playerId, string scope);
+
+    [LoggerMessage(EventId = 7106, EventName = "GuestLinked", Level = LogLevel.Information,
+        Message = "GuestLinked: account {AccountId} now uses player {PlayerId} (case {Case})")]
+    internal static partial void GuestLinked(ILogger logger, Guid accountId, Guid playerId, string @case);
+
+    [LoggerMessage(EventId = 7107, EventName = "GuestLinkRejected", Level = LogLevel.Warning,
+        Message = "GuestLinkRejected for account {AccountId} ({Reason})")]
+    internal static partial void GuestLinkRejected(ILogger logger, Guid accountId, string reason);
 }

@@ -89,11 +89,12 @@ internal static partial class AccountSecurity
 
     // Login and step-up rotate the session: the previous one is revoked and a new account session is issued.
     // Persistent ("remember me"): 7-day sliding, 30-day absolute; otherwise a browser session with a 24 h absolute lifetime.
-    internal static async Task SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId, bool persistent = false)
+    internal static async Task<GuestSession> SignInAsync(HttpContext context, IGuestSessionStore sessions, Guid playerId,
+        bool persistent = false)
     {
         var current = PlayerAuthentication.Session(context);
         if (current is not null) { await sessions.RevokeAsync(current.Id, SessionRevocationReason.Rotated, context.RequestAborted); }
-        await PlayerAuthentication.SignInAsync(context, sessions, playerId, PlayerSessionKind.Account, persistent);
+        return await PlayerAuthentication.SignInAsync(context, sessions, playerId, PlayerSessionKind.Account, persistent);
     }
 
     internal static async Task SignOutAsync(HttpContext context, IGuestSessionStore sessions)

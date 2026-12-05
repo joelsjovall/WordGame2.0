@@ -74,6 +74,25 @@ public sealed class JsonPlayerAccountStore(string path) : IPlayerAccountStore
         finally { gate.Release(); }
     }
 
+    public async Task<bool> TryMovePlayerAsync(PlayerAccount account, Guid previousPlayerId, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var accounts = await ReadAsync(cancellationToken);
+            var index = accounts.FindIndex(existing => existing.Id == account.Id && existing.Version == expectedVersion &&
+                existing.PlayerId == previousPlayerId);
+            if (index < 0 || accounts[index].DeletionPendingAt is not null || account.Version != expectedVersion + 1 ||
+                accounts.Any(existing => existing.Id != account.Id && existing.PlayerId == account.PlayerId))
+            { return false; }
+            accounts[index] = account;
+            await WriteAsync(accounts, cancellationToken);
+            return true;
+        }
+        finally { gate.Release(); }
+    }
+
     public async Task<bool> TryDeleteAsync(Guid accountId, long expectedVersion, CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken);

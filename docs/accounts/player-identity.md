@@ -132,6 +132,19 @@ Rationale for D: merging two histories risks double counting, identity hijacking
 - Failure rolls everything back. The guest player, its credential and its history are untouched.
 - After commit: rotate the session ([authentication.md](authentication.md) §5).
 
+### Implementation (F072)
+
+The schema has no `Players.UserId`: an account points at its player (`player_accounts.player_id`, unique). Linking therefore moves the account's `player_id` to the guest player; matches and statistics stay keyed by PlayerId and are never copied.
+
+- `PlayerLinkService` (`backend/WordGame.Api/Authentication`) decides the case from fresh reads (account lookups and Online history), never from request fields. Registration uses it for Case A.
+- **Login** from a guest session classifies the guest. Case B: silent. Case C: the login succeeds and returns `link: { outcome: "offer", intentId }`. Case D: the login needs `confirmDiscardGuestHistory` and returns `link: { outcome: "kept-separate" }`. Case E: `409` with a generic message and `GuestLinkRejected`.
+- **Case C intent:** the login request proves control of both the guest (its credential) and the account (the password). It creates a single-use, 128-bit intent held in memory, bound to the account and to the new session, valid for 10 minutes. `POST /api/v1/accounts/link-guest { intentId, confirm: true }` requires `RecentAuth`, antiforgery and `auth-link`. It re-checks the case and revokes every remaining guest credential. Then `TryMovePlayerAsync` moves the account and its display name to the guest player in one transaction, guarded by the version and the unique `player_id`. After that, all sessions of the previous (now unlinked, empty) player are revoked, a new session is issued, and `GuestLinked` is written. Repeating a completed link returns the same result; a concurrent duplicate from the same session receives the committed result.
+- **Failure** before the move changes nothing. The guest's current credential was already rotated by the login.
+- **Limitations:**
+  - Intents live in process memory, so a restart or deploy drops open offers. The player can log out, return as the guest and log in again, as long as the guest credential still exists on the device.
+  - When the player declines a Case C offer, or after a Case D login, this browser no longer holds the guest credential. The guest's games stay with that guest identity and cannot be added later. The UI says so before and after login.
+  - Linking logs out the account's other devices, because their sessions belong to the previous player.
+
 ## 5. Statistics and match history
 
 - **Single source of truth:** match records (`Matches` + `MatchParticipants`) produced by the server-authoritative engine. F038 (#40) already provides Online statistics and history on the backend. **Reuse its services and queries.**

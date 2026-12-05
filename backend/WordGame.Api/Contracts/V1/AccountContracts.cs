@@ -20,7 +20,11 @@ public sealed record RegisteredAccountResponse(Guid PlayerId, string Username, D
     bool RecoveryVerified, IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt, string DisplayName);
 // authentication.md §11. State is "anonymous", "guest" or "authenticated". Only public player data is included;
 // there is no emailVerified because no email is collected (D10/D12).
-public sealed record AuthStateResponse(string State, AuthPlayerResponse? Player);
+public sealed record AuthStateResponse(string State, AuthPlayerResponse? Player, GuestLinkResponse? Link = null);
+// After a login from a guest session (player-identity.md §4): "offer" (Case C, confirm with IntentId) or
+// "kept-separate" (Case D, the guest history stays with the guest identity). Case B returns no Link.
+public sealed record GuestLinkResponse(string Outcome, string? IntentId);
+public sealed record LinkGuestRequest(string IntentId, bool Confirm);
 public sealed record AuthPlayerResponse(Guid Id, string? DisplayName, WordGame.Application.Accounts.PlayerAvatar Avatar);
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes, DateTimeOffset? RecoveryCodesExpireAt);
 public sealed record AccountExportResponse(AccountResponse Account, OnlineStatisticsResponse Statistics,

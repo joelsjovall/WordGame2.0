@@ -14,6 +14,13 @@ export type AuthPlayer = {
 export type AuthStateResponse = {
   state: 'anonymous' | 'guest' | 'authenticated'
   player: AuthPlayer | null
+  // Only after a login from a guest session (player-identity.md §4): Case C offer or Case D explanation.
+  link?: GuestLinkOffer | null
+}
+
+export type GuestLinkOffer = {
+  outcome: 'offer' | 'kept-separate'
+  intentId: string | null
 }
 
 type Listener = (state: AuthState) => void
