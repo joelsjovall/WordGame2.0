@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { LobbyMembers } from './LobbyMembers.tsx'
 import { lobbyFixture as lobby } from '../../../tests/fixtures/lobby.ts'
+import { avatarApi, defaultAvatar } from '../avatar/avatar.ts'
 
 test('members show authoritative names, host, presence and readiness; only host gets removal controls', async () => {
   const remove = vi.fn()
@@ -60,4 +61,28 @@ test('removal is disabled while pending and hidden after match startup', () => {
   expect(
     screen.queryByRole('button', { name: /Remove/ }),
   ).not.toBeInTheDocument()
+})
+
+test('other members use the avatar from the lobby payload without extra requests', () => {
+  const get = vi.spyOn(avatarApi, 'get')
+  const { container } = render(
+    <LobbyMembers
+      lobby={{
+        ...lobby,
+        players: lobby.players.map((player) =>
+          player.id === 'bob'
+            ? { ...player, avatar: { ...defaultAvatar, hat: 'crown' } }
+            : player,
+        ),
+      }}
+      playerId="host"
+      busy={false}
+      remove={vi.fn()}
+    />,
+  )
+  const cards = container.querySelectorAll('.party-player')
+  // The crown is drawn in yellow; only Bob wears it.
+  expect(cards[1]!.querySelector('rect[fill="#FFD23F"]')).not.toBeNull()
+  expect(cards[0]!.querySelector('rect[fill="#FFD23F"]')).toBeNull()
+  expect(get).not.toHaveBeenCalled()
 })

@@ -2,38 +2,40 @@ import { useEffect, useState } from 'react'
 import { PixelAvatar } from './PixelAvatar.tsx'
 import { avatarApi, type Avatar } from './avatar.ts'
 
+// The current player's own avatar: starts from payload data when available and reloads after the editor saves.
+// Other players' avatars come with lobby, game and profile payloads, so nothing here polls.
 export function PlayerAvatar({
   playerId,
+  initial,
   name,
   size,
 }: {
   playerId: string
+  initial?: Avatar | undefined
   name?: string
   size?: number
 }) {
-  const [avatar, setAvatar] = useState<Avatar>()
+  const [loaded, setLoaded] = useState<Avatar>()
   useEffect(() => {
     let active = true
     const refresh = () => {
       void avatarApi
         .get(playerId)
         .then((value) => {
-          if (active) setAvatar(value)
+          if (active) setLoaded(value)
         })
         .catch(() => {})
     }
-    refresh()
-    const timer = window.setInterval(refresh, 10000)
+    if (!initial) refresh()
     window.addEventListener('wordgame:avatar-updated', refresh)
     return () => {
       active = false
-      window.clearInterval(timer)
       window.removeEventListener('wordgame:avatar-updated', refresh)
     }
-  }, [playerId])
+  }, [playerId, initial])
   return (
     <PixelAvatar
-      avatar={avatar}
+      avatar={loaded ?? initial}
       name={name}
       {...(size === undefined ? {} : { size })}
     />

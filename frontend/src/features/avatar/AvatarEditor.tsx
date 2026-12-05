@@ -5,6 +5,7 @@ import { PixelAvatar } from './PixelAvatar.tsx'
 import {
   avatarApi,
   avatarOptions,
+  avatarPresets,
   defaultAvatar,
   randomAvatar,
   type Avatar,
@@ -74,11 +75,14 @@ export function AvatarEditor({
   playerId,
   name,
   compact = false,
+  presets = false,
   onSaved,
 }: {
   playerId: string
   name?: string | undefined
   compact?: boolean
+  /** Show quick-pick presets (account creation). */
+  presets?: boolean
   onSaved?: (avatar: Avatar) => void
 }) {
   const id = useId()
@@ -151,6 +155,23 @@ export function AvatarEditor({
         />
       </div>
       <div className="avatar-options">
+        {presets && (
+          <ul className="avatar-presets" aria-label="Quick picks">
+            {avatarPresets.map((preset) => (
+              <li key={preset.label}>
+                <button
+                  type="button"
+                  className="avatar-choice"
+                  aria-pressed={same(draft, preset.avatar)}
+                  onClick={() => change(preset.avatar)}
+                >
+                  <PixelAvatar avatar={preset.avatar} size={32} />
+                  {preset.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div
           className="avatar-tabs"
           role="tablist"

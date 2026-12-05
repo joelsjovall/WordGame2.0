@@ -1,6 +1,6 @@
 import { ApiError, apiErrorMessage } from './api/client.ts'
 import { apiBaseUrl } from './api/config.ts'
-import { gamesApi } from './api/games.ts'
+import { gamesApi, type GameState } from './api/games.ts'
 import { guestsApi } from './api/guests.ts'
 import { matchmakingApi, type MatchmakingState } from './api/matchmaking.ts'
 import { createRecoveryLoop } from './recoveryLoop.ts'
@@ -9,6 +9,7 @@ export type MatchmakingSnapshot = {
   state: MatchmakingState | null
   playerId: string
   opponent: string
+  opponentAvatar: GameState['players'][number]['avatar'] | null
   connection: 'connecting' | 'connected' | 'recovering' | 'stopped'
   busy: boolean
   error: string
@@ -18,6 +19,7 @@ export const emptyMatchmaking: MatchmakingSnapshot = {
   state: null,
   playerId: '',
   opponent: '',
+  opponentAvatar: null,
   connection: 'connecting',
   busy: false,
   error: '',
@@ -98,16 +100,18 @@ export function connectMatchmaking(
     publish({ state, error: '' })
     if (state.gameId && state.gameId !== previewGame) {
       previewGame = state.gameId
-      publish({ opponent: '' })
+      publish({ opponent: '', opponentAvatar: null })
       const id = state.gameId
       void gamesApi
         .getState(id, abort.signal)
         .then((game) => {
           if (!stopped && snapshot.state?.gameId === id) {
+            const other = game.players.find(
+              (player) => player.id !== snapshot.playerId,
+            )
             publish({
-              opponent:
-                game.players.find((player) => player.id !== snapshot.playerId)
-                  ?.displayName ?? '',
+              opponent: other?.displayName ?? '',
+              opponentAvatar: other?.avatar ?? null,
             })
           }
         })

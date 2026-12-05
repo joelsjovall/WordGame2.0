@@ -5,6 +5,7 @@ import { Button } from '../../components/ui.tsx'
 import { TimerBar } from '../../components/pixel.tsx'
 import { PixelAvatar } from '../avatar/PixelAvatar.tsx'
 import { PlayerAvatar } from '../avatar/PlayerAvatar.tsx'
+import type { Avatar } from '../avatar/avatar.ts'
 
 // The server's default acceptance window; a longer configured window still fills the bar from the start.
 const defaultAcceptSeconds = 30
@@ -34,12 +35,14 @@ function AcceptCountdown({ expiresAt }: { expiresAt: string }) {
 export function MatchFound({
   state,
   opponent,
+  opponentAvatar,
   playerId,
   disabled,
   respond,
 }: {
   state: MatchmakingState
   opponent: string
+  opponentAvatar: Avatar | null
   playerId: string
   disabled: boolean
   respond: (action: 'accept' | 'decline') => void
@@ -65,7 +68,7 @@ export function MatchFound({
         </li>
         <li className="online-versus-player">
           <span className="online-versus-avatar" data-frame="pink">
-            <PixelAvatar />
+            <PixelAvatar avatar={opponentAvatar ?? undefined} />
           </span>
           <strong>{opponent || 'Getting your opponent’s name…'}</strong>
           {/* The server only reports this player's own acceptance; the match opens once both accept. */}

@@ -1,6 +1,7 @@
 import { Badge } from '../../components/ui.tsx'
 import type { GameState } from '../../services/api/games.ts'
 import { ServerCountdown } from './ServerCountdown.tsx'
+import { PixelAvatar } from '../avatar/PixelAvatar.tsx'
 
 export function PlayerScoreboard({
   state,
@@ -25,7 +26,7 @@ export function PlayerScoreboard({
             data-connected={player.isConnected && !player.hasLeft}
           >
             <span className="game-avatar" aria-hidden="true">
-              {Array.from(player.displayName)[0]?.toUpperCase()}
+              <PixelAvatar avatar={player.avatar} size={32} />
             </span>
             <div>
               <p>

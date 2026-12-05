@@ -1,4 +1,6 @@
 import type { GameState } from '../../services/api/games.ts'
+import type { Avatar } from '../avatar/avatar.ts'
+import { PixelAvatar } from '../avatar/PixelAvatar.tsx'
 
 type Standing = NonNullable<GameState['result']>['standings'][number]
 
@@ -6,9 +8,12 @@ type Standing = NonNullable<GameState['result']>['standings'][number]
 export function MatchOutcomeHero({
   headline,
   standings,
+  players,
 }: {
   headline: string
   standings: Standing[]
+  /** Current player data, which carries the avatars; standings only carry names. */
+  players: readonly { id: string; avatar: Avatar }[]
 }) {
   const winners = standings.filter((standing) => standing.rank === 1)
   return (
@@ -24,7 +29,13 @@ export function MatchOutcomeHero({
           <span key={winner.playerId} className="game-outcome-winner">
             <span className="game-crown">♛</span>
             <span className="game-avatar">
-              {Array.from(winner.displayName)[0]?.toUpperCase()}
+              <PixelAvatar
+                avatar={
+                  players.find((player) => player.id === winner.playerId)
+                    ?.avatar
+                }
+                size={48}
+              />
             </span>
           </span>
         ))}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ProfileHistory } from '../features/account/ProfileHistory.tsx'
-import { PlayerAvatar } from '../features/avatar/PlayerAvatar.tsx'
+import { PixelAvatar } from '../features/avatar/PixelAvatar.tsx'
 import { accountsApi, type OnlineStatistics } from '../services/api/accounts.ts'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
 import {
@@ -174,7 +174,7 @@ export function ProfilePage() {
               <p className="eyebrow">
                 {guest ? 'Guest profile' : 'Player profile'}
               </p>
-              <PlayerAvatar playerId={profile.id} />
+              <PixelAvatar avatar={profile.avatar} size={80} />
               <h1 className="account-display-name">
                 {profile.displayName ?? 'Guest player'}
               </h1>

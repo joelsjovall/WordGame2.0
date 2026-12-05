@@ -13,8 +13,17 @@ export function MatchmakingPanel({
   matchmaking: ReturnType<typeof useMatchmaking>
 }) {
   const [name, setName] = useState('')
-  const { state, connection, busy, opponent, playerId, join, cancel, respond } =
-    matchmaking
+  const {
+    state,
+    connection,
+    busy,
+    opponent,
+    opponentAvatar,
+    playerId,
+    join,
+    cancel,
+    respond,
+  } = matchmaking
   const disabled = busy || connection !== 'connected'
   // Explain how a pending match ended: the server reports only the new status.
   const [declined, setDeclined] = useState(false)
@@ -54,6 +63,7 @@ export function MatchmakingPanel({
         <MatchFound
           state={state}
           opponent={opponent}
+          opponentAvatar={opponentAvatar}
           disabled={disabled}
           playerId={playerId}
           respond={(action) => {

@@ -161,8 +161,8 @@ function LobbyRoom({ id }: { id: string }) {
               className="party-surface"
               aria-labelledby="lobby-avatar-title"
             >
-              <h2 id="lobby-avatar-title">Your character</h2>
-              <p>Pick a quick look for this room.</p>
+              <h2 id="lobby-avatar-title">Your avatar</h2>
+              <p>Your avatar follows you to every lobby and match.</p>
               <AvatarEditor playerId={playerId} compact />
             </section>
           )}

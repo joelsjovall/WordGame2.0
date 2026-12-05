@@ -24,6 +24,7 @@ export function OnlineOutcome({
       <MatchOutcomeHero
         headline={result.isTie ? 'Draw!' : won ? 'You won!' : 'Match over'}
         standings={result.standings}
+        players={state.players}
       />
       <h2 aria-live="polite" aria-atomic="true">
         {result.isTie ? 'Shared victory' : won ? 'You won' : 'Match over'}

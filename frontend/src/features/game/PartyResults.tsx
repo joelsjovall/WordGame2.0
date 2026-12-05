@@ -55,6 +55,7 @@ export function PartyResults({
                   : 'Match over'
             }
             standings={lobby.lastResult.standings}
+            players={lobby.players}
           />
           <h2 aria-live="polite" aria-atomic="true">
             {lobby.lastResult.isTie ? 'Shared victory' : 'Winner'}:{' '}
