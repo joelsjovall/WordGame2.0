@@ -1,8 +1,10 @@
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { JoinLobbyForm } from '../features/lobby/JoinLobbyForm.tsx'
 
 export function JoinLobbyPage() {
   const { lobbyId, lobbyCode } = useParams()
+  // The home page passes a code it has format-checked; the join request still validates it.
+  const [search] = useSearchParams()
   if (
     lobbyId &&
     lobbyCode &&
@@ -27,6 +29,7 @@ export function JoinLobbyPage() {
       <JoinLobbyForm
         key={`${lobbyId ?? ''}/${lobbyCode ?? ''}`}
         invitation={lobbyId && lobbyCode ? { lobbyId, lobbyCode } : null}
+        initialCode={search.get('code') ?? ''}
       />
     </main>
   )

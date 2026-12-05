@@ -29,8 +29,9 @@ test('a new guest joins by code from the homepage on desktop or mobile', async (
 }) => {
   const lobby = await createRoom(request)
   await page.goto('/')
-  await page.getByRole('link', { name: 'Join a private lobby' }).click()
-  await page.getByLabel('Lobby code').fill(lobby.lobbyCode.toLowerCase())
+  await page.getByLabel('Got a lobby code?').fill(lobby.lobbyCode.toLowerCase())
+  await page.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(page.getByLabel('Lobby code')).toHaveValue(lobby.lobbyCode)
   await page.getByLabel('Your display name').fill('Bob')
   await page.getByRole('button', { name: 'Join lobby' }).click()
   await expect(

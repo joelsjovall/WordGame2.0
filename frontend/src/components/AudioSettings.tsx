@@ -22,7 +22,12 @@ export function AudioSettings() {
     return () => document.removeEventListener('visibilitychange', hide)
   }, [])
   return (
-    <aside className="audio-settings" aria-label="Game audio settings">
+    <aside
+      id="game-settings"
+      tabIndex={-1}
+      className="audio-settings"
+      aria-label="Game audio settings"
+    >
       <Button
         variant="secondary"
         aria-pressed={enabled}

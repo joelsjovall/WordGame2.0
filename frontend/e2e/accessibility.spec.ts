@@ -23,7 +23,7 @@ test('entry pages, rule dialog and waiting lobby pass accessibility checks', asy
   await expect(skip).toHaveCSS('outline-style', 'solid')
   await skip.press('Enter')
   await expect(page.locator('#main-content')).toBeFocused()
-  await page.getByRole('button', { name: 'How to Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Rules', exact: true }).click()
   await checkAccessibility(page)
   await page.keyboard.press('Escape')
   await page.goto('/lobbies/new')

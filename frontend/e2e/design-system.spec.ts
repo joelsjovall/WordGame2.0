@@ -10,7 +10,7 @@ for (const width of [360, 768, 1280]) {
     await expect(
       page.getByRole('heading', { name: 'WordGame 2.0' }),
     ).toBeVisible()
-    const play = page.getByRole('link', { name: 'Play Online' })
+    const play = page.getByRole('link', { name: /^Online 1 v 1/ })
     expect((await play.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     expect(
       await page.evaluate(

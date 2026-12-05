@@ -1,12 +1,24 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
-import { Badge, Card } from '../components/ui.tsx'
+import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Button, IconButton, TextField } from '../components/ui.tsx'
+import { LetterTile, PixelIcon } from '../components/pixel.tsx'
 import { HowToPlay } from '../components/HowToPlay.tsx'
-import { useAuthState } from '../services/auth/auth.ts'
+import { AvatarFace } from '../features/avatar/AvatarFace.tsx'
+import type { Avatar } from '../features/avatar/avatar.ts'
+import { authStore, useAuthState } from '../services/auth/auth.ts'
 import './home.css'
+
+// Lobby codes use the server's unambiguous alphabet (see JoinLobbyPage); the server still validates them.
+const lobbyCodePattern = /^[A-HJ-NP-Z2-9]{6}$/
 
 export function HomePage() {
   const authState = useAuthState()
+  // The home page stays request-free: it shows the signed-in player only when another page already loaded it.
+  const player = useSyncExternalStore(authStore.subscribe, authStore.getPlayer)
+  const signedIn = authState === 'authenticated' && player !== null
+  const navigate = useNavigate()
+  const [code, setCode] = useState('')
+  const [codeError, setCodeError] = useState('')
   const [showAccountPrompt, setShowAccountPrompt] = useState(() => {
     try {
       return sessionStorage.getItem('wordgame-account-prompt-dismissed') !== '1'
@@ -24,160 +36,130 @@ export function HomePage() {
     }
   }
 
+  function joinByCode(event: FormEvent) {
+    event.preventDefault()
+    const normalized = code.trim().toUpperCase()
+    if (!lobbyCodePattern.test(normalized)) {
+      setCodeError('Enter the 6-character code from your host.')
+      return
+    }
+    setCodeError('')
+    void navigate(`/join?code=${encodeURIComponent(normalized)}`)
+  }
+
+  function openSettings() {
+    const settings = document.getElementById('game-settings')
+    settings?.scrollIntoView({ block: 'nearest' })
+    settings?.focus()
+  }
+
   return (
     <main className="page home-page">
       <header className="home-bar">
-        <div className="home-brand">
-          <span className="home-brand-tile" aria-hidden="true">
-            W
+        <Link to="/profile" className="wg-panel home-player">
+          <span className="home-player-avatar">
+            {signedIn ? (
+              <AvatarFace avatar={player.avatar as Avatar} />
+            ) : (
+              <AvatarFace />
+            )}
           </span>
-          <h1>
-            WordGame <span>2.0</span>
-          </h1>
-        </div>
-        <HowToPlay />
-        <Link to="/profile" className="home-profile-link">
-          Your profile
+          <span>
+            <span className="home-player-name">
+              {signedIn ? (player.displayName ?? 'Player') : 'Guest'}
+            </span>
+            <span className="home-player-detail">
+              {signedIn ? 'Your profile' : 'Playing as a guest'}
+            </span>
+          </span>
         </Link>
+        <nav className="home-nav" aria-label="Main">
+          <Link to="/" aria-current="page">
+            <PixelIcon name="home" />
+            Home
+          </Link>
+          <Link to="/profile">
+            <PixelIcon name="profile" />
+            Profile
+          </Link>
+          <HowToPlay label="Rules" icon={<PixelIcon name="rules" />} />
+        </nav>
+        <IconButton label="Settings" onClick={openSettings}>
+          <PixelIcon name="settings" />
+        </IconButton>
       </header>
-      <section className="home-hero" aria-label="A game of words and nerve">
-        <div>
-          <p className="eyebrow">A game of words. A test of nerve.</p>
-          <h2>
-            Think fast.
-            <br />
-            <em>Bid higher.</em>
-            <br />
-            Call the bluff.
-          </h2>
-          <p className="home-lede">
-            How many words can you really name? Pick a category, outbid your
-            rivals, and back up your boldest claims before time runs out.
-          </p>
-          <p className="home-invitation">
-            Play with friends or find a new rival.
-          </p>
+
+      <section className="home-hero" aria-labelledby="home-title">
+        <h1 id="home-title" className="home-logo" aria-label="WordGame 2.0">
+          <span>Word</span>
+          <span>Game</span> <span className="home-logo-version">2.0</span>
+        </h1>
+        <div className="home-tiles" aria-hidden="true">
+          {'BLUFF'.split('').map((letter, index) => (
+            <LetterTile
+              key={index}
+              letter={letter}
+              state={index === 2 ? 'highlight' : 'default'}
+            />
+          ))}
         </div>
-        <aside className="home-table" aria-label="An example bluff">
-          <span className="home-example-label">At the table</span>
-          <p className="home-category">European capitals</p>
-          <blockquote>
-            &ldquo;I can name <strong>8.</strong>
-            <br />
-            Can you?&rdquo;
-          </blockquote>
-          <div className="home-letter-tiles" aria-hidden="true">
-            {'BLUFF'.split('').map((letter, index) => (
-              <span key={index}>{letter}</span>
-            ))}
-          </div>
-          <p>Raise the bid. Or call their bluff.</p>
-          <span className="home-example-label">
-            One bold claim changes everything.
-          </span>
-        </aside>
+        <p className="home-tagline">Bid. Bluff. Prove it.</p>
       </section>
+
       <section className="home-modes" aria-label="Choose your game mode">
-        <Card className="home-mode" aria-labelledby="party-mode-title">
-          <div className="home-mode-heading">
-            <Badge>Party Mode</Badge>
-            <span>2&ndash;4 players</span>
-          </div>
-          <h2 id="party-mode-title">
-            Your people.
-            <br />
-            Your bragging rights.
-          </h2>
-          <p>
-            Make a private lobby, share the code, and challenge your friends.
-            You set the match; they bring the bluffs.
-          </p>
-          <Link className="wg-button" data-variant="primary" to="/lobbies/new">
-            Play with Friends <HomeArrow />
-          </Link>
-          <Link className="home-join" to="/join">
-            Join a private lobby
-          </Link>
-        </Card>
-        <Card
-          className="home-mode home-mode-online"
-          aria-labelledby="online-mode-title"
-        >
-          <div className="home-mode-heading">
-            <Badge tone="warning">Online Mode</Badge>
-            <span>1 vs 1</span>
-          </div>
-          <h2 id="online-mode-title">
-            A new rival.
-            <br />
-            The same big stakes.
-          </h2>
-          <p>
-            Get matched with another player for a six-round showdown. No lobby
-            to organize. Just you, your words, and your nerve.
-          </p>
-          <Link className="wg-button" data-variant="secondary" to="/online">
-            Play Online <HomeArrow />
-          </Link>
-          <p className="home-mode-note">No registration required.</p>
-        </Card>
-        <Card
-          className="home-mode home-mode-daily"
-          aria-labelledby="daily-mode-title"
-        >
-          <div className="home-mode-heading">
-            <Badge>Daily</Badge>
-            <span>60 seconds</span>
-          </div>
-          <h2 id="daily-mode-title">Today's word challenge</h2>
-          <p>One category, one goal, shared by everyone today.</p>
-          <Link className="wg-button" data-variant="secondary" to="/daily">
-            Play Daily <HomeArrow />
-          </Link>
-        </Card>
+        <ModeLink
+          to="/lobbies/new"
+          variant="primary"
+          title="Party Mode"
+          description="Private lobby · 2–4 friends"
+        />
+        <ModeLink
+          to="/online"
+          variant="pink"
+          title="Online 1 v 1"
+          description="Quick match vs a random player · no account needed"
+        />
+        <ModeLink
+          to="/daily"
+          variant="mint"
+          title="Daily"
+          description="Today's 60-second word challenge"
+        />
       </section>
-      <section
-        className="home-how"
-        id="how-to-play"
-        aria-labelledby="how-title"
-      >
-        <p className="eyebrow">Simple rules. Very bold decisions.</p>
-        <h2 id="how-title">How to Play</h2>
-        <ol>
-          <li>
-            <strong>Pick a category</strong>
-            <span>Find your territory, from capitals to cars.</span>
-          </li>
-          <li>
-            <strong>Make your bid</strong>
-            <span>
-              Say how many valid words you can name. Rivals raise the bid or
-              call a bluff.
-            </span>
-          </li>
-          <li>
-            <strong>Beat the clock</strong>
-            <span>
-              The challenged bidder names their words before time runs out.
-            </span>
-          </li>
-          <li>
-            <strong>Take the points</strong>
-            <span>
-              Prove the bid to score, or catch a bluff. The highest total wins.
-            </span>
-          </li>
-        </ol>
-      </section>
-      {showAccountPrompt && authState !== 'authenticated' && (
-        <section className="home-account" aria-labelledby="home-account-title">
+
+      <form className="wg-panel home-join" onSubmit={joinByCode} noValidate>
+        <TextField
+          id="home-lobby-code"
+          label="Got a lobby code?"
+          value={code}
+          onChange={(event) => {
+            setCode(event.target.value.toUpperCase())
+            setCodeError('')
+          }}
+          placeholder="K7QX2M"
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={6}
+          error={codeError || undefined}
+        />
+        <Button type="submit" variant="mint">
+          Join
+        </Button>
+      </form>
+
+      {showAccountPrompt && !signedIn && (
+        <section
+          className="wg-panel home-account"
+          aria-labelledby="home-account-title"
+        >
           <h2 id="home-account-title">Keep your game history</h2>
           <p>
             Save your Online results, see your stats, and return on another
             device. An account is optional.
           </p>
           <div className="home-account-actions">
-            <Link to="/account/register">Create account</Link>
+            <Link to="/account/register">Sign up</Link>
             <Link to="/account/login">Log in</Link>
             <button type="button" onClick={dismissAccountPrompt}>
               Dismiss
@@ -193,10 +175,24 @@ export function HomePage() {
   )
 }
 
-function HomeArrow() {
+function ModeLink({
+  to,
+  variant,
+  title,
+  description,
+}: {
+  to: string
+  variant: 'primary' | 'pink' | 'mint'
+  title: string
+  description: string
+}) {
   return (
-    <svg className="wg-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 18 18 6M6 6h12v12" />
-    </svg>
+    <Link to={to} className="wg-button home-mode" data-variant={variant}>
+      <span className="home-mode-text">
+        <span>{title}</span>
+        <span className="home-mode-description">{description}</span>
+      </span>
+      <PixelIcon name="arrow" />
+    </Link>
   )
 }

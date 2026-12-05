@@ -13,9 +13,7 @@ test('homepage renders on a real browser with no runtime errors', async ({
   await expect(
     page.getByRole('heading', { name: 'WordGame 2.0', exact: true }),
   ).toBeVisible()
-  await expect(
-    page.getByText('Play with friends or find a new rival.'),
-  ).toBeVisible()
+  await expect(page.getByText('Bid. Bluff. Prove it.')).toBeVisible()
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

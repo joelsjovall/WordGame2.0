@@ -75,9 +75,7 @@ test('Online players cancel, restore, decline, and enter the same game on deskto
       const alice = await first.newPage()
       const bob = await second.newPage()
       await alice.goto('/')
-      await alice
-        .getByRole('link', { name: 'Play Online', exact: true })
-        .click()
+      await alice.getByRole('link', { name: /^Online 1 v 1/ }).click()
       await expect(
         alice.getByRole('heading', { name: 'Find your match', exact: true }),
       ).toBeVisible()

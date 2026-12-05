@@ -67,8 +67,6 @@ test('unavailable audio and storage do not block navigation or settings', async 
       'Audio is unavailable or blocked. You can still play without sound.',
     ),
   ).toBeVisible()
-  await page
-    .getByRole('link', { name: 'Play with Friends', exact: true })
-    .click()
+  await page.getByRole('link', { name: /^Party Mode/ }).click()
   await expect(page.getByLabel('Your display name')).toBeVisible()
 })

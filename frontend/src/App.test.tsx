@@ -16,12 +16,8 @@ describe('application routes', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'WordGame 2.0' }),
     ).toBeVisible()
-    expect(
-      screen.getByText(/Pick a category, outbid your rivals/),
-    ).toBeVisible()
-    expect(
-      screen.getByText('Play with friends or find a new rival.'),
-    ).toBeVisible()
+    expect(screen.getByText('Bid. Bluff. Prove it.')).toBeVisible()
+    expect(screen.getByText('Private lobby · 2–4 friends')).toBeVisible()
   })
 
   it('lets a player recover from an unknown route using the homepage link', async () => {
