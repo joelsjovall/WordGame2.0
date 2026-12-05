@@ -318,3 +318,90 @@
   align-items: center;
   overflow-wrap: anywhere;
 }
+/* F063 match detail */
+.match-detail {
+  display: grid;
+  gap: var(--space-4);
+}
+.match-back {
+  justify-self: start;
+}
+.match-banner {
+  padding: var(--space-4);
+  border: var(--border-pixel);
+  background: var(--color-surface);
+}
+.match-banner[data-result='win'] {
+  border-color: var(--px-mint);
+}
+.match-banner[data-result='loss'] {
+  border-color: var(--px-pink);
+}
+.match-banner p {
+  margin: 0;
+}
+.match-result {
+  font: var(--text-heading) var(--font-display);
+  text-transform: uppercase;
+}
+.match-scoreboard,
+.match-rounds,
+.match-words {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.match-scoreboard {
+  display: grid;
+  gap: var(--space-2);
+}
+.match-scoreboard li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.match-scoreboard li > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.match-rounds {
+  display: grid;
+  gap: var(--space-3);
+}
+.match-round {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.match-round h3,
+.match-round p {
+  margin: 0;
+}
+.match-round-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.match-round-points {
+  font: var(--text-label) var(--font-display);
+  color: var(--color-primary);
+}
+.match-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.match-words li {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-pixel-small);
+  background: var(--px-yellow);
+  color: var(--px-ink);
+  font-weight: 700;
+}
+.match-words li[data-status='rejected'],
+.match-words li[data-status='duplicate'] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}

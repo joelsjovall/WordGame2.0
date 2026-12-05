@@ -360,6 +360,29 @@ test('Online players cancel, restore, decline, and enter the same game on deskto
       await expect(bob.getByText('2 shown', { exact: true })).toBeVisible()
       await expect(bob.getByText('Against Alice').first()).toBeVisible()
       await expect(bob.getByText('Unranked').first()).toBeVisible()
+      // F063: history → match detail → back. History is newest first, so the forfeited match is last.
+      await bob
+        .getByRole('link', { name: /^Match details, Win on / })
+        .last()
+        .click()
+      await expect(bob).toHaveURL(/\/profile\/matches\/[0-9a-f-]+$/)
+      await expect(
+        bob.getByRole('region', { name: 'Match result' }),
+      ).toContainText('Ended by forfeit: Alice left the match.')
+      await expect(
+        bob.getByRole('heading', { name: /^Round 1 · / }),
+      ).toBeVisible()
+      await expect(
+        bob.getByText(
+          /^Alice bid 1\. You called the bluff\. Alice named 1\/1 and proved it\.$/,
+        ),
+      ).toBeVisible()
+      const words = bob.getByRole('list', { name: 'Words in round 1' })
+      await expect(words.locator('s')).toHaveText('Not a capital')
+      await expect(words).toContainText('Stockholm')
+      await checkAccessibility(bob)
+      await bob.getByRole('link', { name: 'Back to profile' }).click()
+      await expect(bob).toHaveURL(/\/profile$/)
     } finally {
       await clearPendingSearch(first)
       await clearPendingSearch(second)

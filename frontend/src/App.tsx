@@ -45,6 +45,9 @@ const AccountAccessPage = lazy(async () => ({
 const RecoverAccountPage = lazy(async () => ({
   default: (await import('./pages/RecoverAccountPage.tsx')).RecoverAccountPage,
 }))
+const MatchDetailPage = lazy(async () => ({
+  default: (await import('./pages/MatchDetailPage.tsx')).MatchDetailPage,
+}))
 const ProfilePage = lazy(async () => ({
   default: (await import('./pages/ProfilePage.tsx')).ProfilePage,
 }))
@@ -94,6 +97,10 @@ export default function App() {
             />
             <Route path="/account/recover" element={<RecoverAccountPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route
+              path="/profile/matches/:matchId"
+              element={<MatchDetailPage />}
+            />
             <Route path="/privacy" element={<PrivacyPage />} />
             {DesignSystemPage && (
               <Route path="/dev/design-system" element={<DesignSystemPage />} />

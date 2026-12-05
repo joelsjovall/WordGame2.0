@@ -546,6 +546,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/players/me/matches/{matchId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['GetMyPlayerMatch']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/accounts/me/sessions': {
     parameters: {
       query?: never
@@ -1220,6 +1236,39 @@ export interface components {
       password?: null | string
     }
     MatchAcceptanceRequest: Record<string, never>
+    MatchDetailPlayerResponse: {
+      /** Format: int32 */
+      seat: number
+      displayName: string
+      /** Format: int32 */
+      score: number
+      isYou: boolean
+      won: boolean
+      avatar: components['schemas']['PlayerAvatar']
+    }
+    MatchDetailPointsResponse: {
+      /** Format: int32 */
+      seat: number
+      /** Format: int32 */
+      points: number
+    }
+    MatchDetailRoundResponse: {
+      /** Format: int32 */
+      number: number
+      categoryName: string
+      /** Format: int32 */
+      bidderSeat: null | number
+      /** Format: int32 */
+      bid: number
+      risk: boolean
+      /** Format: int32 */
+      callerSeat: null | number
+      outcome: components['schemas']['ApiChallengeOutcome']
+      /** Format: int32 */
+      acceptedWordCount: number
+      words: components['schemas']['SubmittedWordResponse'][]
+      points: components['schemas']['MatchDetailPointsResponse'][]
+    }
     MatchmakingResponse: {
       /** Format: uuid */
       searchId: null | string
@@ -1336,6 +1385,19 @@ export interface components {
       shirt: string
       hairStyle: string
       hat: string
+    }
+    PlayerMatchDetailResponse: {
+      /** Format: uuid */
+      matchId: string
+      mode: string
+      result: string
+      reason: components['schemas']['ApiMatchEndReason']
+      /** Format: date-time */
+      startedAt: null | string
+      /** Format: date-time */
+      finishedAt: string
+      players: components['schemas']['MatchDetailPlayerResponse'][]
+      rounds: null | components['schemas']['MatchDetailRoundResponse'][]
     }
     PlayerMatchesResponse: {
       items: components['schemas']['PlayerMatchResponse'][]
@@ -2941,6 +3003,49 @@ export interface operations {
       }
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  GetMyPlayerMatch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        matchId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlayerMatchDetailResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown
         }

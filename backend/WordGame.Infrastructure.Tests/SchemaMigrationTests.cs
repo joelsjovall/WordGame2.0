@@ -83,6 +83,29 @@ public sealed class SchemaMigrationTests
     }
 
     [PostgresFact]
+    public async Task OnlineHistoryKeepsRecordedRoundsAndAnonymizesThem()
+    {
+        await using var database = await PostgresDatabase.CreateAsync();
+        await SchemaMigrator.ApplyAsync(database.DataSource);
+        var store = new PostgresOnlineStatisticsStore(database.DataSource);
+        var (me, opponent) = (Guid.NewGuid(), Guid.NewGuid());
+        var round = new RecordedRound(1, "Capitals", me, 2, true, opponent, ChallengeOutcome.Failed, 1,
+            [new RecordedWord("Oslo", WordSubmissionStatus.Accepted), new RecordedWord("Nope", WordSubmissionStatus.Rejected)],
+            [new RecordedRoundPoints(opponent, 10)]);
+        var match = new OnlineMatchHistory(Guid.NewGuid(), DateTimeOffset.UtcNow, MatchEndReason.Completed,
+            [new OnlinePlayerResult(me, "Me", 0, false, false, 0, 0), new OnlinePlayerResult(opponent, "Them", 10, true, false, 1, 0)],
+            DateTimeOffset.UtcNow.AddMinutes(-4), [round]);
+        await store.RecordAsync(match);
+
+        var stored = Assert.Single(await store.GetHistoryAsync(me));
+        Assert.Equal(round.Words, stored.Rounds![0].Words);
+        Assert.Equal(round.Points, stored.Rounds[0].Points);
+        await store.AnonymizePlayerAsync(opponent);
+        var anonymized = Assert.Single(await store.GetHistoryAsync(me)).Rounds![0];
+        Assert.Equal((Guid.Empty, Guid.Empty), (anonymized.CallerId, anonymized.Points[0].PlayerId));
+    }
+
+    [PostgresFact]
     public async Task AvatarStoreWritesOnlyTheGivenPlayer()
     {
         await using var database = await PostgresDatabase.CreateAsync();

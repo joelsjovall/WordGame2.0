@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { MatchMode, PlayerMatch } from '../../services/api/players.ts'
 
 const resultLabels = { win: 'Win', loss: 'Loss', draw: 'Draw' } as const
@@ -55,6 +56,15 @@ export function ProfileHistory({
                   ? ` – ${match.opponents[0]!.score}`
                   : ''}
               </p>
+              {/* F063: round details are recorded for Online matches only. */}
+              {match.mode === 'online' && (
+                <Link
+                  to={`/profile/matches/${encodeURIComponent(match.matchId)}`}
+                  aria-label={`Match details, ${resultLabels[match.result]} on ${new Date(match.finishedAt).toLocaleDateString()}`}
+                >
+                  Match details
+                </Link>
+              )}
             </li>
           ))}
         </ol>
