@@ -34,7 +34,7 @@ internal static class FriendEndpoints
         write.MapDelete("/blocks/{playerId:guid}", UnblockAsync).RequireRateLimiting(LobbyRateLimiting.Account)
             .WithName("UnblockPlayer").Produces(204).Produces(401).Produces(403).Produces(404).Produces(429);
         write.MapPost("/{playerId:guid}/invites", InviteAsync).RequireRateLimiting(LobbyRateLimiting.FriendInvite)
-            .WithName("InviteFriendToLobby").Produces(202).Produces(400).Produces(401).Produces(403).Produces(404).Produces(409)
+            .WithName("InviteFriendToLobby").Produces(204).Produces(400).Produces(401).Produces(403).Produces(404).Produces(409)
             .Produces(429);
         write.MapPost("/invites/{inviteId:guid}/accept", AcceptInviteAsync).RequireRateLimiting(LobbyRateLimiting.Account)
             .WithName("AcceptFriendInvite").Produces<AcceptedFriendInviteResponse>().Produces(401).Produces(403).Produces(404)
@@ -124,7 +124,7 @@ internal static class FriendEndpoints
         if (request.LobbyId is not { } lobbyId) { return AccountSecurity.Error(context, 400, "Choose a lobby."); }
         return await friends.InviteAsync(me.PlayerId, playerId, lobbyId, cancellationToken) switch
         {
-            FriendInviteOutcome.Sent => TypedResults.Accepted((string?)null),
+            FriendInviteOutcome.Sent => TypedResults.NoContent(),
             FriendInviteOutcome.NotFriends => NotFound(context, "This player is not on your friends list."),
             FriendInviteOutcome.NotInLobby => NotFound(context, "Lobby not found."),
             FriendInviteOutcome.NotAccepting => AccountSecurity.Error(context, 409, "This friend is not accepting invites."),

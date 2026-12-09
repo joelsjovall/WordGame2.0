@@ -1,7 +1,8 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router'
 import { PixelIcon, Toggle } from '../components/pixel.tsx'
-import { apiErrorMessage } from '../services/api/client.ts'
+import { apiClient, apiErrorMessage } from '../services/api/client.ts'
+import type { components } from '../services/api/generated.ts'
 import { useAuthState } from '../services/auth/auth.ts'
 import { gameAudio } from '../services/gameAudio.ts'
 import { preferences, type Preferences } from '../services/preferences.ts'
@@ -10,6 +11,69 @@ import './settings.css'
 const vibrationSupported = () =>
   typeof navigator !== 'undefined' && 'vibrate' in navigator
 const notificationsSupported = () => typeof Notification !== 'undefined'
+const preferencesPath = '/api/v1/accounts/me/preferences'
+type AccountPreferences = components['schemas']['AccountPreferencesResponse']
+
+// F066: "Friends can invite me" is stored only with the account (guests cannot receive friend invites).
+function FriendInvitesSetting({
+  values,
+  report,
+}: {
+  values: Preferences
+  report: (message: string, error: string) => void
+}) {
+  const [allowed, setAllowed] = useState<boolean | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    apiClient
+      .request<AccountPreferences>(preferencesPath, {
+        credentials: 'include',
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+      .then((value) => setAllowed(value.preferences?.friendInvites ?? true))
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [])
+  async function change(on: boolean) {
+    report('', '')
+    try {
+      const saved = await apiClient.request<AccountPreferences>(
+        preferencesPath,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          // Strict JSON on the server: send exactly the known preference fields.
+          body: {
+            soundEffects: values.soundEffects,
+            vibration: values.vibration,
+            lowTimeWarning: values.lowTimeWarning,
+            matchFoundNotification: values.matchFoundNotification,
+            friendInvites: on,
+          },
+        },
+      )
+      setAllowed(saved.preferences?.friendInvites ?? on)
+      report('Saved to your account.', '')
+    } catch (failure) {
+      report('', apiErrorMessage(failure, 'Your account could not be updated.'))
+    }
+  }
+  return (
+    <>
+      <Toggle
+        label="Friend lobby invites"
+        checked={allowed ?? true}
+        disabled={allowed === null}
+        onChange={(on) => void change(on)}
+      />
+      <p className="settings-note">
+        Friends can invite you to their Party lobby. Turn this off to stop
+        friend invites; lobby codes and links still work.
+      </p>
+    </>
+  )
+}
 
 // F064 (reference Settings.dc.html). Account actions live on the F077 account settings page; this only links there.
 export function SettingsPage() {
@@ -140,6 +204,15 @@ export function SettingsPage() {
               ? 'A browser notification when an Online match is found while WordGame is in the background.'
               : 'This browser does not support notifications.'}
           </p>
+          {signedIn && (
+            <FriendInvitesSetting
+              values={values}
+              report={(next, failure) => {
+                setMessage(next)
+                setError(failure)
+              }}
+            />
+          )}
         </div>
       </section>
 

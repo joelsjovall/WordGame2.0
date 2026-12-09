@@ -92,7 +92,7 @@ public sealed class FriendsTests
         var (bobId, bob) = await Account(factory, "BlockedB", "Blocked B");
         await Befriend(alice, aliceId, bob, "Blocker A");
         var lobby = await Lobby(bob);
-        Assert.Equal(HttpStatusCode.Accepted, (await Invite(bob, aliceId, lobby)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Invite(bob, aliceId, lobby)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await alice.PutAsync($"/api/v1/friends/blocks/{bobId}", null)).StatusCode);
         // Blocking ends the friendship and withdraws the pending invite.
@@ -127,8 +127,8 @@ public sealed class FriendsTests
 
         Assert.Equal(HttpStatusCode.NotFound, (await Invite(carol, bobId, lobby)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Invite(bob, aliceId, lobby)).StatusCode); // Bob is not in the lobby.
-        Assert.Equal(HttpStatusCode.Accepted, (await Invite(alice, bobId, lobby)).StatusCode);
-        Assert.Equal(HttpStatusCode.Accepted, (await Invite(alice, bobId, lobby)).StatusCode); // Repeats replace.
+        Assert.Equal(HttpStatusCode.NoContent, (await Invite(alice, bobId, lobby)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Invite(alice, bobId, lobby)).StatusCode); // Repeats replace.
         var invite = Assert.Single((await Invites(bob)).Items);
         Assert.Equal((aliceId, "Invite Host"), (invite.FromPlayerId, invite.FromDisplayName));
         Assert.Empty((await Invites(carol)).Items);
@@ -162,7 +162,7 @@ public sealed class FriendsTests
         { Assert.False((await keep.Content.ReadFromJsonAsync<AccountPreferencesResponse>())!.Preferences!.FriendInvites); }
 
         await bob.PutAsJsonAsync("/api/v1/accounts/me/preferences", new UpdatePreferencesRequest(false, false, true, false, true));
-        Assert.Equal(HttpStatusCode.Accepted, (await Invite(alice, bobId, lobby)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Invite(alice, bobId, lobby)).StatusCode);
         var invite = Assert.Single((await Invites(bob)).Items);
         Assert.Equal(HttpStatusCode.NotFound, (await alice.DeleteAsync($"/api/v1/friends/invites/{invite.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await bob.DeleteAsync($"/api/v1/friends/invites/{invite.Id}")).StatusCode);
