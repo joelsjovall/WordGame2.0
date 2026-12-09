@@ -9,7 +9,21 @@ async function register(page: Page, displayName: string) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Display name').fill(displayName)
   await page.getByLabel('Password', { exact: true }).fill(password)
+  // Wait for the API answer so a failure reports the server's reason instead of a missing heading.
+  const registered = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/v1/accounts/register') &&
+      response.request().method() === 'POST',
+    { timeout: 15_000 },
+  )
   await page.getByRole('button', { name: 'Create account' }).click()
+  const response = await registered.catch(async () => {
+    const alert = await page.getByRole('alert').allTextContents()
+    throw new Error(
+      `No registration request was sent for ${displayName}. Alerts: ${alert.join(' | ') || 'none'}`,
+    )
+  })
+  expect(response.status(), await response.text()).toBe(201)
   await expect(
     page.getByRole('heading', { name: 'Save your recovery codes' }),
   ).toBeVisible({ timeout: 15_000 })
