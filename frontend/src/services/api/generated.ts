@@ -3808,8 +3808,8 @@ export interface operations {
       }
     }
     responses: {
-      /** @description Accepted */
-      202: {
+      /** @description No Content */
+      204: {
         headers: {
           [name: string]: unknown
         }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { LevelProgress } from '../features/account/LevelProgress.tsx'
 import { ProfileHistory } from '../features/account/ProfileHistory.tsx'
+import { FriendsPanel } from '../features/friends/FriendsPanel.tsx'
 import { PixelAvatar } from '../features/avatar/PixelAvatar.tsx'
 import { accountsApi, type OnlineStatistics } from '../services/api/accounts.ts'
 import { ApiError, apiErrorMessage } from '../services/api/client.ts'
@@ -41,6 +42,8 @@ export function ProfilePage() {
   // Online and Party records are separate (player-identity.md §7); each tab reads its own mode.
   const [mode, setMode] = useState<MatchMode>('online')
   const [switching, setSwitching] = useState(false)
+  // F066: accounts get a Friends tab next to their stats.
+  const [tab, setTab] = useState<'stats' | 'friends'>('stats')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -237,68 +240,103 @@ export function ProfilePage() {
               {error}
             </p>
           )}
-          <div className="account-actions" role="group" aria-label="Match type">
-            {(['online', 'party'] as const).map((value) => (
+          {!guest && (
+            <div
+              className="account-actions"
+              role="group"
+              aria-label="Profile section"
+            >
               <button
-                key={value}
                 type="button"
-                aria-pressed={mode === value}
-                disabled={switching}
-                onClick={() => void selectMode(value)}
+                aria-pressed={tab === 'stats'}
+                onClick={() => setTab('stats')}
               >
-                {modeLabels[value]}
+                Stats
               </button>
-            ))}
-          </div>
-          <section aria-labelledby="profile-stats-title" aria-busy={switching}>
-            <h2 id="profile-stats-title">{modeLabels[mode]} statistics</h2>
-            <dl className="account-stat-grid">
-              <div>
-                <dt>Matches played</dt>
-                <dd>{statistics.matchesPlayed}</dd>
+              <button
+                type="button"
+                aria-pressed={tab === 'friends'}
+                onClick={() => setTab('friends')}
+              >
+                Friends
+              </button>
+            </div>
+          )}
+          {tab === 'friends' && !guest ? (
+            <FriendsPanel displayName={profile.displayName ?? 'Player'} />
+          ) : (
+            <>
+              <div
+                className="account-actions"
+                role="group"
+                aria-label="Match type"
+              >
+                {(['online', 'party'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={mode === value}
+                    disabled={switching}
+                    onClick={() => void selectMode(value)}
+                  >
+                    {modeLabels[value]}
+                  </button>
+                ))}
               </div>
-              <div>
-                <dt>Wins</dt>
-                <dd>{statistics.wins}</dd>
-              </div>
-              <div>
-                <dt>Losses</dt>
-                <dd>{statistics.losses}</dd>
-              </div>
-              <div>
-                <dt>Draws</dt>
-                <dd>{statistics.draws}</dd>
-              </div>
-              <div>
-                <dt>Win rate</dt>
-                <dd>{statistics.winPercentage}%</dd>
-              </div>
-              <div>
-                <dt>Successful bluff calls</dt>
-                <dd>{statistics.successfulBluffChallenges}</dd>
-              </div>
-              <div>
-                <dt>Failed bluff calls</dt>
-                <dd>{statistics.failedBluffChallenges}</dd>
-              </div>
-              <div>
-                <dt>Competitive rank</dt>
-                <dd>Unranked</dd>
-              </div>
-            </dl>
-          </section>
-          <ProfileHistory
-            mode={mode}
-            matches={matches}
-            hasMore={nextCursor !== null}
-            loadingMore={loadingMore}
-            loadMore={() => void loadMore()}
-          />
-          {mode === 'party' && (
-            <p className="account-note">
-              Party matches are visible only to the players who took part and
-              never affect Online statistics or rank.
-            </p>
+              <section
+                aria-labelledby="profile-stats-title"
+                aria-busy={switching}
+              >
+                <h2 id="profile-stats-title">{modeLabels[mode]} statistics</h2>
+                <dl className="account-stat-grid">
+                  <div>
+                    <dt>Matches played</dt>
+                    <dd>{statistics.matchesPlayed}</dd>
+                  </div>
+                  <div>
+                    <dt>Wins</dt>
+                    <dd>{statistics.wins}</dd>
+                  </div>
+                  <div>
+                    <dt>Losses</dt>
+                    <dd>{statistics.losses}</dd>
+                  </div>
+                  <div>
+                    <dt>Draws</dt>
+                    <dd>{statistics.draws}</dd>
+                  </div>
+                  <div>
+                    <dt>Win rate</dt>
+                    <dd>{statistics.winPercentage}%</dd>
+                  </div>
+                  <div>
+                    <dt>Successful bluff calls</dt>
+                    <dd>{statistics.successfulBluffChallenges}</dd>
+                  </div>
+                  <div>
+                    <dt>Failed bluff calls</dt>
+                    <dd>{statistics.failedBluffChallenges}</dd>
+                  </div>
+                  <div>
+                    <dt>Competitive rank</dt>
+                    <dd>Unranked</dd>
+                  </div>
+                </dl>
+              </section>
+              <ProfileHistory
+                mode={mode}
+                matches={matches}
+                hasMore={nextCursor !== null}
+                loadingMore={loadingMore}
+                loadMore={() => void loadMore()}
+              />
+              {mode === 'party' && (
+                <p className="account-note">
+                  Party matches are visible only to the players who took part
+                  and never affect Online statistics or rank.
+                </p>
+              )}
+            </>
           )}
         </>
       ) : null}
