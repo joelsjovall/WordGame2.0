@@ -62,3 +62,21 @@ test('notification permission is requested only after the player turns it on', a
     screen.getByRole('link', { name: 'Data export and account deletion' }),
   ).toHaveAttribute('href', '/account/settings#account-privacy-title')
 })
+
+test('signed-in players can turn on the lobby invite notification; guests do not see it', async () => {
+  vi.spyOn(auth, 'useAuthState').mockReturnValue('authenticated')
+  const requestPermission = vi.fn(async () => 'granted' as const)
+  vi.stubGlobal('Notification', { permission: 'default', requestPermission })
+  const set = vi.spyOn(preferences, 'set').mockResolvedValue()
+  const { unmount } = show()
+  await userEvent
+    .setup()
+    .click(screen.getByRole('switch', { name: 'Lobby invite' }))
+  expect(requestPermission).toHaveBeenCalledOnce()
+  expect(set).toHaveBeenCalledWith({ inviteNotification: true })
+  unmount()
+
+  vi.spyOn(auth, 'useAuthState').mockReturnValue('guest')
+  show()
+  expect(screen.queryByRole('switch', { name: 'Lobby invite' })).toBeNull()
+})

@@ -38,6 +38,7 @@ function setup(options: { saved?: string; granted?: boolean } = {}) {
       ...value,
       updatedAt: '2026-12-05T12:00:00Z',
       friendInvites: true,
+      inviteNotification: value.inviteNotification,
     },
   }))
   let now = new Date('2026-12-05T10:00:00Z')
@@ -73,13 +74,14 @@ test('defaults keep sound, vibration and notifications off and the low-time warn
     vibration: false,
     lowTimeWarning: true,
     matchFoundNotification: false,
+    inviteNotification: false,
   })
 })
 
 test('invalid stored values fall back to defaults', () => {
   const { preferences } = setup({
     saved:
-      '{"lowTimeWarning":"no","matchFoundNotification":1,"changedAt":"soon"}',
+      '{"lowTimeWarning":"no","matchFoundNotification":1,"inviteNotification":"on","changedAt":"soon"}',
   })
   expect(preferences.getSnapshot()).toEqual(defaultPreferences)
   expect(setup({ saved: 'not json' }).preferences.getSnapshot()).toEqual(
@@ -112,6 +114,7 @@ test('a new account takes the guest values on sign-in', async () => {
     vibration: true,
     lowTimeWarning: false,
     matchFoundNotification: false,
+    inviteNotification: false,
   })
 })
 
@@ -124,6 +127,7 @@ test('newer local changes win; newer account values are applied', async () => {
       ...defaultPreferences,
       updatedAt: '2026-12-05T09:00:00Z',
       friendInvites: true,
+      inviteNotification: false,
     },
   })
   await local.preferences.signedIn()
@@ -140,6 +144,7 @@ test('newer local changes win; newer account values are applied', async () => {
       matchFoundNotification: true,
       updatedAt: '2026-12-05T11:00:00Z',
       friendInvites: true,
+      inviteNotification: true,
     },
   })
   await remote.preferences.signedIn()
@@ -151,6 +156,7 @@ test('newer local changes win; newer account values are applied', async () => {
     vibration: true,
     lowTimeWarning: true,
     matchFoundNotification: false,
+    inviteNotification: false,
   })
 })
 
@@ -161,6 +167,7 @@ test('signed-in changes are saved to the account until sign-out', async () => {
       ...defaultPreferences,
       updatedAt: '2026-12-05T11:00:00Z',
       friendInvites: true,
+      inviteNotification: false,
     },
   })
   await preferences.signedIn()
@@ -171,4 +178,20 @@ test('signed-in changes are saved to the account until sign-out', async () => {
   preferences.signedOut()
   await preferences.set({ lowTimeWarning: false })
   expect(save).toHaveBeenCalledOnce()
+})
+
+test('the invite notification syncs from the account only where this device granted permission', async () => {
+  for (const granted of [true, false]) {
+    const { preferences, load } = setup({ granted })
+    load.mockResolvedValue({
+      preferences: {
+        ...defaultPreferences,
+        inviteNotification: true,
+        updatedAt: '2026-12-05T11:00:00Z',
+        friendInvites: true,
+      },
+    })
+    await preferences.signedIn()
+    expect(preferences.getSnapshot().inviteNotification).toBe(granted)
+  }
 })

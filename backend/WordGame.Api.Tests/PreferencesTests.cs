@@ -37,8 +37,29 @@ public sealed class PreferencesTests
         Assert.Equal(stored, (await export.Content.ReadFromJsonAsync<AccountExportResponse>())!.Preferences);
     }
 
+    [Fact]
+    public async Task InviteNotificationIsOffByDefaultSavedAndKeptWhenOmitted()
+    {
+        using var factory = new WordGameApiFactory();
+        using var client = Client(factory);
+        await Register(client, "InvitePrefs");
+        using var first = await client.PutAsJsonAsync(Path, new UpdatePreferencesRequest(true, true, true, false));
+        Assert.False((await first.Content.ReadFromJsonAsync<AccountPreferencesResponse>())!.Preferences!.InviteNotification);
+
+        using var on = await client.PutAsJsonAsync(Path, new UpdatePreferencesRequest(true, true, true, false, InviteNotification: true));
+        Assert.True((await on.Content.ReadFromJsonAsync<AccountPreferencesResponse>())!.Preferences!.InviteNotification);
+        // A client that does not know the field (or only changes another one) never resets it.
+        using var omitted = await client.PutAsJsonAsync(Path, new UpdatePreferencesRequest(false, true, true, false));
+        var kept = (await omitted.Content.ReadFromJsonAsync<AccountPreferencesResponse>())!.Preferences!;
+        Assert.True(kept.InviteNotification);
+        Assert.False(kept.SoundEffects);
+        using var export = await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest(Password));
+        Assert.True((await export.Content.ReadFromJsonAsync<AccountExportResponse>())!.Preferences!.InviteNotification);
+    }
+
     [Theory]
     [InlineData("""{"soundEffects":true,"vibration":true,"lowTimeWarning":true}""")]
+    [InlineData("""{"soundEffects":true,"vibration":true,"lowTimeWarning":true,"matchFoundNotification":true,"inviteNotification":"yes"}""")]
     [InlineData("""{"soundEffects":"yes","vibration":true,"lowTimeWarning":true,"matchFoundNotification":true}""")]
     [InlineData("""{"soundEffects":1,"vibration":true,"lowTimeWarning":true,"matchFoundNotification":true}""")]
     [InlineData("""{"soundEffects":null,"vibration":true,"lowTimeWarning":true,"matchFoundNotification":true}""")]

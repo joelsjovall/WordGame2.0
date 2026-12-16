@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui.tsx'
 import { PixelAvatar } from '../avatar/PixelAvatar.tsx'
 import { apiErrorMessage } from '../../services/api/client.ts'
 import { friendsApi, type FriendInvite } from '../../services/api/friends.ts'
 import { useAuthState } from '../../services/auth/auth.ts'
+import {
+  notificationsAllowed,
+  notifyFriendInvite,
+} from '../../services/preferences.ts'
 import './friends.css'
 
 export const inviteCheckInterval = 15_000
@@ -17,15 +21,28 @@ export function FriendInviteNotice() {
   const [invite, setInvite] = useState<FriendInvite | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const notified = useRef(new Set<string>())
 
   useEffect(() => {
     if (!signedIn) return
     const controller = new AbortController()
     const check = () => {
-      if (document.visibilityState === 'hidden') return
+      // A hidden tab checks only for a player who asked to be notified.
+      if (
+        document.visibilityState === 'hidden' &&
+        !notificationsAllowed('inviteNotification')
+      )
+        return
       friendsApi
         .invites(controller.signal)
-        .then((items) => setInvite(items[0] ?? null))
+        .then((items) => {
+          setInvite(items[0] ?? null)
+          for (const item of items) {
+            if (notified.current.has(item.id)) continue
+            notified.current.add(item.id)
+            notifyFriendInvite(item.fromDisplayName)
+          }
+        })
         .catch(() => undefined)
     }
     check()
