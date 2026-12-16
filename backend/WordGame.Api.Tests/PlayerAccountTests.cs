@@ -77,6 +77,11 @@ public sealed class PlayerAccountTests
         var avatar = new PlayerAvatar("#5C3A1E", "#F4F1FF", "#2B2B2B", "long", "cap");
         using var denied = await anonymous.PutAsJsonAsync("/api/v1/players/me/avatar", avatar);
         Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        // F078: a cross-site write is refused even with the player's own cookies.
+        using var crossSite = new HttpRequestMessage(HttpMethod.Put, "/api/v1/players/me/avatar") { Content = JsonContent.Create(avatar) };
+        crossSite.Headers.Add("Origin", "https://evil.example");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(crossSite)).StatusCode);
+        Assert.NotEqual(avatar, await client.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{playerId}/avatar"));
         (await client.PutAsJsonAsync("/api/v1/players/me/avatar", avatar)).EnsureSuccessStatusCode();
         using var created = await client.PostAsJsonAsync("/api/v1/lobbies", new CreateLobbyRequest(Guid.NewGuid(), "Alice"));
         created.EnsureSuccessStatusCode();
