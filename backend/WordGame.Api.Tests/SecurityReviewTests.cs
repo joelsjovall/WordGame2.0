@@ -59,6 +59,13 @@ public sealed class SecurityReviewTests
         Denied(await client.PostAsJsonAsync("/api/v1/accounts/me/export", new ExportAccountRequest(Password)));
         Denied(await client.PatchAsJsonAsync("/api/v1/players/me", new UpdatePlayerProfileRequest("Renamed")));
         Assert.Equal("Pending Owner", (await accounts.GetByPlayerIdAsync(playerId))!.DisplayName);
+        // F078 delta: features added after the first review are closed to a pending account too.
+        Denied(await client.GetAsync("/api/v1/accounts/me/preferences"));
+        Denied(await client.PutAsJsonAsync("/api/v1/accounts/me/preferences", new UpdatePreferencesRequest(false, false, false, false)));
+        Denied(await client.GetAsync("/api/v1/friends"));
+        Denied(await client.GetAsync("/api/v1/friends/invites"));
+        Denied(await client.PostAsJsonAsync("/api/v1/friends/requests", new SendFriendRequestRequest("Someone")));
+        Denied(await client.PutAsJsonAsync("/api/v1/players/me/avatar", new PlayerAvatar("#5C3A1E", "#F4F1FF", "#2B2B2B", "long", "cap")));
         using var other = Client(factory);
         await Guest(other);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Login(other, "pending_owner", Password)).StatusCode);
