@@ -4,6 +4,7 @@ import { lobbiesApi } from '../services/api/lobbies.ts'
 import { useLobby } from '../features/lobby/useLobby.ts'
 import { useLobbyActions } from '../features/lobby/useLobbyActions.ts'
 import { InvitationPanel } from '../features/lobby/InvitationPanel.tsx'
+import { LobbyFriendInvites } from '../features/friends/LobbyFriendInvites.tsx'
 import { LobbyMembers } from '../features/lobby/LobbyMembers.tsx'
 import { LobbyMatchSettings } from '../features/lobby/LobbyMatchSettings.tsx'
 import { LobbyScreenState } from '../features/lobby/LobbyScreenState.tsx'
@@ -71,6 +72,12 @@ function LobbyRoom({ id }: { id: string }) {
       <div className="party-grid">
         <div className="party-main">
           {waiting && <InvitationPanel lobby={lobby} />}
+          {waiting && (
+            <LobbyFriendInvites
+              lobbyId={lobby.id}
+              memberIds={lobby.players.map((player) => player.id)}
+            />
+          )}
           {lobby.status === 'starting' && (
             <section className="party-surface party-countdown">
               <p className="party-eyebrow">Get ready</p>

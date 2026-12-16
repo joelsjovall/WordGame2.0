@@ -64,7 +64,9 @@ export default defineConfig({
     },
     {
       command:
-        'dotnet run --project ../backend/WordGame.Api --configuration Release -p:BaseOutputPath=bin/e2e/ --no-launch-profile --urls http://127.0.0.1:5085',
+        // Policy names contain hyphens, which POSIX shells drop from environment variables, so these limits
+        // are passed as configuration arguments instead (parallel browser identities share one loopback IP).
+        'dotnet run --project ../backend/WordGame.Api --configuration Release -p:BaseOutputPath=bin/e2e/ --no-launch-profile --urls http://127.0.0.1:5085 --RateLimits:auth-register:PermitLimit=1000 --RateLimits:auth-login-ip:PermitLimit=1000',
       url: backendUrl + '/health',
       env: {
         ASPNETCORE_ENVIRONMENT: 'Development',
@@ -74,8 +76,6 @@ export default defineConfig({
         LobbyRateLimits__JoinPermitsPerMinute: '1000',
         LobbyRateLimits__GuestPermitsPerMinute: '1000',
         LobbyRateLimits__MatchmakingPermitsPerMinute: '1000',
-        'RateLimits__auth-register__PermitLimit': '1000',
-        'RateLimits__auth-login-ip__PermitLimit': '1000',
         // Keep e2e offline and deterministic; the breached-password check is unit tested.
         Passwords__BreachCheck__Enabled: 'false',
         Cors__AllowedOrigins__0: frontendUrl,

@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AudioSettings } from './components/AudioSettings.tsx'
+import { FriendInviteNotice } from './features/friends/FriendInviteNotice.tsx'
 import { LoadingStatus } from './components/ui.tsx'
 import { authStore } from './services/auth/auth.ts'
 import { preferences } from './services/preferences.ts'
@@ -139,6 +140,7 @@ export default function App() {
         </Suspense>
       </div>
       {pathname !== '/settings' && <AudioSettings />}
+      <FriendInviteNotice />
     </>
   )
 }

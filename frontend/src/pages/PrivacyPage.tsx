@@ -51,6 +51,15 @@ export function PrivacyPage() {
             them with the account so they follow you to other devices.
           </li>
           <li>
+            <strong>Friends (accounts only):</strong> your friends, friend
+            requests and blocked players, so you can invite each other to Party
+            lobbies. Only you see your list. Friends can see whether you are
+            online or in a match and roughly when you were last seen; this and
+            lobby invites are kept in memory only and invites expire after 10
+            minutes. Requests use public display names, never your login
+            username.
+          </li>
+          <li>
             <strong>Sessions:</strong> for each signed-in device, a short device
             label (for example &ldquo;Firefox on Windows&rdquo;), when it signed
             in and when it was last active, so you can see and sign out your
