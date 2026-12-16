@@ -406,8 +406,10 @@ public sealed class PlayerAccountTests
             new HttpRequestMessage(HttpMethod.Delete, "/api/v1/accounts/me")
             { Content = JsonContent.Create(new DeleteAccountRequest(Password, "DELETE")) })));
         Assert.Single(attempts, response => response.StatusCode == HttpStatusCode.NoContent);
+        // A losing request is refused either by the Account policy while the account is pending deletion (403)
+        // or after its session was revoked (401); which one depends on timing, and both are safe.
         Assert.All(attempts.Where(response => response.StatusCode != HttpStatusCode.NoContent),
-            response => Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode));
+            response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden }));
         foreach (var response in attempts) { response.Dispose(); }
         Assert.Null(await factory.Services.GetRequiredService<IPlayerAccountStore>().GetByPlayerIdAsync(aliceId));
         using var login = Client(factory);
