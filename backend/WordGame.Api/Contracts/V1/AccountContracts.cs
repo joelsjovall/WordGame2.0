@@ -37,10 +37,10 @@ public sealed record AccountExportResponse(int SchemaVersion, DateTimeOffset Exp
     OnlineStatisticsResponse PartyStatistics, IReadOnlyList<PlayerMatchResponse> OnlineMatches,
     IReadOnlyList<PlayerMatchResponse> PartyMatches, PreferencesResponse? Preferences = null, FriendsExportResponse? Friends = null);
 // F064: every field is required; a missing value is rejected instead of silently becoming false.
-// F066: FriendInvites is optional for older clients; when omitted the stored value is kept.
+// F066: FriendInvites and InviteNotification are optional for older clients; when omitted the stored value is kept.
 public sealed record UpdatePreferencesRequest(bool? SoundEffects, bool? Vibration, bool? LowTimeWarning, bool? MatchFoundNotification,
-    bool? FriendInvites = null);
+    bool? FriendInvites = null, bool? InviteNotification = null);
 public sealed record PreferencesResponse(bool SoundEffects, bool Vibration, bool LowTimeWarning, bool MatchFoundNotification,
-    DateTimeOffset UpdatedAt, bool FriendInvites);
+    DateTimeOffset UpdatedAt, bool FriendInvites, bool InviteNotification);
 // Preferences is null until the player saves them for the first time.
 public sealed record AccountPreferencesResponse(PreferencesResponse? Preferences);

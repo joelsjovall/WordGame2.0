@@ -1683,6 +1683,7 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
       friendInvites: boolean
+      inviteNotification: boolean
     }
     ReauthenticateRequest: {
       password: string
@@ -1806,6 +1807,7 @@ export interface components {
       lowTimeWarning: null | boolean
       matchFoundNotification: null | boolean
       friendInvites?: null | boolean
+      inviteNotification?: null | boolean
     }
     VerifyRecoveryRequest: {
       code: string

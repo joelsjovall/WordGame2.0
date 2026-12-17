@@ -13,8 +13,9 @@ public sealed record PlayerAccount(Guid Id, Guid PlayerId, string Username, stri
 
 // F064: app preferences synced for registered players (guests keep them on the device). UpdatedAt is server time.
 // F066: FriendInvites ("friends can invite me to lobbies") defaults to true, also for preferences saved before F066.
+// InviteNotification (a browser notification for a friend's lobby invite) defaults to off.
 public sealed record PlayerPreferences(bool SoundEffects, bool Vibration, bool LowTimeWarning, bool MatchFoundNotification,
-    DateTimeOffset UpdatedAt, bool FriendInvites = true);
+    DateTimeOffset UpdatedAt, bool FriendInvites = true, bool InviteNotification = false);
 
 public interface IPlayerAccountStore
 {

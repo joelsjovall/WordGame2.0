@@ -4,15 +4,19 @@ import { gameAudio } from './gameAudio.ts'
 import { gameHaptics } from './gameHaptics.ts'
 
 // F064. Sound and vibration keep their existing stores; this module adds the low-time warning and the
-// match-found notification and syncs all four for registered players. Guests keep everything on the device.
+// match-found and friend-invite notifications and syncs them for registered players. Guests keep everything on the device.
 export type Preferences = {
   soundEffects: boolean
   vibration: boolean
   lowTimeWarning: boolean
   matchFoundNotification: boolean
+  inviteNotification: boolean
 }
 type ServerPreferences = components['schemas']['PreferencesResponse']
-type Stored = Pick<Preferences, 'lowTimeWarning' | 'matchFoundNotification'> & {
+type Stored = Pick<
+  Preferences,
+  'lowTimeWarning' | 'matchFoundNotification' | 'inviteNotification'
+> & {
   changedAt: string | null
 }
 
@@ -21,6 +25,7 @@ export const defaultPreferences: Preferences = {
   vibration: false,
   lowTimeWarning: true,
   matchFoundNotification: false,
+  inviteNotification: false,
 }
 const storageKey = 'wordgame.preferences.v1'
 const path = '/api/v1/accounts/me/preferences'
@@ -41,6 +46,7 @@ function read(storage: Dependencies['storage']): Stored {
   const fallback: Stored = {
     lowTimeWarning: defaultPreferences.lowTimeWarning,
     matchFoundNotification: defaultPreferences.matchFoundNotification,
+    inviteNotification: defaultPreferences.inviteNotification,
     changedAt: null,
   }
   try {
@@ -56,6 +62,10 @@ function read(storage: Dependencies['storage']): Stored {
         typeof record.matchFoundNotification === 'boolean'
           ? record.matchFoundNotification
           : fallback.matchFoundNotification,
+      inviteNotification:
+        typeof record.inviteNotification === 'boolean'
+          ? record.inviteNotification
+          : fallback.inviteNotification,
       changedAt:
         typeof record.changedAt === 'string' &&
         !Number.isNaN(Date.parse(record.changedAt))
@@ -79,6 +89,7 @@ export function createPreferences(dependencies: Dependencies) {
       vibration: dependencies.haptics.getSnapshot(),
       lowTimeWarning: stored.lowTimeWarning,
       matchFoundNotification: stored.matchFoundNotification,
+      inviteNotification: stored.inviteNotification,
     }
   }
   function publish() {
@@ -110,6 +121,8 @@ export function createPreferences(dependencies: Dependencies) {
       lowTimeWarning: value.lowTimeWarning,
       matchFoundNotification:
         value.matchFoundNotification && dependencies.notificationsGranted(),
+      inviteNotification:
+        value.inviteNotification && dependencies.notificationsGranted(),
       changedAt: value.updatedAt,
     })
     publish()
@@ -136,6 +149,9 @@ export function createPreferences(dependencies: Dependencies) {
         ...(change.matchFoundNotification === undefined
           ? {}
           : { matchFoundNotification: change.matchFoundNotification }),
+        ...(change.inviteNotification === undefined
+          ? {}
+          : { inviteNotification: change.inviteNotification }),
         changedAt: dependencies.now().toISOString(),
       })
       publish()
@@ -190,9 +206,7 @@ export const preferences = createPreferences({
 // Shown only when the player opted in, the browser granted permission and the tab is in the background.
 export function notifyMatchFound() {
   if (
-    !preferences.getSnapshot().matchFoundNotification ||
-    typeof Notification === 'undefined' ||
-    Notification.permission !== 'granted' ||
+    !notificationsAllowed('matchFoundNotification') ||
     document.visibilityState === 'visible'
   )
     return
@@ -200,6 +214,33 @@ export function notifyMatchFound() {
     new Notification('WordGame: match found', {
       body: 'Accept the match before the invitation expires.',
       tag: 'wordgame-match-found',
+    })
+  } catch {
+    /* Some browsers only allow notifications from a service worker. */
+  }
+}
+
+export function notificationsAllowed(
+  key: 'matchFoundNotification' | 'inviteNotification',
+) {
+  return (
+    preferences.getSnapshot()[key] &&
+    typeof Notification !== 'undefined' &&
+    Notification.permission === 'granted'
+  )
+}
+
+// F064/F066: a friend's lobby invite, under the same rules as the match-found notification.
+export function notifyFriendInvite(fromDisplayName: string) {
+  if (
+    !notificationsAllowed('inviteNotification') ||
+    document.visibilityState === 'visible'
+  )
+    return
+  try {
+    new Notification('WordGame: lobby invite', {
+      body: `${fromDisplayName} invited you to a Party lobby.`,
+      tag: 'wordgame-friend-invite',
     })
   } catch {
     /* Some browsers only allow notifications from a service worker. */

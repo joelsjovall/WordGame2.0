@@ -43,7 +43,7 @@ internal static class AccountProfileEndpoints
 
     internal static PreferencesResponse? Preferences(PlayerAccount account) => account.Preferences is { } value
         ? new(value.SoundEffects, value.Vibration, value.LowTimeWarning, value.MatchFoundNotification, value.UpdatedAt,
-            value.FriendInvites) : null;
+            value.FriendInvites, value.InviteNotification) : null;
 
     private static async Task<IResult> PreferencesAsync(HttpContext context, IPlayerAccountStore accounts,
         CancellationToken cancellationToken)
@@ -72,7 +72,8 @@ internal static class AccountProfileEndpoints
             var next = account with
             {
                 Preferences = new PlayerPreferences(sound, vibration, warning, notification, clock.GetUtcNow(),
-                    request.FriendInvites ?? account.Preferences?.FriendInvites ?? true),
+                    request.FriendInvites ?? account.Preferences?.FriendInvites ?? true,
+                    request.InviteNotification ?? account.Preferences?.InviteNotification ?? false),
                 Version = account.Version + 1
             };
             if (await accounts.TryReplaceAsync(next, account.Version, cancellationToken))

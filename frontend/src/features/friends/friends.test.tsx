@@ -13,6 +13,7 @@ import {
   type FriendsView,
 } from '../../services/api/friends.ts'
 import * as auth from '../../services/auth/auth.ts'
+import * as preferenceStore from '../../services/preferences.ts'
 
 const avatar = {
   skin: '#F2B48C',
@@ -43,7 +44,10 @@ const view: FriendsView = {
   blocked: [{ playerId: 'dave', displayName: 'Dave' }],
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 test('presence is shown coarsely', () => {
   expect(presenceLabel(friend)).toBe('Online')
@@ -158,4 +162,51 @@ test('signed-in players invite friends who are not in the lobby yet', async () =
   expect(invite).toHaveBeenCalledWith('bob', 'lobby-1')
   expect(await screen.findByText('Invite sent to Bob Pixel.')).toBeVisible()
   expect(screen.queryByText('In Lobby')).toBeNull()
+})
+
+test('a hidden tab checks for invites only when the player asked to be notified, once per invite', async () => {
+  vi.spyOn(auth, 'useAuthState').mockReturnValue('authenticated')
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  const invites = vi.spyOn(friendsApi, 'invites').mockResolvedValue([
+    {
+      id: 'invite-1',
+      fromPlayerId: 'bob',
+      fromDisplayName: 'Bob Pixel',
+      fromAvatar: avatar,
+      expiresAt: '2026-12-09T10:10:00Z',
+    },
+  ])
+  const shown = vi.fn()
+  vi.stubGlobal(
+    'Notification',
+    Object.assign(
+      function (title: string, options: NotificationOptions) {
+        shown(title, options.body)
+      },
+      { permission: 'granted' },
+    ),
+  )
+  // The notification is off by default, so a hidden tab does not check.
+  const first = render(
+    <MemoryRouter>
+      <FriendInviteNotice />
+    </MemoryRouter>,
+  )
+  expect(invites).not.toHaveBeenCalled()
+  first.unmount()
+
+  vi.spyOn(preferenceStore.preferences, 'getSnapshot').mockReturnValue({
+    ...preferenceStore.defaultPreferences,
+    inviteNotification: true,
+  })
+  render(
+    <MemoryRouter>
+      <FriendInviteNotice />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText(/invited you to a Party lobby/)).toBeVisible()
+  expect(shown).toHaveBeenCalledExactlyOnceWith(
+    'WordGame: lobby invite',
+    'Bob Pixel invited you to a Party lobby.',
+  )
 })

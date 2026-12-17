@@ -49,6 +49,7 @@ function FriendInvitesSetting({
             vibration: values.vibration,
             lowTimeWarning: values.lowTimeWarning,
             matchFoundNotification: values.matchFoundNotification,
+            inviteNotification: values.inviteNotification,
             friendInvites: on,
           },
         },
@@ -104,11 +105,13 @@ export function SettingsPage() {
   }
 
   // Permission is asked only here, after the player turns the notification on.
-  async function changeNotification(on: boolean) {
-    if (!on) return change({ matchFoundNotification: false })
+  async function changeNotification(
+    key: 'matchFoundNotification' | 'inviteNotification',
+    on: boolean,
+  ) {
+    if (!on) return change({ [key]: false })
     const permission = await Notification.requestPermission()
-    if (permission === 'granted')
-      return change({ matchFoundNotification: true })
+    if (permission === 'granted') return change({ [key]: true })
     setMessage('')
     setError(
       'Notifications are blocked for this site. Allow them in your browser settings to use this.',
@@ -197,7 +200,9 @@ export function SettingsPage() {
             label="Match found"
             checked={values.matchFoundNotification}
             disabled={!notificationsSupported()}
-            onChange={(on) => void changeNotification(on)}
+            onChange={(on) =>
+              void changeNotification('matchFoundNotification', on)
+            }
           />
           <p className="settings-note">
             {notificationsSupported()
@@ -205,13 +210,27 @@ export function SettingsPage() {
               : 'This browser does not support notifications.'}
           </p>
           {signedIn && (
-            <FriendInvitesSetting
-              values={values}
-              report={(next, failure) => {
-                setMessage(next)
-                setError(failure)
-              }}
-            />
+            <>
+              <Toggle
+                label="Lobby invite"
+                checked={values.inviteNotification}
+                disabled={!notificationsSupported()}
+                onChange={(on) =>
+                  void changeNotification('inviteNotification', on)
+                }
+              />
+              <p className="settings-note">
+                A browser notification when a friend invites you to a Party
+                lobby while WordGame is in the background.
+              </p>
+              <FriendInvitesSetting
+                values={values}
+                report={(next, failure) => {
+                  setMessage(next)
+                  setError(failure)
+                }}
+              />
+            </>
           )}
         </div>
       </section>
