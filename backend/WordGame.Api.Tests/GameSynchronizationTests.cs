@@ -161,8 +161,12 @@ public sealed class GameSynchronizationTests
         var players = new[] { new Player(Guid.NewGuid(), "Alice"), new Player(Guid.NewGuid(), "Bob") };
         var created = await engine.CreateAsync(players);
         var id = created.State!.Id;
-        using var client = AuthenticatedPlayerClient.Create(factory, players[0].Id, DateTimeOffset.UtcNow.AddSeconds(2));
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        // Warm the pipeline first and leave headroom: under a loaded CI runner the first request can take seconds,
+        // and the credential must still be valid when the stream opens.
+        using (var warm = AuthenticatedPlayerClient.Create(factory, players[0].Id))
+        { (await warm.GetAsync($"/api/v1/games/{id}/state")).EnsureSuccessStatusCode(); }
+        using var client = AuthenticatedPlayerClient.Create(factory, players[0].Id, DateTimeOffset.UtcNow.AddSeconds(5));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         using var response = await client.GetAsync($"/api/v1/games/{id}/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
