@@ -82,15 +82,26 @@ internal sealed class PlayerLinkService(IPlayerAccountStore accounts, IOnlineSta
 
         // Any remaining copy of the guest credential must not keep working once the player belongs to an account.
         await sessions.RevokeAllAsync(intent.GuestPlayerId, SessionRevocationReason.Rotated, CancellationToken.None);
-        var linked = caller with { PlayerId = intent.GuestPlayerId, Version = caller.Version + 1 };
+        var linked = caller with { PlayerId = intent.GuestPlayerId, PendingMoveFrom = caller.PlayerId, Version = caller.Version + 1 };
         if (!await accounts.TryMovePlayerAsync(linked, caller.PlayerId, caller.Version, cancellationToken))
         { return GuestLinkResult.Rejected(Unavailable); }
         intent.Completed = true;
-        await avatars.MoveAsync(caller.PlayerId, intent.GuestPlayerId, CancellationToken.None);
-        await friends.MovePlayerAsync(caller.PlayerId, intent.GuestPlayerId, CancellationToken.None);
+        return new(200, await CompletePendingMoveAsync(linked), null);
+    }
+
+    // Moves the avatar and friend links of the previous player and ends its sessions. Every step is idempotent, so
+    // after a crash mid-link the next sign-in or auth check simply finishes the job (security-review.md R-09).
+    internal async Task<PlayerAccount> CompletePendingMoveAsync(PlayerAccount account)
+    {
+        if (account.PendingMoveFrom is not { } previous) { return account; }
+        await avatars.MoveAsync(previous, account.PlayerId, CancellationToken.None);
+        await friends.MovePlayerAsync(previous, account.PlayerId, CancellationToken.None);
         // Sessions of the previous (now unlinked, empty) player end everywhere; the caller gets a new session.
-        await sessions.RevokeAllAsync(caller.PlayerId, SessionRevocationReason.Rotated, CancellationToken.None);
-        return new(200, linked, null);
+        await sessions.RevokeAllAsync(previous, SessionRevocationReason.Rotated, CancellationToken.None);
+        var done = account with { PendingMoveFrom = null, Version = account.Version + 1 };
+        if (await accounts.TryReplaceAsync(done, account.Version, CancellationToken.None)) { return done; }
+        // A concurrent change won the write; the flag stays and the next check retries (the moves are no-ops by then).
+        return await accounts.GetByPlayerIdAsync(account.PlayerId, CancellationToken.None) ?? account;
     }
 
     // A concurrent duplicate request from the session that completed the link receives the committed result.

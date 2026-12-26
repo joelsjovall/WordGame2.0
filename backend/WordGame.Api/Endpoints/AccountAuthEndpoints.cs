@@ -236,11 +236,14 @@ internal static class AccountAuthEndpoints
         return TypedResults.Ok(account is null ? new AuthStateResponse("anonymous", null) : await AuthenticatedStateAsync(context, account));
     }
 
-    private static async Task<AuthStateResponse> AuthenticatedStateAsync(HttpContext context, PlayerAccount account) =>
-        new("authenticated", new AuthPlayerResponse(account.PlayerId, account.DisplayName,
+    private static async Task<AuthStateResponse> AuthenticatedStateAsync(HttpContext context, PlayerAccount account)
+    {
+        account = await context.RequestServices.GetRequiredService<PlayerLinkService>().CompletePendingMoveAsync(account);
+        return new("authenticated", new AuthPlayerResponse(account.PlayerId, account.DisplayName,
             await context.RequestServices.GetRequiredService<PlayerAvatarService>().GetAsync(account.PlayerId, context.RequestAborted),
             (await PlayerProfileEndpoints.ProgressionAsync(context.RequestServices.GetRequiredService<IOnlineStatisticsStore>(),
                 account.PlayerId, context.RequestAborted)).Level));
+    }
 
     private static async Task<IResult> LogoutAsync(HttpContext context, IPlayerAccountStore accounts,
         IGuestSessionStore sessions, CancellationToken cancellationToken)
