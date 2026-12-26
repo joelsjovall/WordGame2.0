@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using WordGame.Api.Contracts.V1;
+using WordGame.Api.Sessions;
 using WordGame.Api.Tests.Fixtures;
+using WordGame.Application.Accounts;
+using WordGame.Application.Friends;
 using WordGame.Application.Statistics;
 using WordGame.Domain;
 
@@ -254,6 +257,64 @@ public sealed class FriendsTests
         var friend = Assert.Single((await Friends(bob)).Friends);
         Assert.Equal((guestId, "Link Friend A"), (friend.PlayerId, friend.DisplayName));
         Assert.Equal(bobId, Assert.Single((await Friends(guest)).Friends).PlayerId);
+    }
+
+    [Fact]
+    public async Task AnInterruptedGuestLinkIsFinishedAtTheNextSignIn()
+    {
+        // R-09: the account moved to the guest player, then the process stopped before the avatar and friends followed.
+        using var factory = new WordGameApiFactory();
+        var (previous, alice, avatar, bob) = await InterruptedLink(factory, "MoveAlice");
+        var guest = Guid.NewGuid();
+        var accounts = factory.Services.GetRequiredService<IPlayerAccountStore>();
+        var account = (await accounts.GetByPlayerIdAsync(previous))!;
+        Assert.True(await accounts.TryMovePlayerAsync(
+            account with { PlayerId = guest, PendingMoveFrom = previous, Version = account.Version + 1 }, previous, account.Version));
+
+        using var device = Client(factory);
+        await Guest(device);
+        using var login = await device.PostAsJsonAsync("/api/v1/accounts/login", new LoginAccountRequest("MoveAlice", Password, false));
+        login.EnsureSuccessStatusCode();
+        var player = (await login.Content.ReadFromJsonAsync<AuthStateResponse>())!.Player!;
+        Assert.Equal((guest, avatar), (player.Id, player.Avatar));
+        Assert.Null((await accounts.GetByPlayerIdAsync(guest))!.PendingMoveFrom);
+        Assert.Equal(guest, Assert.Single((await Friends(bob)).Friends).PlayerId);
+        // The previous player's sessions end, and a repeated check changes nothing.
+        using var old = await alice.GetAsync("/api/v1/friends");
+        Assert.Contains(old.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
+        Assert.Equal(player, (await device.GetFromJsonAsync<AuthStateResponse>("/api/v1/auth/me"))!.Player);
+    }
+
+    [Fact]
+    public async Task DeletingAnAccountWithAnInterruptedLinkRemovesThePreviousPlayersData()
+    {
+        using var factory = new WordGameApiFactory();
+        var (previous, _, avatar, _) = await InterruptedLink(factory, "GoneAlice");
+        var accounts = factory.Services.GetRequiredService<IPlayerAccountStore>();
+        var account = (await accounts.GetByPlayerIdAsync(previous))!;
+        var guest = Guid.NewGuid();
+        var moved = account with { PlayerId = guest, PendingMoveFrom = previous, Version = account.Version + 1 };
+        Assert.True(await accounts.TryMovePlayerAsync(moved, previous, account.Version));
+        var pending = moved with { DeletionPendingAt = DateTimeOffset.UtcNow, Version = moved.Version + 1 };
+        Assert.True(await accounts.TryReplaceAsync(pending, moved.Version));
+
+        await factory.Services.GetRequiredService<AccountDeletionService>().CompleteAsync(pending, CancellationToken.None);
+        Assert.Empty(await factory.Services.GetRequiredService<IFriendStore>().GetAsync(previous));
+        using var viewer = Client(factory);
+        await Guest(viewer);
+        Assert.NotEqual(avatar, await viewer.GetFromJsonAsync<PlayerAvatar>($"/api/v1/players/{previous}/avatar"));
+    }
+
+    // An account with a custom avatar and one friend, ready for a simulated interrupted Case C link.
+    private static async Task<(Guid PlayerId, HttpClient Client, PlayerAvatar Avatar, HttpClient Friend)> InterruptedLink(
+        WebApplicationFactory<Program> factory, string username)
+    {
+        var (playerId, client) = await Account(factory, username, $"{username} Name");
+        var (bobId, bob) = await Account(factory, $"{username}Bob", $"{username} Bob");
+        await Befriend(bob, bobId, client, $"{username} Bob");
+        var avatar = new PlayerAvatar("#5C3A1E", "#F4F1FF", "#2B2B2B", "long", "cap");
+        (await client.PutAsJsonAsync("/api/v1/players/me/avatar", avatar)).EnsureSuccessStatusCode();
+        return (playerId, client, avatar, bob);
     }
 
     private static async Task Befriend(HttpClient sender, Guid senderId, HttpClient recipient, string senderName)

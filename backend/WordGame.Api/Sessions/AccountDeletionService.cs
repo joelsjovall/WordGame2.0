@@ -16,6 +16,13 @@ internal sealed class AccountDeletionService(IPlayerAccountStore accounts, IOnli
         await statistics.AnonymizePlayerAsync(pending.PlayerId, cancellationToken);
         await party.AnonymizePlayerAsync(pending.PlayerId, cancellationToken);
         await friends.RemovePlayerAsync(pending.PlayerId, cancellationToken);
+        // An unfinished guest link (R-09) left data on the previous player; it has no match history (Case C).
+        if (pending.PendingMoveFrom is { } previous)
+        {
+            await sessions.RevokeAllAsync(previous, SessionRevocationReason.AccountDeleted, cancellationToken);
+            await friends.RemovePlayerAsync(previous, cancellationToken);
+            await avatars.RemoveAsync(previous, cancellationToken);
+        }
         if (await accounts.TryDeleteAsync(pending.Id, pending.Version, cancellationToken))
         { await avatars.RemoveAsync(pending.PlayerId, cancellationToken); return; }
         var current = await accounts.GetByPlayerIdAsync(pending.PlayerId, cancellationToken);

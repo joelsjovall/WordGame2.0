@@ -6,7 +6,7 @@ Review of the account system delivered in F067–F077 against [security.md](secu
 
 **Result:**
 - **Code:** no open high or critical findings. Seven gaps were found; all were small and are fixed in this ticket (§3).
-- **Delta F062–F066:** no high, medium or open security findings. Two tests were added and two low items are accepted (§5).
+- **Delta F062–F066:** no high, medium or open security findings. Two tests were added; of the two low items, R-08 is accepted and R-09 was fixed later (§5).
 - **Release:** still blocked by the owner and production items in §4. The F078 acceptance criteria are not all met until they are done.
 
 ## 1. Threat model evidence
@@ -110,9 +110,9 @@ Covers the features merged after the first review: avatars, match detail, prefer
 | Privacy (T16) | Only friends see presence. Friend lookup uses the public display name, never the private username (architecture deviation recorded). Friends responses are `no-store`. Avatar `GET` returns a preset for any id, so it does not reveal whether an account exists. Friend links are included in the export and removed on deletion (privacy.md). No new logging of names or ids. |
 | Validation (T13) | Avatars accept allow-listed values only. Preferences reject invalid bodies. Display names are capped by the existing profile rules. |
 
-**Accepted low items (no change):**
+**Low items:**
 
-| ID | Severity | Item | Why accepted |
+| ID | Severity | Item | Decision |
 |---|---|---|---|
 | R-08 | Low | `PUT /friends/blocks/{id}` answers 404 for an id without an account and 204 for an account. A caller who already knows a player id, for example from a lobby, can tell guests from accounts. | Ids are random GUIDs that only appear to players in the same lobby. Account status is not sensitive, and the call needs a signed-in account and is rate limited. |
-| R-09 | Low | Guest linking Case C moves the account first, then the avatar and the friend links, with no shared transaction. A crash in between leaves those on the old player id. | This is a data-integrity issue, not a security issue: no access is granted. The player can set the avatar again and re-add friends. |
+| R-09 | Low | **Fixed after the review.** Guest linking Case C moved the account first, then the avatar and the friend links, with no shared transaction; a crash in between left those on the old player id. | The account move now also records `PendingMoveFrom`. The next sign-in or `/auth/me` finishes the idempotent avatar, friend and session moves and clears it. Deleting the account removes the previous player's data too. Tests: `AnInterruptedGuestLinkIsFinishedAtTheNextSignIn`, `DeletingAnAccountWithAnInterruptedLinkRemovesThePreviousPlayersData`. |

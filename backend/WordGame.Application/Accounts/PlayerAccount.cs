@@ -9,7 +9,9 @@ public sealed record PlayerAccount(Guid Id, Guid PlayerId, string Username, stri
     string PasswordHash, DateTimeOffset CreatedAt, IReadOnlyList<RecoveryCodeHash> RecoveryCodes,
     DateTimeOffset? RecoveryVerifiedAt, long Version, DateTimeOffset? DeletionPendingAt = null,
     string? DisplayName = null, int FailedLogins = 0, DateTimeOffset? LockedUntil = null,
-    DateTimeOffset? DisplayNameChangedAt = null, PlayerPreferences? Preferences = null);
+    DateTimeOffset? DisplayNameChangedAt = null, PlayerPreferences? Preferences = null, Guid? PendingMoveFrom = null);
+// PendingMoveFrom: guest linking (Case C) moved the account to a new player; the avatar and friend links of this
+// previous player still have to follow. Set in the same write as the move, cleared once they have moved.
 
 // F064: app preferences synced for registered players (guests keep them on the device). UpdatedAt is server time.
 // F066: FriendInvites ("friends can invite me to lobbies") defaults to true, also for preferences saved before F066.

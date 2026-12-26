@@ -188,7 +188,8 @@ public sealed class GuestLinkingTests
         foreach (var response in responses.Where(response => response.StatusCode == HttpStatusCode.OK))
         { Assert.Equal(guestPlayer, (await response.Content.ReadFromJsonAsync<AuthStateResponse>())!.Player!.Id); }
         var account = (await factory.Services.GetRequiredService<IPlayerAccountStore>().GetByUsernameAsync("RACEOWNER"))!;
-        Assert.Equal((guestPlayer, 1L), (account.PlayerId, account.Version));
+        // Exactly one link: the move (version 1) and the write that marks its avatar and friend move done (R-09).
+        Assert.Equal((guestPlayer, 2L, (Guid?)null), (account.PlayerId, account.Version, account.PendingMoveFrom));
         Assert.Single(await Statistics(factory).GetHistoryAsync(guestPlayer));
         foreach (var response in responses) { response.Dispose(); }
         foreach (var copy in copies) { copy.Dispose(); }
